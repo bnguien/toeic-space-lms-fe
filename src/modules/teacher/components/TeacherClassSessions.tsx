@@ -3,6 +3,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   CalendarDays,
   CheckCircle2,
+  FileText,
   MoreVertical,
   Pencil,
   Plus,
@@ -26,6 +27,7 @@ import { ClassSessionList } from "./ClassSessionList";
 import { TeacherSessionDetail } from "./TeacherSessionDetail";
 import { TeacherSessionForm } from "./TeacherSessionForm";
 import styles from "./TeacherClassSessions.module.css";
+import { ClassroomMaterials } from "@/modules/classroom/components/ClassroomMaterials";
 
 const STUDENTS_PAGE_SIZE = 20;
 const formatEnrollmentDate = (value: string) =>
@@ -49,7 +51,7 @@ export function TeacherClassSessions({
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [cancelId, setCancelId] = useState<string | null>(null);
   const [completeId, setCompleteId] = useState<string | null>(null);
-  const [activeTab, setActiveTab] = useState<"sessions" | "students">("sessions");
+  const [activeTab, setActiveTab] = useState<"sessions" | "students" | "materials">("sessions");
   const [studentsPage, setStudentsPage] = useState(1);
   const [reason, setReason] = useState("");
   const [error, setError] = useState("");
@@ -189,6 +191,17 @@ export function TeacherClassSessions({
       <button
         type="button"
         role="tab"
+        id="class-materials-tab"
+        aria-selected={activeTab === "materials"}
+        aria-controls="class-materials-panel"
+        data-active={activeTab === "materials" || undefined}
+        onClick={() => setActiveTab("materials")}
+      >
+        <FileText size={16} /> Học liệu
+      </button>
+      <button
+        type="button"
+        role="tab"
         id="class-students-tab"
         aria-selected={activeTab === "students"}
         aria-controls="class-students-panel"
@@ -246,7 +259,7 @@ export function TeacherClassSessions({
               renderActions={renderSessionActions}
             />
           </div>
-        ) : (
+        ) : activeTab === "students" ? (
           <>
             <div className={styles.studentTabToolbar}>{tabList}</div>
             <section
@@ -307,6 +320,13 @@ export function TeacherClassSessions({
                 </>
               )}
             </section>
+          </>
+        ) : (
+          <>
+            <div className={styles.studentTabToolbar}>{tabList}</div>
+            <div role="tabpanel" id="class-materials-panel" aria-labelledby="class-materials-tab">
+              <ClassroomMaterials classId={classId} canManage />
+            </div>
           </>
         )}
       </div>

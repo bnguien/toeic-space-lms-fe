@@ -5,6 +5,7 @@ import { SessionMeetSection } from "@/modules/teacher";
 import type { SessionView } from "@/modules/admin";
 import { useClassroomWorkspace } from "../hooks/useStudentWorkspace";
 import { StudentAttendanceHistory } from "./StudentAttendanceHistory";
+import { ClassroomMaterials } from "@/modules/classroom/components/ClassroomMaterials";
 import type {
   ClassStatus,
   SessionMode,
@@ -296,9 +297,7 @@ export function ClassroomWorkspace({ classId }: { classId: string }) {
 
         {activeTab === "attendance" && <StudentAttendanceHistory classId={classId} />}
 
-        {activeTab === "content" && (
-          <EmptyTab message="Tài liệu học tập sẽ được giáo viên cập nhật tại đây." />
-        )}
+        {activeTab === "content" && <ClassroomMaterials classId={classId} canManage={false} />}
 
         {activeTab === "assignments" && <EmptyTab message="Chưa có bài tập nào được giao." />}
 
