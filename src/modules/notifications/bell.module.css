@@ -181,6 +181,28 @@
 .panel .mark {
   color: var(--ui-blue-strong);
 }
+.tag {
+  width: fit-content;
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-style: normal;
+  font-size: 11px;
+  font-weight: 700;
+  background: var(--ui-blue-soft);
+  color: var(--ui-blue-strong);
+}
+.tag[data-tone="published"] {
+  background: var(--ui-green-soft);
+  color: var(--ui-green);
+}
+.tag[data-tone="unpublished"] {
+  background: var(--ui-pearl);
+  color: var(--ui-pearl-text);
+}
+.tag[data-tone="overdue"] {
+  background: var(--ui-rose-soft);
+  color: var(--ui-rose);
+}
 .panel .mark {
   flex-shrink: 0;
 }

@@ -1,10 +1,11 @@
-import { useState } from "react";
+import { useSearchParams } from "react-router-dom";
 import { isAxiosError } from "axios";
 import { CalendarDays, ClipboardList, GraduationCap, MapPin, Video } from "lucide-react";
 import { SessionMeetSection } from "@/modules/teacher";
 import type { SessionView } from "@/modules/admin";
 import { useClassroomWorkspace } from "../hooks/useStudentWorkspace";
 import { StudentAttendanceHistory } from "./StudentAttendanceHistory";
+import { StudentResultsTab } from "./StudentResultsTab";
 import type {
   ClassStatus,
   SessionMode,
@@ -15,7 +16,7 @@ import type {
 } from "../types/student-workspace.types";
 import styles from "./ClassroomWorkspace.module.css";
 
-type WorkspaceTab = "overview" | "sessions" | "attendance" | "content" | "assignments" | "grades";
+type WorkspaceTab = "overview" | "sessions" | "attendance" | "content" | "assignments" | "results";
 
 const tabs: { id: WorkspaceTab; label: string }[] = [
   { id: "overview", label: "Tổng quan" },
@@ -23,7 +24,7 @@ const tabs: { id: WorkspaceTab; label: string }[] = [
   { id: "attendance", label: "Điểm danh" },
   { id: "content", label: "Học liệu" },
   { id: "assignments", label: "Bài tập" },
-  { id: "grades", label: "Bảng điểm" },
+  { id: "results", label: "Kết quả học tập" },
 ];
 
 const classStatusLabels: Record<ClassStatus, string> = {
@@ -162,7 +163,23 @@ function EmptyTab({ message }: { message: string }) {
 }
 
 export function ClassroomWorkspace({ classId }: { classId: string }) {
-  const [activeTab, setActiveTab] = useState<WorkspaceTab>("overview");
+  const [params, setParams] = useSearchParams();
+  const requested = params.get("tab");
+  const normalized = requested === "grades" ? "results" : requested;
+  const activeTab: WorkspaceTab = tabs.some((t) => t.id === normalized)
+    ? (normalized as WorkspaceTab)
+    : "overview";
+  const setActiveTab = (tab: WorkspaceTab) => {
+    setParams(
+      (previous) => {
+        const next = new URLSearchParams(previous);
+        if (tab === "overview") next.delete("tab");
+        else next.set("tab", tab);
+        return next;
+      },
+      { replace: true },
+    );
+  };
   const workspace = useClassroomWorkspace(classId);
 
   if (workspace.isPending) {
@@ -302,9 +319,7 @@ export function ClassroomWorkspace({ classId }: { classId: string }) {
 
         {activeTab === "assignments" && <EmptyTab message="Chưa có bài tập nào được giao." />}
 
-        {activeTab === "grades" && (
-          <EmptyTab message="Bảng điểm sẽ được cập nhật sau khi kết thúc khóa học." />
-        )}
+        {activeTab === "results" && <StudentResultsTab classId={classId} />}
       </div>
     </div>
   );

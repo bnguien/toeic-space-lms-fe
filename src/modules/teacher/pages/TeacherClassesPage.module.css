@@ -215,6 +215,10 @@
   white-space: nowrap;
 }
 
+.headerActions {
+  margin-left: auto;
+}
+
 .classMeta {
   display: flex;
   flex-wrap: wrap;

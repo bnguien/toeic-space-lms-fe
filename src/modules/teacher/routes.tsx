@@ -5,6 +5,7 @@ import { TeacherLayout } from "./components/TeacherLayout";
 import { TeacherClassesPage } from "./pages/TeacherClassesPage";
 import { TeacherSchedulePage } from "./pages/TeacherSchedulePage";
 import { TeacherDashboardPage } from "./pages/TeacherDashboardPage";
+import { TeacherGradebookPage } from "./pages/TeacherGradebookPage";
 import { TeacherProfilePage } from "./pages/TeacherProfilePage";
 
 export const teacherRoutes: RouteObject[] = [
@@ -22,6 +23,7 @@ export const teacherRoutes: RouteObject[] = [
       { path: "practice-sets/create", element: <PracticeSetEditorPage /> },
       { path: "practice-sets/:id/edit", element: <PracticeSetEditorPage /> },
       { path: "classes", element: <TeacherClassesPage /> },
+      { path: "classes/:classId/gradebook", element: <TeacherGradebookPage /> },
       { path: "schedule", element: <TeacherSchedulePage /> },
       { path: "settings", element: <TeacherProfilePage /> },
     ],

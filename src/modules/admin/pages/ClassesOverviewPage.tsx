@@ -77,6 +77,7 @@ export function ClassesOverviewPage() {
                 Tạo lớp học
               </ButtonLink>
               <ButtonLink to="/admin/classes/list">Danh sách lớp</ButtonLink>
+              <ButtonLink to="/admin/classes/reports">Báo cáo học tập</ButtonLink>
             </>
           }
           panelLabel="Lớp học"
