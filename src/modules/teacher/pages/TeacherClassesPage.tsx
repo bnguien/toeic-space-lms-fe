@@ -1,5 +1,6 @@
 import { useState } from "react";
 import {
+  BookOpenCheck,
   CalendarCheck,
   CalendarDays,
   ChevronLeft,
@@ -9,7 +10,7 @@ import {
 } from "lucide-react";
 import { useSearchParams } from "react-router-dom";
 import teamMascot from "@/assets/mascot/oy2-teamwork.png";
-import { AdminPage, ListHero } from "@/modules/admin";
+import { AdminPage, ButtonLink, ListHero } from "@/modules/admin";
 import { useTeacherClassDetail, useTeacherClasses } from "../hooks/useTeacherClasses";
 import type { TeacherClass, TeacherClassDetail, TeacherClassStatus } from "../types/teacher.types";
 import { TeacherClassSessions } from "../components/TeacherClassSessions";
@@ -34,6 +35,16 @@ function ClassSummary({ detail }: { detail: TeacherClassDetail }) {
         <span className={styles.classCode}>{item.code}</span>
         <h2>{item.name}</h2>
         <i data-status={item.status}>{labels[item.status]}</i>
+        <div className={styles.headerActions}>
+          <ButtonLink
+            to={`/teacher/classes/${item.id}/gradebook`}
+            variant="primary"
+            size="sm"
+            icon={<BookOpenCheck size={15} />}
+          >
+            Sổ điểm
+          </ButtonLink>
+        </div>
       </div>
       <div className={styles.classMeta}>
         <span>
