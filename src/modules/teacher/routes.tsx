@@ -1,11 +1,16 @@
-import type { RouteObject } from "react-router-dom";
+import type { ReactNode } from "react";
+import { Navigate, type RouteObject } from "react-router-dom";
 import { PracticeSetEditorPage, PracticeSetManagementPage } from "@/modules/practice";
 import { ChangePasswordPage, RequireAuth } from "@/modules/auth";
+import { spaceStyles } from "@/shared/components/Space";
 import { TeacherLayout } from "./components/TeacherLayout";
+import { TeacherBankPage } from "./pages/TeacherBankPage";
 import { TeacherClassesPage } from "./pages/TeacherClassesPage";
 import { TeacherSchedulePage } from "./pages/TeacherSchedulePage";
-import { TeacherDashboardPage } from "./pages/TeacherDashboardPage";
 import { TeacherProfilePage } from "./pages/TeacherProfilePage";
+
+/** Single-column pages (question bank, profile) inside the teacher shell. */
+const plain = (page: ReactNode) => <div className={spaceStyles.plain}>{page}</div>;
 
 export const teacherRoutes: RouteObject[] = [
   {
@@ -16,14 +21,15 @@ export const teacherRoutes: RouteObject[] = [
       </RequireAuth>
     ),
     children: [
-      { path: "change-password", element: <ChangePasswordPage embedded /> },
-      { index: true, element: <TeacherDashboardPage /> },
-      { path: "practice-sets", element: <PracticeSetManagementPage /> },
-      { path: "practice-sets/create", element: <PracticeSetEditorPage /> },
-      { path: "practice-sets/:id/edit", element: <PracticeSetEditorPage /> },
-      { path: "classes", element: <TeacherClassesPage /> },
+      { index: true, element: <Navigate to="schedule" replace /> },
       { path: "schedule", element: <TeacherSchedulePage /> },
-      { path: "settings", element: <TeacherProfilePage /> },
+      { path: "classes", element: <TeacherClassesPage /> },
+      { path: "bank", element: <TeacherBankPage /> },
+      { path: "practice-sets", element: plain(<PracticeSetManagementPage />) },
+      { path: "practice-sets/create", element: plain(<PracticeSetEditorPage />) },
+      { path: "practice-sets/:id/edit", element: plain(<PracticeSetEditorPage />) },
+      { path: "settings", element: plain(<TeacherProfilePage />) },
+      { path: "change-password", element: plain(<ChangePasswordPage embedded />) },
     ],
   },
 ];

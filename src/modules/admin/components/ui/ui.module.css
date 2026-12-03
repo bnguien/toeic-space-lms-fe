@@ -1275,3 +1275,9 @@
     animation: none;
   }
 }
+
+/* Full-width divider row inside a table (e.g. "today" marker) */
+.dividerRow td {
+  padding: 6px 12px;
+  border-bottom: 0;
+}

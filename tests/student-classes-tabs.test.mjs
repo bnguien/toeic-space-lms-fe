@@ -3,162 +3,21 @@ import test from "node:test";
 import { act, createElement } from "react";
 import { createRoot } from "react-dom/client";
 import { JSDOM } from "jsdom";
+import { createServer } from "vite";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { MemoryRouter, Route, Routes, useLocation } from "react-router-dom";
-import { createServer } from "vite";
 
-const flush = async () =>
-  act(async () => {
-    await new Promise((resolve) => setTimeout(resolve, 15));
+const classId = "11111111-1111-4111-8111-111111111111";
+const openTest = "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa";
+const doneTest = "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb";
+
+async function flush() {
+  await act(async () => {
+    await new Promise((resolve) => setTimeout(resolve, 20));
   });
+}
 
-test("Student Classes tabs open the requested Calendar, sync query params, and only mount the active tab", async () => {
-  const dom = new JSDOM('<div id="root"></div>', {
-    url: "http://localhost/",
-    pretendToBeVisual: true,
-  });
-  const { window } = dom;
-  for (const name of [
-    "window",
-    "document",
-    "navigator",
-    "localStorage",
-    "HTMLElement",
-    "HTMLInputElement",
-    "HTMLButtonElement",
-    "HTMLDialogElement",
-    "MutationObserver",
-    "Event",
-    "MouseEvent",
-    "Node",
-    "getComputedStyle",
-  ])
-    Object.defineProperty(globalThis, name, { configurable: true, value: window[name] });
-  globalThis.IS_REACT_ACT_ENVIRONMENT = true;
-  const server = await createServer({
-    cacheDir: "node_modules/.vite-student-classes-tabs-tests",
-    server: { middlewareMode: true, hmr: false, watch: null },
-    appType: "custom",
-  });
-  try {
-    const { StudentClassesPage } = await server.ssrLoadModule(
-      "/src/modules/student/pages/StudentClassesPage.tsx",
-    );
-    const { studentClassesApi } = await server.ssrLoadModule(
-      "/src/modules/student/api/student-classes.api.ts",
-    );
-    const { attendanceApi } = await server.ssrLoadModule(
-      "/src/modules/teacher/api/attendance.api.ts",
-    );
-    const { sessionsApi } = await server.ssrLoadModule("/src/modules/admin/api/sessions.api.ts");
-    const classRequests = [];
-    let attendanceRequests = 0;
-    const sampleClass = {
-      id: "11111111-1111-4111-8111-111111111111",
-      code: "TOEIC-4",
-      name: "TOEIC 4 kỹ năng",
-      description: null,
-      status: "Active",
-      startDate: "2026-11-01",
-      endDate: "2027-02-01",
-      teacherId: "22222222-2222-4222-8222-222222222222",
-      teacherName: "Giáo viên mẫu",
-    };
-    studentClassesApi.list = async (filters) => {
-      classRequests.push(filters);
-      const items = filters.pageSize === 20 ? [sampleClass] : [];
-      return { items, page: filters.page, pageSize: filters.pageSize, totalCount: items.length };
-    };
-    attendanceApi.mine = async () => {
-      attendanceRequests += 1;
-      return [];
-    };
-    sessionsApi.list = async () => ({ items: [], page: 1, pageSize: 100, totalCount: 0 });
-
-    function LocationProbe() {
-      const location = useLocation();
-      return createElement("output", { id: "location-search" }, location.search);
-    }
-
-    const client = new QueryClient({
-      defaultOptions: { queries: { retry: false, staleTime: Infinity } },
-    });
-    const root = createRoot(globalThis.document.getElementById("root"));
-    act(() => {
-      root.render(
-        createElement(
-          MemoryRouter,
-          { initialEntries: ["/my-classes"] },
-          createElement(
-            QueryClientProvider,
-            { client },
-            createElement(LocationProbe),
-            createElement(StudentClassesPage),
-          ),
-        ),
-      );
-    });
-    await flush();
-
-    assert.ok(globalThis.document.body.textContent.includes("Không gian học tập"));
-    assert.ok(globalThis.document.body.textContent.includes("Tổng quan"));
-    assert.equal(
-      globalThis.document.querySelector('[aria-selected="true"]').textContent,
-      "Tổng quan",
-    );
-    assert.equal(attendanceRequests, 0);
-
-    const click = async (node, label) => {
-      assert.ok(node, `missing ${label}`);
-      await act(async () => node.click());
-      await flush();
-    };
-    await click(globalThis.document.querySelector("#student-tab-calendar"), "calendar tab");
-    assert.ok(globalThis.document.body.textContent.includes("Lịch học theo tuần"));
-    assert.equal(globalThis.document.querySelector('input[aria-label="Tìm lớp học"]'), null);
-    await click(
-      [...globalThis.document.querySelectorAll('[role="tab"]')].find((node) =>
-        node.textContent.includes("Lớp học của tôi"),
-      ),
-      "classes tab",
-    );
-    assert.ok(globalThis.document.querySelector('input[aria-label="Tìm lớp học"]'));
-    assert.equal(globalThis.document.body.textContent.includes("Lịch học theo tuần"), false);
-    assert.ok(globalThis.document.body.textContent.includes("TOEIC 4 kỹ năng"));
-    assert.ok(globalThis.document.body.textContent.includes("Giáo viên mẫu"));
-    assert.ok(globalThis.document.body.textContent.includes("Đang hoạt động"));
-    assert.equal(
-      globalThis.document
-        .querySelector('a[aria-label="Xem chi tiết lớp TOEIC 4 kỹ năng"]')
-        ?.getAttribute("href"),
-      "/my-classes/11111111-1111-4111-8111-111111111111?tab=classes",
-    );
-    assert.ok(
-      globalThis.document.querySelector("#location-search").textContent.includes("tab=classes"),
-    );
-    assert.ok(classRequests.some((filters) => filters.pageSize === 20));
-    assert.equal(attendanceRequests, 0);
-
-    await click(
-      [...globalThis.document.querySelectorAll('[role="tab"]')].find((node) =>
-        node.textContent.includes("Lịch sử điểm danh"),
-      ),
-      "attendance tab",
-    );
-    assert.ok(globalThis.document.body.textContent.includes("Chưa có bản ghi điểm danh"));
-    assert.equal(globalThis.document.querySelector('input[aria-label="Tìm lớp học"]'), null);
-    assert.ok(
-      globalThis.document.querySelector("#location-search").textContent.includes("tab=attendance"),
-    );
-    assert.ok(attendanceRequests > 0);
-    act(() => root.unmount());
-  } finally {
-    await server.close();
-    dom.window.close();
-  }
-});
-
-test("a Student can open the corresponding class details from a Calendar session", async () => {
+test("student space: two tabs, today's assignment card opens the exam after confirming", async () => {
   const dom = new JSDOM('<div id="root"></div>', {
     url: "http://localhost/",
     pretendToBeVisual: true,
@@ -182,119 +41,174 @@ test("a Student can open the corresponding class details from a Calendar session
     Object.defineProperty(globalThis, name, { configurable: true, value: window[name] });
   globalThis.IS_REACT_ACT_ENVIRONMENT = true;
   window.HTMLElement.prototype.scrollIntoView = () => {};
+  window.HTMLDialogElement.prototype.showModal = function () {
+    this.open = true;
+    this.setAttribute("open", "");
+  };
+  window.HTMLDialogElement.prototype.close = function () {
+    this.open = false;
+    this.removeAttribute("open");
+  };
   const server = await createServer({
-    cacheDir: "node_modules/.vite-student-calendar-class-details-tests",
+    cacheDir: "node_modules/.vite-student-space-tests",
     server: { middlewareMode: true, hmr: false, watch: null },
     appType: "custom",
   });
   try {
-    const { StudentClassesPage } = await server.ssrLoadModule(
-      "/src/modules/student/pages/StudentClassesPage.tsx",
+    const { StudentSpacePage } = await server.ssrLoadModule(
+      "/src/modules/student/pages/StudentSpacePage.tsx",
     );
     const { studentClassesApi } = await server.ssrLoadModule(
       "/src/modules/student/api/student-classes.api.ts",
     );
-    const { sessionsApi } = await server.ssrLoadModule("/src/modules/admin/api/sessions.api.ts");
-    const { startOfIctWeek, wallToIso } = await server.ssrLoadModule(
-      "/src/modules/teacher/components/calendar/calendarTime.ts",
+    const { myAssignmentsApi } = await server.ssrLoadModule("/src/modules/assignments/index.ts");
+    const { attemptsApi } = await server.ssrLoadModule("/src/modules/practice/api/attempts.api.ts");
+    const { attendanceApi } = await server.ssrLoadModule(
+      "/src/modules/teacher/api/attendance.api.ts",
     );
-    const classId = "11111111-1111-4111-8111-111111111111";
-    const teacherId = "22222222-2222-4222-8222-222222222222";
-    const roomId = "33333333-3333-4333-8333-333333333333";
-    const classroom = {
-      id: classId,
-      code: "TOEIC-4",
-      name: "TOEIC 4 kỹ năng",
-      description: "Lớp luyện thi TOEIC.",
-      status: "Active",
-      startDate: "2026-11-01",
-      endDate: "2027-02-01",
-      teacherId,
-      teacherName: "Giáo viên thử",
-    };
-    const weekStart = startOfIctWeek();
-    const dayAtNine = new Date(weekStart);
-    dayAtNine.setUTCHours(9, 0, 0, 0);
-    const startAt = wallToIso(dayAtNine);
-    const endAt = new Date(new Date(startAt).getTime() + 60 * 60 * 1000).toISOString();
-    studentClassesApi.list = async (filters) => ({
-      items: [classroom],
-      page: filters.page,
-      pageSize: filters.pageSize,
+    const { sessionsApi } = await server.ssrLoadModule("/src/modules/admin/api/sessions.api.ts");
+
+    const hour = 3_600_000;
+    const assignment = (id, sourceId, title) => ({
+      id,
+      classId,
+      title,
+      instructions: null,
+      kind: "Test",
+      sourceId,
+      sourceTitle: title,
+      questionCount: 200,
+      durationMinutes: 120,
+      availableFrom: new Date(Date.now() - 48 * hour).toISOString(),
+      dueAt: new Date(Date.now() + 48 * hour).toISOString(),
+      isOpen: true,
+    });
+    studentClassesApi.list = async () => ({
+      items: [{ id: classId, code: "TOEIC-650", name: "TOEIC 650+", status: "Active" }],
+      page: 1,
+      pageSize: 50,
       totalCount: 1,
     });
-    studentClassesApi.detail = async () => ({ class: classroom, instructorHistory: [] });
-    sessionsApi.list = async () => ({
+    myAssignmentsApi.list = async () => [
+      assignment("a-open", openTest, "Đề thi thử tuần 2"),
+      assignment("a-done", doneTest, "Đề thi thử tuần 1"),
+    ];
+    let launched = null;
+    myAssignmentsApi.launchUrl = async (_classId, id) => {
+      launched = id;
+      return `/practice/tests/${openTest}/exam`;
+    };
+    attemptsApi.history = async () => ({
       items: [
         {
-          id: "session-calendar-detail",
-          classId,
-          teacherId,
-          title: "Buổi luyện TOEIC",
-          sessionType: "Regular",
-          startAt,
-          endAt,
-          mode: "Offline",
-          roomId,
-          roomName: "Phòng A1",
-          status: "Scheduled",
-          version: 1,
+          source: { kind: "Test", id: doneTest },
+          startTime: new Date(Date.now() - 24 * hour).toISOString(),
+          correct: 150,
+          questionCount: 200,
+          totalScaled: 735,
         },
       ],
-      page: 1,
-      pageSize: 100,
-      totalCount: 1,
     });
+    attendanceApi.mine = async () => [];
+    sessionsApi.list = async () => ({ items: [], page: 1, pageSize: 100, totalCount: 0 });
 
-    const client = new QueryClient({
-      defaultOptions: { queries: { retry: false, staleTime: Infinity } },
-    });
+    function LocationProbe() {
+      const location = useLocation();
+      return createElement("output", { id: "location" }, location.pathname + location.search);
+    }
+    const page = createElement(StudentSpacePage);
+    const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
     const root = createRoot(globalThis.document.getElementById("root"));
-    act(() => {
+    await act(async () => {
       root.render(
         createElement(
           MemoryRouter,
-          { initialEntries: ["/my-classes?tab=calendar"] },
+          { initialEntries: ["/my-classes"] },
+          createElement(
+            QueryClientProvider,
+            { client },
+            createElement(LocationProbe),
+            createElement(
+              Routes,
+              null,
+              createElement(Route, { path: "/my-classes", element: page }),
+              createElement(Route, { path: "/practice/tests/:id/exam", element: "exam room" }),
+            ),
+          ),
+        ),
+      );
+    });
+    for (
+      let i = 0;
+      i < 30 && !globalThis.document.body.textContent.includes("Đề thi thử tuần 2");
+      i += 1
+    )
+      await flush();
+
+    const tabs = [...globalThis.document.querySelectorAll('nav[aria-label="Mục chính"] a')];
+    assert.deepEqual(
+      tabs.map((node) => node.textContent.trim()),
+      ["Vào học", "Thống kê"],
+    );
+    assert.ok(tabs[0].className.includes("tabActive"), "Vào học is the default tab");
+
+    // Today's cards list only work still to do.
+    const card = [...globalThis.document.querySelectorAll("button")].find((node) =>
+      node.textContent.includes("Đề thi thử tuần 2"),
+    );
+    assert.ok(card, "open assignment card");
+    assert.ok(
+      ![...globalThis.document.querySelectorAll("button")].some(
+        (node) =>
+          node.textContent.includes("Đề thi thử tuần 1") && node.textContent.includes("Làm bài"),
+      ),
+      "a submitted assignment is not offered again",
+    );
+
+    await act(async () => card.click());
+    await flush();
+    assert.ok(globalThis.document.body.textContent.includes("Vào làm bài?"), "confirmation opens");
+    const confirm = [...globalThis.document.querySelectorAll("dialog[open] button")].find(
+      (node) => node.textContent.trim() === "Vào làm bài",
+    );
+    await act(async () => confirm.click());
+    await flush();
+    assert.equal(launched, "a-open");
+    assert.equal(
+      globalThis.document.querySelector("#location").textContent,
+      `/practice/tests/${openTest}/exam`,
+    );
+
+    act(() => root.unmount());
+
+    // Thống kê tab shows the submitted result.
+    const statsRoot = createRoot(globalThis.document.getElementById("root"));
+    await act(async () => {
+      statsRoot.render(
+        createElement(
+          MemoryRouter,
+          { initialEntries: ["/my-classes?tab=stats"] },
           createElement(
             QueryClientProvider,
             { client },
             createElement(
               Routes,
               null,
-              createElement(Route, {
-                path: "/my-classes",
-                element: createElement(StudentClassesPage),
-              }),
-              createElement(Route, {
-                path: "/my-classes/:id",
-                element: createElement(StudentClassesPage),
-              }),
+              createElement(Route, { path: "/my-classes", element: page }),
             ),
           ),
         ),
       );
     });
-    await flush();
-    const click = async (node, label) => {
-      assert.ok(node, `missing ${label}`);
-      await act(async () => node.click());
+    for (
+      let i = 0;
+      i < 30 && !globalThis.document.body.textContent.includes("Kết quả học tập");
+      i += 1
+    )
       await flush();
-    };
-    await click(
-      globalThis.document.querySelector("button[data-calendar-event]"),
-      "calendar session",
-    );
-    await click(
-      [...globalThis.document.querySelectorAll("button")].find((node) =>
-        node.textContent.includes("Xem chi tiết lớp"),
-      ),
-      "open class details",
-    );
-    await flush();
-    assert.ok(globalThis.document.body.textContent.includes("TOEIC 4 kỹ năng"));
-    assert.ok(globalThis.document.body.textContent.includes("TOEIC-4"));
-    assert.ok(globalThis.document.body.textContent.includes("← Quay lại danh sách"));
-    act(() => root.unmount());
+    assert.ok(globalThis.document.body.textContent.includes("Kết quả học tập"));
+    assert.ok(globalThis.document.body.textContent.includes("Đã nộp"));
+    act(() => statsRoot.unmount());
   } finally {
     await server.close();
     dom.window.close();

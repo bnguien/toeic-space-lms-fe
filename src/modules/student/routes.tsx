@@ -1,15 +1,19 @@
 import type { RouteObject } from "react-router-dom";
 import { RequireAuth } from "@/modules/auth";
-import { StudentClassesPage } from "./pages/StudentClassesPage";
-
+import type { AppRouteHandle } from "@/shared/types/route-handle.types";
 import { StudentSessionLinkPage } from "./pages/StudentSessionLinkPage";
+import { StudentSpacePage } from "./pages/StudentSpacePage";
+
+// The student space draws its own navbar, so the site navbar is hidden.
+const bare: AppRouteHandle = { chrome: "bare" };
 
 export const studentRoutes: RouteObject[] = [
   {
     path: "/my-classes",
+    handle: bare,
     element: (
       <RequireAuth roles={["User"]}>
-        <StudentClassesPage />
+        <StudentSpacePage />
       </RequireAuth>
     ),
   },
@@ -23,9 +27,10 @@ export const studentRoutes: RouteObject[] = [
   },
   {
     path: "/my-classes/:id",
+    handle: bare,
     element: (
       <RequireAuth roles={["User"]}>
-        <StudentClassesPage />
+        <StudentSpacePage />
       </RequireAuth>
     ),
   },
