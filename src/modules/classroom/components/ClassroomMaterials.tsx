@@ -70,7 +70,7 @@ export function ClassroomMaterials({ classId, canManage }: { classId: string; ca
   const create = useMutation({
     mutationFn: async () => {
       let objectKey: string | null = null;
-      let uploadedFile: { fileName: string; contentType: string; sizeBytes: number } | null = null;
+      let uploadedFile: Awaited<ReturnType<typeof materialsApi.upload>> | null = null;
       if (file) {
         uploadedFile = await materialsApi.upload(classId, file);
         objectKey = uploadedFile.objectKey;
