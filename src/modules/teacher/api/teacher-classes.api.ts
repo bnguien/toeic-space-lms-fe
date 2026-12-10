@@ -20,6 +20,15 @@ export const teacherClassesApi = {
     ),
   detail: async (id: string, signal: AbortSignal) =>
     repairClassDetail((await httpClient.get<TeacherClassDetail>(`${base}/${id}`, { signal })).data),
+  /** Name and description; the class's teacher may change only these. */
+  updateInfo: async (id: string, input: { name: string; description: string | null }) =>
+    repairClassDetail(
+      (await httpClient.patch<TeacherClassDetail>(`${base}/${id}/info`, input)).data,
+    ),
+  pause: async (id: string) =>
+    (await httpClient.post<TeacherClassDetail>(`${base}/${id}/pause`)).data,
+  resume: async (id: string) =>
+    (await httpClient.post<TeacherClassDetail>(`${base}/${id}/resume`)).data,
   students: async (id: string, page: number, pageSize: number, signal: AbortSignal) =>
     (
       await httpClient.get<TeacherClassStudentPage>(`${base}/${id}/students`, {

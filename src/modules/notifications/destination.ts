@@ -29,6 +29,8 @@ export function destination(
       if (student && id) return `/my-classes/sessions/${id}`;
       if (teacher && id) return `/teacher/schedule?session=${id}`;
       return student ? "/my-classes?tab=calendar" : teacher ? "/teacher/schedule" : null;
+    case "AssignmentPublished":
+      return student && id ? `/my-classes/${id}?tab=assignments` : classes;
     case "ScheduleCreated":
       return student ? "/my-classes?tab=calendar" : teacher ? "/teacher/schedule" : null;
     case "AttendanceAbsent":

@@ -2,7 +2,10 @@ export { adminRoutes } from "./routes";
 export { AdminDashboardPage } from "./pages/AdminDashboardPage";
 
 export { examBankApi } from "./api/exam-bank.api";
+export { useBankOverview, useExamDetail, useExams, useQuestions } from "./hooks/useExamBank";
 export { QuestionPreview } from "./components/exam-bank/QuestionPreview";
+export { ExamLibraryGrid } from "./components/exam-bank/ExamLibraryGrid";
+export { questionColumns } from "./components/exam-bank/questionTable";
 export { ConfirmDialog } from "./components/ui/Modal";
 export { Drawer } from "./components/ui/Drawer";
 export { PART_NAMES, DIFFICULTY_LABELS } from "./components/exam-bank/bank.constants";
@@ -16,11 +19,13 @@ export {
   Badge,
   Button,
   EmptyState,
+  DataTable,
   ListHero,
   OverviewHero,
   Pagination,
 } from "./components/ui";
 export { Modal } from "./components/ui";
+export type { Column } from "./components/ui";
 export { sessionsApi } from "./api/sessions.api";
 export { studentScheduleConflictsApi } from "./api/student-schedule-conflicts.api";
 export { classErrorMessage } from "./utils/classErrorMessage";

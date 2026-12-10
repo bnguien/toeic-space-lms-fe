@@ -1,7 +1,7 @@
 export type SessionMode = "Online" | "Offline";
 export type SessionStatus = "Scheduled" | "Completed" | "Cancelled";
 export type AttendanceStatus = "Present" | "Late" | "Absent" | "Excused";
-export type ClassStatus = "Draft" | "Active" | "Completed" | "Archived";
+export type ClassStatus = "Draft" | "Active" | "Paused" | "Completed" | "Archived";
 
 export interface StudentUpcomingSession {
   sessionId: string;

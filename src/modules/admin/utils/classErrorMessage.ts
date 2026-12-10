@@ -63,6 +63,17 @@ const messages: Record<string, string> = {
   meet_retry_unavailable:
     "Chỉ có thể thử lại khi buổi học trực tuyến đang ở trạng thái tạo phòng thất bại.",
   meet_link_unavailable: "Liên kết phòng học hiện không khả dụng.",
+
+  // Bài tập
+  assignment_not_found: "Không tìm thấy bài tập.",
+  assignment_source_unavailable: "Đề không tồn tại hoặc chưa được xuất bản.",
+  assignment_source_locked: "Bài đã giao: ẩn bài trước khi đổi đề.",
+  invalid_assignment_window: "Hạn nộp phải sau thời gian mở.",
+  assignment_not_open: "Bài tập chưa mở.",
+  practice_pool_short: "Không đủ câu chưa giao cho lớp. Giảm số câu hoặc chọn thêm mức độ.",
+  practice_redraw_required: "Bộ câu đã rút không đổi được. Hãy giao bài mới.",
+  assessment_unavailable: "Hệ thống đề thi đang bận. Vui lòng thử lại sau.",
+  practice_app_unavailable: "Phòng thi chưa sẵn sàng. Vui lòng thử lại sau.",
 };
 
 export function classErrorMessage(error: unknown): string {
