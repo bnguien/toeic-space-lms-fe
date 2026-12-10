@@ -23,11 +23,11 @@ import {
 import { teacherClassesApi } from "../api/teacher-classes.api";
 import { Menu, type MenuItem } from "@/shared/components/ui";
 import { toast } from "@/shared/components/ui/Toast/toast-store";
+import { ClassroomMaterials } from "@/modules/classroom";
 import { ClassSessionList } from "./ClassSessionList";
 import { TeacherSessionDetail } from "./TeacherSessionDetail";
 import { TeacherSessionForm } from "./TeacherSessionForm";
 import styles from "./TeacherClassSessions.module.css";
-import { ClassroomMaterials } from "@/modules/classroom/components/ClassroomMaterials";
 
 const STUDENTS_PAGE_SIZE = 20;
 const formatEnrollmentDate = (value: string) =>

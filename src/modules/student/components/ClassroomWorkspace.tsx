@@ -3,9 +3,9 @@ import { isAxiosError } from "axios";
 import { CalendarDays, ClipboardList, GraduationCap, MapPin, Video } from "lucide-react";
 import { SessionMeetSection } from "@/modules/teacher";
 import type { SessionView } from "@/modules/admin";
+import { ClassroomMaterials } from "@/modules/classroom";
 import { useClassroomWorkspace } from "../hooks/useStudentWorkspace";
 import { StudentAttendanceHistory } from "./StudentAttendanceHistory";
-import { ClassroomMaterials } from "@/modules/classroom/components/ClassroomMaterials";
 import type {
   ClassStatus,
   SessionMode,
