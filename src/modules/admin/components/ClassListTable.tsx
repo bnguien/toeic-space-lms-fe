@@ -5,6 +5,7 @@ import styles from "./ClassListTable.module.css";
 const labels: Record<ClassStatus, string> = {
   Draft: "Bản nháp",
   Active: "Đang hoạt động",
+  Paused: "Tạm ngưng",
   Completed: "Đã hoàn thành",
   Archived: "Đã lưu trữ",
 };

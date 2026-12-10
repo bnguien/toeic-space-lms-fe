@@ -1,0 +1,351 @@
+import { useMemo, useState } from "react";
+import { useQuery } from "@tanstack/react-query";
+import { isAxiosError } from "axios";
+import { Link, useLocation, useNavigate, useSearchParams } from "react-router-dom";
+import { ArrowLeft, FileText, ListChecks } from "lucide-react";
+import { ConfirmDialog, classErrorMessage, sessionsApi } from "@/modules/admin";
+import { formatDueAt, myAssignmentsApi } from "@/modules/assignments";
+import { ClassroomMaterials } from "@/modules/classroom";
+import { attemptsApi } from "@/modules/practice";
+import { SessionMeetSection } from "@/modules/teacher";
+import { MonthCalendar, SpaceGrid, dayKey, spaceStyles as styles } from "@/shared/components/Space";
+import {
+  attemptPercent,
+  useMyAssignmentBoard,
+  useMyClasses,
+  useMySessions,
+  type StudentAssignmentView,
+} from "../../hooks/useStudentSpace";
+
+const time = new Intl.DateTimeFormat("vi-VN", { hour: "2-digit", minute: "2-digit" });
+const today = new Intl.DateTimeFormat("vi-VN", {
+  weekday: "long",
+  day: "2-digit",
+  month: "2-digit",
+});
+
+/** A practice assignment is the set drawn for it, taken whole; an attempt in progress is resumed. */
+async function startPractice(item: StudentAssignmentView) {
+  const active = await attemptsApi.activeForSet(item.sourceId);
+  if (active.attemptId) return active.attemptId;
+  const attempt = await attemptsApi.startForSet(item.sourceId, {
+    expectedGeneration: active.generation,
+    selection: "All",
+  });
+  return attempt.id;
+}
+
+/** Vào học: today's assignment cards (left) · month calendar of sessions (centre) · quick figures (right). */
+export function LearnView({ classId }: { classId: string | null }) {
+  const navigate = useNavigate();
+  const location = useLocation();
+  const [now] = useState(() => Date.now());
+  const [month, setMonth] = useState(() => new Date());
+  const [day, setDay] = useState(() => dayKey(new Date()));
+  const [params, setParams] = useSearchParams();
+  const sessionId = params.get("session");
+  const setSessionId = (id: string | null) => {
+    const next = new URLSearchParams(params);
+    if (id) next.set("session", id);
+    else next.delete("session");
+    setParams(next, { replace: true });
+  };
+  const [joining, setJoining] = useState<StudentAssignmentView | null>(null);
+  const [launching, setLaunching] = useState(false);
+  const [error, setError] = useState("");
+
+  const classes = useMyClasses();
+  const classList = useMemo(
+    () =>
+      (classes.data?.items ?? [])
+        .filter((item) => !classId || item.id === classId)
+        .map((item) => ({ id: item.id, name: item.name })),
+    [classes.data, classId],
+  );
+  const names = new Map(classList.map((item) => [item.id, item.name]));
+  const showMaterials = new URLSearchParams(location.search).get("tab") === "materials";
+  const sessions = useMySessions(month);
+  const mine = (sessions.data ?? []).filter((item) => names.has(item.classId));
+  const board = useMyAssignmentBoard(classList, now);
+  const todo = board.items
+    .filter((item) => item.progress.state === "Open" || item.progress.state === "Overdue")
+    .sort((a, b) => Date.parse(a.dueAt ?? "9999") - Date.parse(b.dueAt ?? "9999"));
+  const done = board.items.filter(
+    (item) => item.progress.state === "Done" || item.progress.state === "Late",
+  );
+  const scores = done.map((item) => attemptPercent(item.progress.attempt!));
+  const listedSession = mine.find((item) => item.id === sessionId);
+  const sessionDetail = useQuery({
+    queryKey: ["student", "class-session", sessionId],
+    queryFn: ({ signal }) => sessionsApi.get(sessionId!, signal),
+    enabled: !showMaterials && !!sessionId && !listedSession && (!classId || names.has(classId)),
+    retry: false,
+  });
+  const candidate = listedSession ?? sessionDetail.data;
+  const session =
+    candidate && names.has(candidate.classId) && !showMaterials ? candidate : undefined;
+  const daySessions = mine.filter((item) => dayKey(new Date(item.startAt)) === day);
+
+  const join = async () => {
+    if (!joining) return;
+    setLaunching(true);
+    setError("");
+    try {
+      // The launch URL is also the gate: enrolled, published, open, class running.
+      const url = await myAssignmentsApi.launchUrl(joining.classId, joining.id);
+      const from = location.pathname + location.search;
+      if (!url.startsWith("/")) window.location.assign(url);
+      else if (joining.kind === "PracticeSet")
+        navigate(`/practice/attempts/${await startPractice(joining)}`, { state: { from } });
+      else navigate(url, { state: { from } });
+    } catch (cause) {
+      setError(
+        isAxiosError(cause) &&
+          (cause.response?.data as { code?: string } | undefined)?.code === "nothing_to_practice"
+          ? "Em đã làm hết câu của bộ này."
+          : classErrorMessage(cause),
+      );
+      setLaunching(false);
+    }
+  };
+
+  return (
+    <>
+      <SpaceGrid
+        flush={!showMaterials}
+        head={
+          <>
+            {showMaterials && (
+              <Link
+                className={styles.back}
+                to="/my-classes?tab=materials"
+                aria-label="Về danh sách lớp"
+                title="Về danh sách lớp"
+              >
+                <ArrowLeft size={17} aria-hidden="true" />
+              </Link>
+            )}
+            <h1>
+              {showMaterials ? (names.get(classId ?? "") ?? "Tài liệu") : "Vào học"}
+              <span>{today.format(new Date()).replace(/^./, (c) => c.toUpperCase())}</span>
+            </h1>
+          </>
+        }
+        left={
+          <div className={styles.leftBody}>
+            <div>
+              <p className={styles.eyebrow}>Bài tập hôm nay</p>
+              <p className={styles.total}>
+                <b>{todo.length}</b>bài cần làm
+              </p>
+            </div>
+            {board.isPending ? (
+              <p className={styles.empty}>Đang tải…</p>
+            ) : todo.length === 0 ? (
+              <p className={styles.empty}>Không còn bài nào phải làm.</p>
+            ) : (
+              <ul className={styles.rows}>
+                {todo.map((item) => (
+                  <li key={item.id}>
+                    <button
+                      type="button"
+                      className={styles.task}
+                      data-tone={item.progress.state === "Overdue" ? "pink" : undefined}
+                      onClick={() => {
+                        setError("");
+                        setJoining(item);
+                      }}
+                    >
+                      <span className={styles.taskTop}>
+                        <span className={styles.badge} data-tone="blue">
+                          {item.kind === "Test" ? <FileText size={17} /> : <ListChecks size={17} />}
+                        </span>
+                        <span>
+                          <strong>{item.title}</strong>
+                          <small>{item.className}</small>
+                        </span>
+                      </span>
+                      <span className={styles.taskFoot}>
+                        <span>
+                          {item.questionCount} câu · {item.durationMinutes} phút
+                        </span>
+                        <em>
+                          {item.progress.state === "Overdue" ? "Quá hạn" : formatDueAt(item.dueAt)}
+                        </em>
+                      </span>
+                      <span className={styles.taskCta}>Làm bài</span>
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            )}
+            <h3 className={styles.groupTitle}>
+              Buổi học {day.split("-").reverse().slice(0, 2).join("/")}
+              <span>{daySessions.length}</span>
+            </h3>
+            {daySessions.length === 0 ? (
+              <p className={styles.empty}>Không có buổi học.</p>
+            ) : (
+              <ul className={styles.rows}>
+                {daySessions.map((item) => (
+                  <li key={item.id}>
+                    <button
+                      type="button"
+                      className={styles.row}
+                      aria-pressed={sessionId === item.id}
+                      data-tone={item.status === "Cancelled" ? "muted" : undefined}
+                      onClick={() => setSessionId(item.id)}
+                    >
+                      <span>
+                        <strong>{names.get(item.classId)}</strong>
+                        <small>
+                          {time.format(new Date(item.startAt))} –{" "}
+                          {time.format(new Date(item.endAt))} ·{" "}
+                          {item.mode === "Online" ? "Online" : (item.roomName ?? "Trực tiếp")}
+                        </small>
+                      </span>
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </div>
+        }
+        body={
+          showMaterials ? (
+            classes.isPending ? (
+              <p className={styles.status}>Đang tải lớp học…</p>
+            ) : classes.isError ? (
+              <p className={styles.status}>Không tải được danh sách lớp.</p>
+            ) : classId && names.has(classId) ? (
+              <ClassroomMaterials key={classId} classId={classId} canManage={false} />
+            ) : (
+              <p className={styles.status}>Lớp này không có trong danh sách lớp của bạn.</p>
+            )
+          ) : sessions.isError ? (
+            <p className={styles.status}>Không tải được lịch học.</p>
+          ) : (
+            <MonthCalendar
+              month={month}
+              selectedDay={day}
+              selectedItem={sessionId}
+              items={mine.map((item) => ({
+                id: item.id,
+                startAt: item.startAt,
+                status: item.status,
+                label: names.get(item.classId) ?? item.title,
+              }))}
+              onMonth={setMonth}
+              onPickDay={(next) => {
+                setDay(next);
+                setSessionId(null);
+              }}
+              onPickItem={(id, next) => {
+                setDay(next);
+                setSessionId(id);
+              }}
+            />
+          )
+        }
+        side={
+          <>
+            {classList.length > 0 && !showMaterials && (
+              <section className={styles.box} aria-labelledby="materials-by-class-title">
+                <h2 id="materials-by-class-title">Tài liệu theo lớp</h2>
+                <ul className={styles.rows}>
+                  {classList.map((item) => (
+                    <li key={item.id}>
+                      <Link className={styles.row} to={`/my-classes/${item.id}?tab=materials`}>
+                        {item.name}
+                      </Link>
+                    </li>
+                  ))}
+                </ul>
+              </section>
+            )}
+            {!showMaterials &&
+              sessionId &&
+              !session &&
+              (sessionDetail.isFetching || classes.isPending ? (
+                <p className={styles.status} role="status">
+                  Đang mở buổi học…
+                </p>
+              ) : (
+                <p className={styles.status} role="alert">
+                  Không thể mở buổi học.
+                </p>
+              ))}
+            {session && (
+              <section className={styles.box} data-tone="blue" aria-labelledby="session-title">
+                <div>
+                  <p className={styles.eyebrow}>Buổi này</p>
+                  <h2 id="session-title">{session.title}</h2>
+                </div>
+                <p className={styles.tileFacts}>
+                  <span>
+                    <b>{names.get(session.classId)}</b>
+                  </span>
+                  <span>
+                    {time.format(new Date(session.startAt))} –{" "}
+                    {time.format(new Date(session.endAt))}
+                    {" · "}
+                    {session.mode === "Online" ? "Online" : (session.roomName ?? "Trực tiếp")}
+                  </span>
+                </p>
+                <SessionMeetSection key={session.id} session={session} role="student" heading />
+                <ClassroomMaterials
+                  key={session.id}
+                  classId={session.classId}
+                  session={session}
+                  canManage={false}
+                />
+              </section>
+            )}
+            <section className={styles.box} aria-labelledby="quick-title">
+              <h2 id="quick-title">Nhanh</h2>
+              <div className={styles.stats}>
+                <div className={styles.stat} data-tone="blue">
+                  <b>{todo.length}</b>
+                  <span>Cần làm</span>
+                </div>
+                <div className={styles.stat} data-tone="pink">
+                  <b>{todo.filter((item) => item.progress.state === "Overdue").length}</b>
+                  <span>Quá hạn</span>
+                </div>
+                <div className={styles.stat}>
+                  <b>
+                    {done.length}
+                    <small>/{board.items.length}</small>
+                  </b>
+                  <span>Đã nộp</span>
+                </div>
+                <div className={styles.stat}>
+                  <b>
+                    {scores.length
+                      ? `${Math.round(scores.reduce((a, b) => a + b, 0) / scores.length)}%`
+                      : "–"}
+                  </b>
+                  <span>Điểm TB</span>
+                </div>
+              </div>
+            </section>
+          </>
+        }
+      />
+      <ConfirmDialog
+        open={Boolean(joining)}
+        title="Vào làm bài?"
+        description={
+          joining
+            ? `${joining.title} · ${joining.questionCount} câu · ${joining.durationMinutes} phút · ${formatDueAt(joining.dueAt)}`
+            : undefined
+        }
+        confirmLabel="Vào làm bài"
+        pending={launching}
+        error={error}
+        onClose={() => setJoining(null)}
+        onConfirm={() => void join()}
+      />
+    </>
+  );
+}

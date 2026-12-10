@@ -1,186 +1,392 @@
-import { useState } from "react";
-import {
-  CalendarCheck,
-  CalendarDays,
-  ChevronLeft,
-  ChevronRight,
-  RefreshCw,
-  Search,
-} from "lucide-react";
+/**
+ * Lớp học: grid of class tiles (name, students, this week's assignments, next session, actions)
+ * → a class with two tables, Bài tập and Danh sách học sinh, filtered by the period picked in the right
+ * column (this week by default). Clicking a row shows, on the left, who has not done / has done the work.
+ * URL: ?class=<id>&view=assignments|students&assignment=<id>&student=<id>.
+ */
+import { useMemo, useState, type ReactNode } from "react";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useSearchParams } from "react-router-dom";
-import teamMascot from "@/assets/mascot/oy2-teamwork.png";
-import { AdminPage, ListHero } from "@/modules/admin";
-import { useTeacherClassDetail, useTeacherClasses } from "../hooks/useTeacherClasses";
-import type { TeacherClass, TeacherClassDetail, TeacherClassStatus } from "../types/teacher.types";
-import { TeacherClassSessions } from "../components/TeacherClassSessions";
-import styles from "./TeacherClassesPage.module.css";
-
-const labels: Record<TeacherClassStatus, string> = {
-  Draft: "Bản nháp",
-  Active: "Đang hoạt động",
-  Completed: "Đã hoàn thành",
-  Archived: "Đã lưu trữ",
-};
-const date = (value: string | null) =>
-  value ? new Intl.DateTimeFormat("vi-VN").format(new Date(`${value}T00:00:00`)) : "Chưa thiết lập";
-const updated = (value: string) =>
-  new Intl.DateTimeFormat("vi-VN", { dateStyle: "medium" }).format(new Date(value));
-
-function ClassSummary({ detail }: { detail: TeacherClassDetail }) {
-  const item = detail.class;
-  return (
-    <header className={styles.classHeader}>
-      <div className={styles.titleLine}>
-        <span className={styles.classCode}>{item.code}</span>
-        <h2>{item.name}</h2>
-        <i data-status={item.status}>{labels[item.status]}</i>
-      </div>
-      <div className={styles.classMeta}>
-        <span>
-          <CalendarDays size={15} /> {date(item.startDate)} – {date(item.endDate)}
-        </span>
-        <span>
-          <RefreshCw size={15} /> Cập nhật {updated(item.updatedAt)}
-        </span>
-      </div>
-      {item.description && <p className={styles.description}>{item.description}</p>}
-    </header>
-  );
-}
+import { ArrowLeft, Eye, EyeOff, MoreVertical, Pencil, Plus, Trash2 } from "lucide-react";
+import { ConfirmDialog, classErrorMessage } from "@/modules/admin";
+import {
+  AssignmentForm,
+  formatDueAt,
+  useClassAssignmentActions,
+  useClassAssignments,
+  type ClassAssignment,
+} from "@/modules/assignments";
+import { ClassroomMaterials } from "@/modules/classroom";
+import { SpaceGrid, dayKey, spaceStyles as styles } from "@/shared/components/Space";
+import { Menu, type MenuItem } from "@/shared/components/ui";
+import { toast } from "@/shared/components/ui/Toast/toast-store";
+import { teacherClassesApi } from "../api/teacher-classes.api";
+import { ClassCards } from "../components/space/ClassCards";
+import { ClassInfoForm } from "../components/space/ClassInfoForm";
+import { AssignmentTable, StudentTable } from "../components/space/ClassTables";
+import { DaySessions } from "../components/space/DaySessions";
+import { Stat, StatsPanel } from "../components/space/StatsPanel";
+import { StudentBoard } from "../components/space/StudentBoard";
+import {
+  inPeriod,
+  periodRange,
+  spaceKeys,
+  useClassSummaries,
+  useGradebook,
+  useMonthSessions,
+  useWeekWork,
+} from "../hooks/useTeacherSpace";
+import type { StatsPeriod, TeacherClassSummary } from "../types/teacher-space.types";
 
 export function TeacherClassesPage() {
   const [params, setParams] = useSearchParams();
-  const [page, setPage] = useState(1);
-  const [search, setSearch] = useState("");
-  const classes = useTeacherClasses(page);
-  const selectedId = params.get("class");
-  const visible =
-    classes.data?.items.filter((item) =>
-      `${item.code} ${item.name}`.toLowerCase().includes(search.toLowerCase()),
-    ) ?? [];
-  const activeClassCount =
-    classes.data?.items.filter((item) => item.status === "Active").length ?? 0;
-  const activeId = selectedId ?? visible[0]?.id ?? null;
-  const detail = useTeacherClassDetail(activeId);
-  const select = (item: TeacherClass) => {
-    setParams({ class: item.id });
+  const classId = params.get("class");
+  const requestedView = params.get("view");
+  const view =
+    requestedView === "students" || requestedView === "materials" ? requestedView : "assignments";
+  const assignmentId = params.get("assignment");
+  const studentId = params.get("student");
+  const update = (next: Record<string, string | null>) => {
+    const merged = new URLSearchParams(params);
+    for (const [key, value] of Object.entries(next))
+      if (value) merged.set(key, value);
+      else merged.delete(key);
+    setParams(merged, { replace: true });
   };
-  return (
-    <AdminPage
-      theme="blue"
-      hero={
-        <ListHero
-          eyebrow="Lớp học được phân công"
-          icon={<CalendarCheck size={14} />}
-          title="Lớp học"
-          highlight="của bạn"
-          description="Quản lý buổi học, điểm danh và theo dõi tiến độ của từng lớp bạn đang phụ trách."
-          mascot={teamMascot}
-          items={[
-            { key: "all", label: "Tổng lớp", value: classes.data?.totalCount },
-            {
-              key: "active",
-              label: "Đang hoạt động",
-              value: classes.isPending ? undefined : activeClassCount,
-            },
-            {
-              key: "visible",
-              label: "Đang hiển thị",
-              value: classes.isPending ? undefined : visible.length,
-            },
-          ]}
+
+  const client = useQueryClient();
+  const refreshSpace = () => client.invalidateQueries({ queryKey: spaceKeys.all });
+  const [period, setPeriod] = useState<StatsPeriod>("week");
+  const summaries = useClassSummaries();
+  const classList = useMemo(() => summaries.data ?? [], [summaries.data]);
+  const current = classList.find((item) => item.classId === classId);
+  const weekWork = useWeekWork(classList.map((item) => item.classId));
+  const sessions = useMonthSessions(new Date(), null);
+  const assignments = useClassAssignments(classId ?? "");
+  const gradebook = useGradebook(classId);
+  const actions = useClassAssignmentActions(classId ?? "", refreshSpace);
+  const canManage = current?.status === "Draft" || current?.status === "Active";
+
+  const [editingClass, setEditingClass] = useState<TeacherClassSummary | null>(null);
+  const [pausing, setPausing] = useState<TeacherClassSummary | null>(null);
+  const [editing, setEditing] = useState<ClassAssignment | "new" | null>(null);
+  const [removing, setRemoving] = useState<ClassAssignment | null>(null);
+  const pause = useMutation({
+    mutationFn: (item: TeacherClassSummary) =>
+      item.status === "Paused"
+        ? teacherClassesApi.resume(item.classId)
+        : teacherClassesApi.pause(item.classId),
+    onSuccess: async (_, item) => {
+      setPausing(null);
+      await refreshSpace();
+      toast.success(item.status === "Paused" ? "Lớp đã hoạt động lại." : "Đã tạm ngưng lớp.");
+    },
+    onError: (cause) => toast.error(classErrorMessage(cause)),
+  });
+
+  const range = periodRange(period);
+  const periodAssignments = (assignments.data ?? []).filter((item) => inPeriod(item, range));
+  const periodIds = new Set(
+    periodAssignments.filter((item) => item.status === "Published").map((item) => item.id),
+  );
+  const assignment = assignments.data?.find((item) => item.id === assignmentId);
+  const student = gradebook.data?.rows.find((row) => row.studentId === studentId);
+
+  const toggle = (item: ClassAssignment) => {
+    const status = item.status === "Published" ? "Draft" : "Published";
+    actions.setStatus.mutate(
+      { id: item.id, status },
+      {
+        onSuccess: () => toast.success(status === "Published" ? "Đã giao bài." : "Đã ẩn bài."),
+        onError: (cause) => toast.error(classErrorMessage(cause)),
+      },
+    );
+  };
+  const assignmentMenu = (item: ClassAssignment) => {
+    if (!canManage) return null;
+    const items: MenuItem[] = [
+      { label: "Sửa", icon: <Pencil size={15} />, onSelect: () => setEditing(item) },
+      item.status === "Published"
+        ? { label: "Ẩn khỏi học viên", icon: <EyeOff size={15} />, onSelect: () => toggle(item) }
+        : { label: "Giao bài", icon: <Eye size={15} />, onSelect: () => toggle(item) },
+      {
+        label: "Xóa",
+        icon: <Trash2 size={15} />,
+        tone: "danger",
+        onSelect: () => setRemoving(item),
+      },
+    ];
+    return (
+      <Menu
+        portal
+        label={`Thao tác ${item.title}`}
+        items={items}
+        icon={<MoreVertical size={16} />}
+      />
+    );
+  };
+
+  const side = (focus?: ReactNode) => (
+    <StatsPanel
+      classId={current ? current.classId : null}
+      gradebook={current ? gradebook.data : undefined}
+      focus={focus}
+      period={period}
+      onPeriod={setPeriod}
+    />
+  );
+
+  const dialogs = (
+    <>
+      {editingClass && (
+        <ClassInfoForm
+          classId={editingClass.classId}
+          name={editingClass.name}
+          description={editingClass.description}
+          onClose={() => setEditingClass(null)}
+          onSaved={() => {
+            setEditingClass(null);
+            void refreshSpace();
+            toast.success("Đã lưu thông tin lớp.");
+          }}
         />
-      }
-    >
-      <div className={styles.page}>
-        <div className={styles.workspace}>
-          <aside className={styles.list}>
-            <div className={styles.search}>
-              <Search size={16} />
-              <input
-                value={search}
-                onChange={(event) => setSearch(event.target.value)}
-                placeholder="Tìm lớp học..."
-              />
-            </div>
-            <p>
-              {classes.data
-                ? `${classes.data.totalCount} lớp được phân công`
-                : "Đang tải lớp học..."}
-            </p>
-            {classes.isError ? (
-              <div className={styles.notice}>
-                Không thể tải lớp học.{" "}
-                <button onClick={() => void classes.refetch()}>Thử lại</button>
-              </div>
-            ) : classes.isPending ? (
-              <div className={styles.notice}>Đang đồng bộ lớp học...</div>
-            ) : (
-              <div className={styles.items}>
-                {visible.map((item) => (
-                  <button
-                    className={activeId === item.id ? styles.selected : ""}
-                    key={item.id}
-                    onClick={() => select(item)}
-                  >
-                    <div>
-                      <span>{item.code}</span>
-                      <i data-status={item.status}>{labels[item.status]}</i>
-                    </div>
-                    <strong>{item.name}</strong>
-                    <small>
-                      <CalendarDays size={13} /> {date(item.startDate)} — {date(item.endDate)}
-                    </small>
-                  </button>
-                ))}
-              </div>
-            )}
-            {(classes.data?.totalCount ?? 0) > 20 && (
-              <nav>
-                <button disabled={page === 1} onClick={() => setPage((value) => value - 1)}>
-                  <ChevronLeft size={16} />
-                </button>
-                <span>Trang {page}</span>
-                <button
-                  disabled={
-                    !classes.data || page * classes.data.pageSize >= classes.data.totalCount
-                  }
-                  onClick={() => setPage((value) => value + 1)}
-                >
-                  <ChevronRight size={16} />
-                </button>
-              </nav>
-            )}
-          </aside>
-          {!activeId ? (
-            classes.isPending ? (
-              <div className={styles.statePanel}>Đang tải lớp học...</div>
-            ) : (
-              <div className={styles.empty}>
-                <img src={teamMascot} alt="" />
-                <h2>Chọn một lớp học</h2>
-                <p>Thông tin lớp được phân công sẽ hiển thị ở đây.</p>
-              </div>
-            )
-          ) : detail.isPending ? (
-            <div className={styles.statePanel}>Đang tải chi tiết lớp...</div>
-          ) : detail.isError || !detail.data ? (
-            <div className={styles.empty}>
-              <img src={teamMascot} alt="" />
-              <h2>Chưa thể tải lớp học</h2>
-              <p>Vui lòng thử lại hoặc chọn một lớp học khác.</p>
-            </div>
-          ) : (
-            <TeacherClassSessions
-              key={detail.data.class.id}
-              classId={detail.data.class.id}
-              classStatus={detail.data.class.status}
-              defaultRoomId={detail.data.class.defaultRoomId ?? null}
-              header={<ClassSummary detail={detail.data} />}
+      )}
+      <ConfirmDialog
+        open={Boolean(pausing)}
+        title="Tạm ngưng lớp?"
+        description="Học viên sẽ nhận thông báo và không vào làm bài được cho tới khi lớp hoạt động lại."
+        confirmLabel="Tạm ngưng"
+        tone="danger"
+        pending={pause.isPending}
+        onClose={() => setPausing(null)}
+        onConfirm={() => pausing && pause.mutate(pausing)}
+      />
+    </>
+  );
+
+  // ── Danh sách lớp ──
+  if (!classId || (summaries.isSuccess && !current)) {
+    const today = dayKey(new Date());
+    return (
+      <>
+        <SpaceGrid
+          head={
+            <h1>
+              Lớp học<span>{summaries.data ? `${summaries.data.length} lớp` : ""}</span>
+            </h1>
+          }
+          left={
+            <DaySessions
+              day={today}
+              sessions={(sessions.data ?? []).filter(
+                (item) => dayKey(new Date(item.startAt)) === today,
+              )}
+              classNames={new Map(classList.map((item) => [item.classId, item.name]))}
+              selectedId={null}
+              onPick={(item) => update({ class: item.classId })}
             />
-          )}
-        </div>
+          }
+          body={
+            summaries.isPending ? (
+              <p className={styles.status}>Đang tải lớp học…</p>
+            ) : summaries.isError ? (
+              <p className={styles.status}>Không tải được lớp học.</p>
+            ) : classList.length === 0 ? (
+              <p className={styles.status}>Bạn chưa được phân công lớp nào.</p>
+            ) : (
+              <ClassCards
+                classes={classList}
+                weekWork={weekWork}
+                onOpen={(item) => update({ class: item.classId, view: "assignments" })}
+                onEdit={setEditingClass}
+                onTogglePause={(item) =>
+                  item.status === "Paused" ? pause.mutate(item) : setPausing(item)
+                }
+              />
+            )
+          }
+          side={side()}
+        />
+        {dialogs}
+      </>
+    );
+  }
+
+  // ── Một lớp ──
+  const picked =
+    assignment && gradebook.data?.assignments.find((item) => item.id === assignment.id);
+  const left = assignment ? (
+    <StudentBoard
+      eyebrow={formatDueAt(assignment.dueAt)}
+      title={assignment.title}
+      gradebook={gradebook.data}
+      loading={gradebook.isPending}
+      assignmentId={assignment.id}
+      onClose={() => update({ assignment: null })}
+    />
+  ) : student ? (
+    <StudentBoard
+      eyebrow="Bài tập trong kỳ"
+      title={student.name}
+      gradebook={gradebook.data}
+      loading={gradebook.isPending}
+      studentId={student.studentId}
+      assignmentIds={periodIds}
+      onClose={() => update({ student: null })}
+    />
+  ) : view === "materials" ? null : (
+    <p className={styles.leftHint}>
+      {view === "assignments"
+        ? "Bấm một bài tập để xem em nào chưa làm, em nào đã làm."
+        : "Bấm một học sinh để xem bài đã làm và chưa làm."}
+    </p>
+  );
+  const focus = assignment && (
+    <section className={styles.box} data-tone="blue" aria-labelledby="assignment-title">
+      <div>
+        <p className={styles.eyebrow}>Bài này</p>
+        <h2 id="assignment-title">{assignment.title}</h2>
       </div>
-    </AdminPage>
+      <div className={styles.stats}>
+        <Stat
+          value={picked?.completedCount ?? 0}
+          of={gradebook.data?.summary.studentCount}
+          label="Đã nộp"
+          tone="blue"
+        />
+        <Stat value={picked?.overdueCount ?? 0} label="Quá hạn" tone="pink" />
+        <Stat
+          value={picked?.averagePercent == null ? "–" : `${Math.round(picked.averagePercent)}%`}
+          label="Điểm TB"
+        />
+        <Stat value={assignment.questionCount} label="Số câu" />
+      </div>
+    </section>
+  );
+
+  return (
+    <>
+      <SpaceGrid
+        head={
+          <>
+            <button
+              type="button"
+              className={styles.back}
+              aria-label="Về danh sách lớp"
+              onClick={() => setParams({}, { replace: true })}
+            >
+              <ArrowLeft size={17} />
+            </button>
+            <h1>
+              {current?.name}
+              <span>{current?.status === "Paused" ? "Tạm ngưng" : current?.code}</span>
+            </h1>
+            <div className={styles.headEnd}>
+              <div className={styles.switch} role="group" aria-label="Nội dung lớp">
+                <button
+                  type="button"
+                  aria-pressed={view === "assignments"}
+                  onClick={() => update({ view: "assignments", student: null })}
+                >
+                  Bài tập
+                </button>
+                <button
+                  type="button"
+                  aria-pressed={view === "students"}
+                  onClick={() => update({ view: "students", assignment: null })}
+                >
+                  Danh sách học sinh
+                </button>
+                <button
+                  type="button"
+                  aria-pressed={view === "materials"}
+                  onClick={() => update({ view: "materials", assignment: null, student: null })}
+                >
+                  Tài liệu
+                </button>
+              </div>
+              {view === "assignments" && canManage && (
+                <button
+                  type="button"
+                  className={styles.headButton}
+                  onClick={() => setEditing("new")}
+                >
+                  <Plus size={15} /> Giao bài
+                </button>
+              )}
+            </div>
+          </>
+        }
+        left={left}
+        body={
+          view === "assignments" ? (
+            assignments.isError ? (
+              <p className={styles.status}>{classErrorMessage(assignments.error)}</p>
+            ) : (
+              <AssignmentTable
+                assignments={periodAssignments}
+                gradebook={gradebook.data}
+                loading={assignments.isPending}
+                selectedId={assignmentId}
+                onSelect={(item) => update({ assignment: item.id })}
+                actions={assignmentMenu}
+              />
+            )
+          ) : view === "students" ? (
+            <StudentTable
+              gradebook={gradebook.data}
+              loading={gradebook.isPending}
+              assignmentIds={periodIds}
+              selectedId={studentId}
+              onSelect={(row) => update({ student: row.studentId })}
+            />
+          ) : current ? (
+            <ClassroomMaterials
+              key={classId}
+              classId={classId}
+              canManage={!summaries.isError}
+              startDate={current.startDate}
+              endDate={current.endDate}
+            />
+          ) : null
+        }
+        side={side(focus)}
+      />
+      {editing && classId && (
+        <AssignmentForm
+          key={editing === "new" ? "new" : editing.id}
+          classId={classId}
+          assignment={editing === "new" ? undefined : editing}
+          onClose={() => setEditing(null)}
+          onSaved={(status) => {
+            const created = editing === "new";
+            setEditing(null);
+            void refreshSpace();
+            toast.success(created && status === "Published" ? "Đã giao bài." : "Đã lưu bài tập.");
+          }}
+        />
+      )}
+      <ConfirmDialog
+        open={Boolean(removing)}
+        title="Xóa bài tập?"
+        description={removing?.title}
+        confirmLabel="Xóa"
+        tone="danger"
+        pending={actions.remove.isPending}
+        onClose={() => setRemoving(null)}
+        onConfirm={() =>
+          removing &&
+          actions.remove.mutate(removing.id, {
+            onSuccess: () => {
+              if (removing.id === assignmentId) update({ assignment: null });
+              setRemoving(null);
+              toast.success("Đã xóa bài tập.");
+            },
+            onError: (cause) => toast.error(classErrorMessage(cause)),
+          })
+        }
+      />
+      {dialogs}
+    </>
   );
 }

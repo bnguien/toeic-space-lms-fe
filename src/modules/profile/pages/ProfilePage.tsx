@@ -20,6 +20,7 @@ import styles from "./ProfilePage.module.css";
 
 export function ProfilePage() {
   const authUser = useCurrentUser();
+  const isStudent = authUser?.role === "User";
   const { data: profile, isLoading, isError, error, refetch } = useProfile();
   const updateMutation = useUpdateProfile();
 
@@ -54,7 +55,7 @@ export function ProfilePage() {
   };
 
   return (
-    <div className={styles.pageWrapper}>
+    <div className={styles.pageWrapper} data-student={isStudent || undefined}>
       {/* Toast feedback system */}
       <ProfileToast toasts={toasts} onDismiss={removeToast} />
 
@@ -83,7 +84,7 @@ export function ProfilePage() {
           <>
             {/* Breadcrumb Navigation */}
             <nav className={styles.breadcrumb} aria-label="Đường dẫn trang">
-              <Link to="/" className={styles.breadcrumbLink}>
+              <Link to={isStudent ? "/my-classes" : "/"} className={styles.breadcrumbLink}>
                 Trang chủ
               </Link>
               <ChevronRight size={14} className={styles.breadcrumbSeparator} />

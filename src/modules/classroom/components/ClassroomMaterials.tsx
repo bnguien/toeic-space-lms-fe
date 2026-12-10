@@ -1,655 +1,322 @@
-import { useEffect, useRef, useState, type FormEvent } from "react";
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import {
-  Download,
-  ExternalLink,
-  Eye,
-  FileText,
-  Link2,
-  LoaderCircle,
-  Maximize2,
-  Music2,
-  Plus,
-  Trash2,
-  X,
-} from "lucide-react";
-import { sessionsApi } from "@/modules/admin";
-import { materialsApi, type ClassroomMaterial, type MaterialInput } from "../api/materials.api";
+import { useId, useMemo, useState } from "react";
+import { useMutation, useQueries, useQuery, useQueryClient } from "@tanstack/react-query";
+import { ExternalLink, FileText, Link2, Music2, Plus, Trash2 } from "lucide-react";
+import { Button, ConfirmDialog, Modal, sessionsApi } from "@/modules/admin";
+import { Select } from "@/shared/components/Select";
+import { spaceStyles } from "@/shared/components/Space";
+import { Segmented } from "@/shared/components/ui";
+import { materialsApi, type ClassroomMaterial } from "../api/materials.api";
+import { MaterialEditor } from "./MaterialEditor";
+import { formatMaterialSession, type MaterialSession } from "./materialSession";
+import { MaterialViewer } from "./MaterialViewer";
 import styles from "./ClassroomMaterials.module.css";
+
+const scopes = [
+  { value: "all", label: "Tất cả" },
+  { value: "general", label: "Tài liệu chung" },
+  { value: "session", label: "Theo buổi" },
+] as const;
 
 export function ClassroomMaterials({
   classId,
   canManage,
+  session,
+  startDate,
+  endDate,
 }: {
   classId: string;
   canManage: boolean;
+  session?: MaterialSession;
+  startDate?: string | null;
+  endDate?: string | null;
 }) {
+  const headingId = useId();
   const client = useQueryClient();
-  const [title, setTitle] = useState("");
-  const [description, setDescription] = useState("");
-  const [externalUrl, setExternalUrl] = useState("");
-  const [sessionId, setSessionId] = useState("");
-  const [file, setFile] = useState<File | null>(null);
-  const [status, setStatus] = useState<"Draft" | "Published">("Draft");
-  const [error, setError] = useState("");
-  const [downloadError, setDownloadError] = useState("");
-  const [editingId, setEditingId] = useState<string | null>(null);
-  const [editingMaterial, setEditingMaterial] = useState<ClassroomMaterial | null>(null);
-  const [editTitle, setEditTitle] = useState("");
-  const [editDescription, setEditDescription] = useState("");
-  const [editSessionId, setEditSessionId] = useState("");
-  const [editFile, setEditFile] = useState<File | null>(null);
-  const [editUrl, setEditUrl] = useState("");
-  const [editStatus, setEditStatus] = useState<"Draft" | "Published">("Draft");
-  const [formKey, setFormKey] = useState(0);
-  const [selectedMaterial, setSelectedMaterial] = useState<ClassroomMaterial | null>(null);
-  const [scope, setScope] = useState("");
-  const imagePreviewRef = useRef<HTMLDivElement>(null);
+  const [scope, setScope] = useState<(typeof scopes)[number]["value"]>("all");
+  const [sessionFilter, setSessionFilter] = useState("");
+  const [editor, setEditor] = useState<ClassroomMaterial | "new" | null>(null);
+  const [selected, setSelected] = useState<string | null>(null);
+  const [deleting, setDeleting] = useState<ClassroomMaterial | null>(null);
+  const queryKey = ["classroom-materials", classId];
   const materials = useQuery({
-    queryKey: ["classroom-materials", classId],
+    queryKey,
     queryFn: ({ signal }) => materialsApi.list(classId, signal),
+    refetchInterval: canManage ? false : 30_000,
+    retry: false,
   });
-  const sessions = useQuery({
-    queryKey: ["class-material-sessions", classId],
-    queryFn: ({ signal }) => {
-      const now = Date.now();
-      const windowMs = 180 * 24 * 60 * 60 * 1000;
-      return sessionsApi.list(
-        {
-          classId,
-          from: new Date(now - windowMs).toISOString(),
-          to: new Date(now + windowMs).toISOString(),
-          page: 1,
-          pageSize: 100,
-        },
-        signal,
-      );
-    },
-    enabled: true,
-  });
-  const selectedQuery = useQuery({
-    queryKey: ["classroom-material", classId, selectedMaterial?.id],
-    queryFn: ({ signal }) => materialsApi.get(classId, selectedMaterial!.id, signal),
-    enabled: selectedMaterial !== null,
-    staleTime: 0,
-  });
-  const download = useMutation({
-    mutationFn: (id: string) => materialsApi.downloadUrl(classId, id),
-    onSuccess: ({ downloadUrl }) => window.location.assign(downloadUrl),
-    onError: () => setDownloadError("Không thể tải học liệu. Hãy đóng cửa sổ và thử lại."),
-  });
-  useEffect(() => {
-    if (!selectedMaterial && !editingMaterial) return;
-    const closeOnEscape = (event: KeyboardEvent) => {
-      if (event.key === "Escape") {
-        setSelectedMaterial(null);
-        setEditingMaterial(null);
-      }
-    };
-    window.addEventListener("keydown", closeOnEscape);
-    return () => window.removeEventListener("keydown", closeOnEscape);
-  }, [selectedMaterial, editingMaterial]);
-  const refresh = () => client.invalidateQueries({ queryKey: ["classroom-materials", classId] });
-  const visibleMaterials = (materials.data ?? []).filter(
-    (item) => !scope || item.classSessionId === scope,
+  const visible = useMemo(
+    () => (materials.data ?? []).filter((item) => canManage || item.status === "Published"),
+    [materials.data, canManage],
   );
-  const create = useMutation({
-    mutationFn: async () => {
-      let objectKey: string | null = null;
-      let uploadedFile: Awaited<ReturnType<typeof materialsApi.upload>> | null = null;
-      if (file) {
-        uploadedFile = await materialsApi.upload(classId, file);
-        objectKey = uploadedFile.objectKey;
-      }
-      const payload: MaterialInput = {
-        title,
-        description: description || null,
-        kind: file ? "File" : "Link",
-        classSessionId: sessionId || null,
-        objectKey,
-        fileName: uploadedFile?.fileName ?? null,
-        contentType: uploadedFile?.contentType ?? null,
-        sizeBytes: uploadedFile?.sizeBytes ?? null,
-        externalUrl: file ? null : externalUrl,
-        status,
-      };
-      return materialsApi.create(classId, payload);
-    },
-    onSuccess: async () => {
-      setTitle("");
-      setDescription("");
-      setExternalUrl("");
-      setSessionId("");
-      setFile(null);
-      setStatus("Draft");
-      setError("");
-      setFormKey((k) => k + 1);
-      await refresh();
-    },
-    onError: (cause) =>
-      setError(cause instanceof Error ? cause.message : "Không thể lưu học liệu."),
+  const groups = useMemo(() => {
+    const bySession = new Map<string, ClassroomMaterial[]>();
+    for (const item of visible) {
+      if (!item.classSessionId) continue;
+      const group = bySession.get(item.classSessionId) ?? [];
+      group.push(item);
+      bySession.set(item.classSessionId, group);
+    }
+    return bySession;
+  }, [visible]);
+  const details = useQueries({
+    queries: session
+      ? []
+      : [...groups.keys()].map((id) => ({
+          queryKey: ["class-material-session", id],
+          queryFn: ({ signal }: { signal: AbortSignal }) => sessionsApi.get(id, signal),
+          staleTime: 60_000,
+          retry: false,
+        })),
+  });
+  const sessionChoices = [...groups.keys()]
+    .map((id, index) => ({
+      id,
+      detail: details[index]?.data,
+      label: details[index]?.data ? formatMaterialSession(details[index].data) : `Buổi học · ${id}`,
+    }))
+    .sort((a, b) => (a.detail?.startAt ?? "").localeCompare(b.detail?.startAt ?? ""));
+  const labels = new Map(sessionChoices.map(({ id, label }) => [id, label]));
+  if (session) labels.set(session.id, formatMaterialSession(session));
+  const activeFilter = groups.has(sessionFilter) ? sessionFilter : "";
+  const shown = visible.filter((item) => {
+    if (session) return item.classSessionId === session.id;
+    if (scope === "general") return item.classSessionId === null;
+    if (scope === "session")
+      return item.classSessionId && (!activeFilter || item.classSessionId === activeFilter);
+    return true;
+  });
+  const current = !materials.isError ? shown.find((item) => item.id === selected) : undefined;
+
+  const refresh = async (item?: ClassroomMaterial, removedId?: string) => {
+    await client.cancelQueries({ queryKey });
+    client.setQueryData<ClassroomMaterial[]>(queryKey, (rows) => {
+      if (!rows) return rows;
+      if (!item) return rows.filter((row) => row.id !== removedId);
+      return rows.some((row) => row.id === item.id)
+        ? rows.map((row) => (row.id === item.id ? item : row))
+        : [item, ...rows];
+    });
+    await Promise.all([
+      client.invalidateQueries({ queryKey }),
+      client.invalidateQueries({
+        queryKey: ["classroom-material", classId, item?.id ?? removedId],
+      }),
+    ]);
+  };
+  const changeStatus = useMutation({
+    mutationFn: (item: ClassroomMaterial) =>
+      materialsApi.setStatus(classId, item.id, item.status === "Draft" ? "Published" : "Draft"),
+    onSuccess: (item) => refresh(item),
   });
   const remove = useMutation({
     mutationFn: (id: string) => materialsApi.remove(classId, id),
-    onSuccess: () => void refresh(),
-    onError: () => setError("Không thể xóa học liệu."),
-  });
-  const changeStatus = useMutation({
-    mutationFn: ({ item, next }: { item: ClassroomMaterial; next: "Draft" | "Published" }) =>
-      materialsApi.setStatus(classId, item.id, next),
-    onSuccess: () => void refresh(),
-    onError: () => setError("Không thể cập nhật trạng thái."),
-  });
-  const edit = useMutation({
-    mutationFn: async () => {
-      if (!editingMaterial) throw new Error("No material selected");
-      const uploaded = editFile ? await materialsApi.upload(classId, editFile) : null;
-      return materialsApi.edit(classId, editingMaterial.id, {
-        title: editTitle,
-        description: editDescription || null,
-        classSessionId: editSessionId || null,
-        kind: editFile ? "File" : editUrl ? "Link" : editingMaterial.kind,
-        objectKey: uploaded?.objectKey ?? null,
-        fileName: uploaded?.fileName ?? null,
-        contentType: uploaded?.contentType ?? null,
-        sizeBytes: uploaded?.sizeBytes ?? null,
-        externalUrl: editUrl || null,
-        status: editStatus,
-      });
-    },
-    onSuccess: async () => {
-      setEditingMaterial(null);
-      setEditingId(null);
-      await refresh();
-    },
-    onError: () => {
-      setEditingId(null);
-      setError("Không thể cập nhật học liệu.");
+    onSuccess: async (_, id) => {
+      await refresh(undefined, id);
+      setDeleting(null);
     },
   });
-  const startEdit = (item: ClassroomMaterial) => {
-    setEditingMaterial(item);
-    setEditTitle(item.title);
-    setEditDescription(item.description ?? "");
-    setEditSessionId(item.classSessionId ?? "");
-    setEditFile(null);
-    setEditUrl(item.kind === "Link" ? (item.externalUrl ?? "") : "");
-    setEditStatus(item.status);
-    setEditingId(item.id);
+  const busy = changeStatus.isPending || remove.isPending;
+
+  const renderRow = (item: ClassroomMaterial) => {
+    const url = item.externalUrl;
+    const audio = item.contentType?.startsWith("audio/");
+    const type =
+      item.kind === "Link"
+        ? "Liên kết"
+        : (item.fileName?.match(/\.([^.]+)$/)?.[1]?.toUpperCase() ?? item.contentType ?? "Tệp");
+    return (
+      <article className={styles.item} key={item.id}>
+        <span className={styles.icon} aria-hidden="true">
+          {item.kind === "Link" ? (
+            <Link2 size={18} />
+          ) : audio ? (
+            <Music2 size={18} />
+          ) : (
+            <FileText size={18} />
+          )}
+        </span>
+        <div className={styles.info}>
+          {item.kind === "File" ? (
+            <button type="button" className={styles.fileName} onClick={() => setSelected(item.id)}>
+              {item.title}
+            </button>
+          ) : (
+            <strong>{item.title}</strong>
+          )}
+          <small>
+            {type} · {item.classSessionId ? labels.get(item.classSessionId) : "Tài liệu chung"}
+          </small>
+          {item.description && <small>{item.description}</small>}
+        </div>
+        {canManage && (
+          <span className={styles.status}>
+            {item.status === "Draft" ? "Bản nháp" : "Đã xuất bản"}
+          </span>
+        )}
+        <div className={styles.actions}>
+          {item.kind === "Link" && url && /^https?:\/\//i.test(url) && (
+            <a className={styles.viewButton} href={url} target="_blank" rel="noreferrer">
+              <ExternalLink size={15} /> Mở liên kết
+            </a>
+          )}
+          {item.kind === "File" && (
+            <Button size="sm" onClick={() => setSelected(item.id)}>
+              {audio ? "Nghe" : "Xem / tải"}
+            </Button>
+          )}
+          {canManage && (
+            <>
+              <Button size="sm" disabled={busy} onClick={() => setEditor(item)}>
+                Sửa
+              </Button>
+              <Button
+                size="sm"
+                disabled={busy}
+                onClick={() => {
+                  if (!busy) changeStatus.mutate(item);
+                }}
+              >
+                {item.status === "Draft" ? "Xuất bản" : "Thu hồi"}
+              </Button>
+              <Button
+                size="sm"
+                variant="danger-outline"
+                disabled={busy}
+                aria-label={`Xóa ${item.title}`}
+                icon={<Trash2 size={15} />}
+                onClick={() => {
+                  remove.reset();
+                  setDeleting(item);
+                }}
+              />
+            </>
+          )}
+        </div>
+      </article>
+    );
   };
-  const submit = (event: FormEvent) => {
-    event.preventDefault();
-    setError("");
-    if (!file && !externalUrl.trim()) {
-      setError("Chọn tệp hoặc nhập liên kết học liệu.");
-      return;
-    }
-    create.mutate();
-  };
+
+  const viewer = current && (
+    <MaterialViewer
+      key={current.id}
+      item={current}
+      canManage={canManage}
+      onClose={() => setSelected(null)}
+    />
+  );
+  if (viewer && !session) return viewer;
+
   return (
-    <section className={styles.panel} aria-labelledby="materials-title">
+    <section className={styles.panel} aria-labelledby={headingId}>
       <header className={styles.heading}>
-        <div>
-          <span>CLASSROOM</span>
-          <h2 id="materials-title">Học liệu</h2>
-        </div>
-        <p>Tài liệu theo lớp và từng buổi học</p>
-      </header>
-      {canManage && (
-        <form key={formKey} className={styles.form} onSubmit={submit}>
-          <label>
-            Tên học liệu
-            <input
-              required
-              maxLength={200}
-              value={title}
-              onChange={(e) => setTitle(e.target.value)}
-            />
-          </label>
-          <label>
-            Mô tả
-            <input
-              maxLength={2000}
-              value={description}
-              onChange={(e) => setDescription(e.target.value)}
-            />
-          </label>
-          <label>
-            Phạm vi học liệu
-            <select value={sessionId} onChange={(e) => setSessionId(e.target.value)}>
-              <option value="">Áp dụng cho cả lớp</option>
-              {sessions.data?.items.map((session) => (
-                <option key={session.id} value={session.id}>
-                  {session.title} ·{" "}
-                  {new Intl.DateTimeFormat("vi-VN", { dateStyle: "medium" }).format(
-                    new Date(session.startAt),
-                  )}
-                </option>
-              ))}
-            </select>
-          </label>
-          <label>
-            Tệp PDF, audio, ảnh hoặc video
-            <input
-              type="file"
-              accept="application/pdf,audio/*,image/*,video/*"
-              onChange={(e) => {
-                setFile(e.target.files?.[0] ?? null);
-                if (e.target.files?.length) {
-                  setExternalUrl("");
-                }
-              }}
-            />
-          </label>
-          <label>
-            Hoặc liên kết
-            <input
-              type="url"
-              value={externalUrl}
-              onChange={(e) => {
-                setExternalUrl(e.target.value);
-                if (e.target.value) {
-                  setFile(null);
-                  const input =
-                    e.currentTarget.form?.querySelector<HTMLInputElement>('input[type="file"]');
-                  if (input) input.value = "";
-                }
-              }}
-              placeholder="https://..."
-            />
-          </label>
-          <label>
-            Trạng thái
-            <select
-              value={status}
-              onChange={(e) => setStatus(e.target.value as "Draft" | "Published")}
-            >
-              <option value="Draft">Bản nháp</option>
-              <option value="Published">Đã công bố</option>
-            </select>
-          </label>
-          <button type="submit" disabled={create.isPending}>
-            <Plus size={16} />
-            {create.isPending ? "Đang lưu..." : "Thêm học liệu"}
-          </button>
-        </form>
-      )}
-      {canManage && editingMaterial && (
-        <div
-          className={styles.editorBackdrop}
-          onMouseDown={(e) => {
-            if (e.target === e.currentTarget) setEditingMaterial(null);
-          }}
-        >
-          <section
-            className={styles.editorDialog}
-            role="dialog"
-            aria-modal="true"
-            aria-labelledby="edit-material-title"
+        <h2 id={headingId}>Tài liệu</h2>
+        {canManage && (
+          <button
+            type="button"
+            className={spaceStyles.headButton}
+            disabled={busy}
+            onClick={() => setEditor("new")}
           >
-            <header>
-              <div>
-                <span>CHỈNH SỬA</span>
-                <h3 id="edit-material-title">Cập nhật học liệu</h3>
-              </div>
-              <button type="button" aria-label="Đóng" onClick={() => setEditingMaterial(null)}>
-                <X size={20} />
-              </button>
-            </header>
-            <form
-              className={styles.editorForm}
-              onSubmit={(e) => {
-                e.preventDefault();
-                if (editingMaterial.kind === "Link" && !editFile && !editUrl.trim()) {
-                  setError("Nhập liên kết hoặc chọn tệp thay thế.");
-                  return;
-                }
-                edit.mutate();
-              }}
-            >
-              <label>
-                Tên học liệu
-                <input
-                  required
-                  maxLength={200}
-                  value={editTitle}
-                  onChange={(e) => setEditTitle(e.target.value)}
-                />
-              </label>
-              <label>
-                Mô tả
-                <input
-                  maxLength={2000}
-                  value={editDescription}
-                  onChange={(e) => setEditDescription(e.target.value)}
-                />
-              </label>
-              <label>
-                Phạm vi
-                <select value={editSessionId} onChange={(e) => setEditSessionId(e.target.value)}>
-                  <option value="">Áp dụng cho cả lớp</option>
-                  {sessions.data?.items.map((s) => (
-                    <option key={s.id} value={s.id}>
-                      {s.title} ·{" "}
-                      {new Intl.DateTimeFormat("vi-VN", { dateStyle: "medium" }).format(
-                        new Date(s.startAt),
-                      )}
-                    </option>
-                  ))}
-                </select>
-              </label>
-              <label>
-                Thay bằng tệp
-                <input
-                  type="file"
-                  accept="application/pdf,audio/*,image/*,video/*"
-                  onChange={(e) => {
-                    setEditFile(e.target.files?.[0] ?? null);
-                    if (e.target.files?.length) setEditUrl("");
-                  }}
-                />
-                <small>
-                  {editFile
-                    ? editFile.name
-                    : editingMaterial.fileName || "Để trống để giữ tệp hiện tại"}
-                </small>
-              </label>
-              <label>
-                Hoặc liên kết
-                <input
-                  type="url"
-                  value={editUrl}
-                  onChange={(e) => {
-                    setEditUrl(e.target.value);
-                    if (e.target.value) {
-                      setEditFile(null);
-                      const input =
-                        e.currentTarget.form?.querySelector<HTMLInputElement>('input[type="file"]');
-                      if (input) input.value = "";
-                    }
-                  }}
-                  placeholder="https://..."
-                />
-              </label>
-              <label>
-                Trạng thái
-                <select
-                  value={editStatus}
-                  onChange={(e) => setEditStatus(e.target.value as "Draft" | "Published")}
-                >
-                  <option value="Draft">Bản nháp</option>
-                  <option value="Published">Đã công bố</option>
-                </select>
-              </label>
-              {error && (
-                <p className={styles.error} role="alert">
-                  {error}
-                </p>
-              )}
-              <footer>
-                <button type="button" onClick={() => setEditingMaterial(null)}>
-                  Hủy
-                </button>
-                <button type="submit" disabled={edit.isPending}>
-                  {edit.isPending ? "Đang lưu…" : "Lưu thay đổi"}
-                </button>
-              </footer>
-            </form>
-          </section>
+            <Plus size={15} /> {session ? "Chia sẻ tài liệu" : "Thêm tài liệu"}
+          </button>
+        )}
+      </header>
+      {!session && (
+        <div className={styles.scopeTabs}>
+          <Segmented
+            label="Phạm vi tài liệu"
+            options={scopes}
+            value={scope}
+            onChange={setScope}
+            className={styles.scopeOptions}
+          />
+          {scope === "session" && (
+            <Select
+              aria-label="Chọn buổi học"
+              className={styles.sessionFilter}
+              value={activeFilter}
+              onChange={setSessionFilter}
+              options={[
+                { value: "", label: "Tất cả buổi học" },
+                ...sessionChoices.map(({ id, label }) => ({ value: id, label })),
+              ]}
+            />
+          )}
         </div>
       )}
-      {error && (
-        <p className={styles.error} role="alert">
-          {error}
+      {changeStatus.isError && (
+        <p role="alert" className={styles.error}>
+          Không thể cập nhật trạng thái tài liệu.
         </p>
       )}
-      <div className={styles.scopeTabs}>
-        <button type="button" aria-pressed={scope === ""} onClick={() => setScope("")}>
-          Toàn khóa
-        </button>
-        <label htmlFor="material-session-filter">Chọn buổi học</label>
-        <select
-          id="material-session-filter"
-          aria-label="Chọn buổi học"
-          value={scope || "__select__"}
-          onChange={(e) => setScope(e.target.value === "__select__" ? "" : e.target.value)}
-        >
-          <option value="__select__">Chọn buổi học</option>
-          {sessions.data?.items.map((s) => (
-            <option key={s.id} value={s.id}>
-              {s.title} ·{" "}
-              {new Intl.DateTimeFormat("vi-VN", { dateStyle: "medium" }).format(
-                new Date(s.startAt),
-              )}
-            </option>
-          ))}
-        </select>
-      </div>
       {materials.isPending ? (
-        <p role="status">Đang tải học liệu...</p>
+        <p role="status">Đang tải tài liệu…</p>
       ) : materials.isError ? (
-        <p role="alert">Không thể tải học liệu.</p>
-      ) : materials.data.length === 0 ? (
-        <p className={styles.empty}>Chưa có học liệu được công bố.</p>
-      ) : visibleMaterials.length === 0 ? (
-        <p className={styles.empty}>Không có học liệu trong phạm vi đã chọn.</p>
-      ) : (
+        <p role="alert" className={styles.error}>
+          Không thể tải tài liệu.{" "}
+          <button type="button" onClick={() => void materials.refetch()}>
+            Thử lại
+          </button>
+        </p>
+      ) : !shown.length ? (
+        <p className={styles.empty}>
+          {canManage
+            ? "Chưa có tài liệu trong phạm vi này."
+            : "Chưa có tài liệu được xuất bản trong phạm vi này."}
+        </p>
+      ) : !session && scope === "session" ? (
         <div className={styles.list}>
-          {visibleMaterials.map((item) => (
-            <article className={styles.item} key={item.id}>
-              <span className={styles.icon}>
-                {item.kind === "File" ? <FileText size={18} /> : <Link2 size={18} />}
-              </span>
-              <div className={styles.info}>
-                <strong>{item.title}</strong>
-                <small>
-                  {item.description || item.fileName || "Học liệu lớp học"}
-                  {item.classSessionId ? " · Theo buổi học" : " · Cả lớp"}
-                </small>
-              </div>
-              {canManage && (
-                <span className={styles.status}>
-                  {item.status === "Draft" ? "Bản nháp" : "Đã công bố"}
-                </span>
-              )}
-              {item.kind === "Link" && item.externalUrl ? (
-                <a
-                  className={styles.viewButton}
-                  href={item.externalUrl}
-                  target="_blank"
-                  rel="noreferrer"
-                >
-                  <ExternalLink size={15} /> Mở liên kết
-                </a>
-              ) : (
-                <button
-                  className={styles.viewButton}
-                  type="button"
-                  onClick={() => setSelectedMaterial(item)}
-                >
-                  <Eye size={15} /> {item.contentType?.startsWith("audio/") ? "Nghe" : "Xem"}
-                </button>
-              )}
-              {canManage && (
-                <div className={styles.actions}>
-                  <button type="button" disabled={edit.isPending} onClick={() => startEdit(item)}>
-                    {editingId === item.id ? "Đang sửa..." : "Sửa"}
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() =>
-                      changeStatus.mutate({
-                        item,
-                        next: item.status === "Draft" ? "Published" : "Draft",
-                      })
-                    }
-                  >
-                    {item.status === "Draft" ? "Công bố" : "Thu hồi"}
-                  </button>
-                  <button
-                    type="button"
-                    aria-label={`Xóa ${item.title}`}
-                    onClick={() => remove.mutate(item.id)}
-                  >
-                    <Trash2 size={15} />
-                  </button>
-                </div>
-              )}
-            </article>
-          ))}
+          {sessionChoices
+            .filter(({ id }) => !activeFilter || id === activeFilter)
+            .map(({ id, label }) => (
+              <section className={styles.list} key={id}>
+                <h3 className={styles.groupTitle}>{label}</h3>
+                {groups.get(id)?.map(renderRow)}
+              </section>
+            ))}
         </div>
+      ) : (
+        <div className={styles.list}>{shown.map(renderRow)}</div>
       )}
-      {selectedMaterial && (
-        <div
-          className={styles.viewerBackdrop}
-          onMouseDown={(event) => {
-            if (event.target === event.currentTarget) setSelectedMaterial(null);
+      {canManage && editor && (
+        <MaterialEditor
+          classId={classId}
+          item={editor === "new" ? undefined : editor}
+          session={session}
+          startDate={startDate}
+          endDate={endDate}
+          itemSessionLabel={
+            editor !== "new" && editor.classSessionId
+              ? labels.get(editor.classSessionId)
+              : undefined
+          }
+          onClose={() => setEditor(null)}
+          onSaved={async (item) => {
+            await refresh(item);
+            setEditor(null);
           }}
-        >
-          <section
-            className={styles.viewer}
-            role="dialog"
-            aria-modal="true"
-            aria-labelledby="material-viewer-title"
-          >
-            <header className={styles.viewerHeader}>
-              <div className={styles.viewerHeading}>
-                <span>
-                  {selectedMaterial.kind === "File" ? selectedMaterial.fileName : "LIÊN KẾT NGOÀI"}
-                </span>
-                <h3 id="material-viewer-title">{selectedMaterial.title}</h3>
-                {selectedMaterial.description && <p>{selectedMaterial.description}</p>}
-              </div>
-              <button
-                className={styles.closeViewer}
-                type="button"
-                autoFocus
-                aria-label="Đóng trình xem"
-                onClick={() => setSelectedMaterial(null)}
-              >
-                <X size={20} />
-              </button>
-            </header>
-            <div className={styles.viewerContent}>
-              {selectedQuery.isFetching ? (
-                <div className={styles.viewerState}>
-                  <LoaderCircle className={styles.spinner} size={24} />
-                  <span>Đang mở học liệu…</span>
-                </div>
-              ) : selectedQuery.isError ? (
-                <div className={styles.viewerState} role="alert">
-                  Không thể mở học liệu. Hãy đóng cửa sổ và thử lại.
-                </div>
-              ) : (
-                (() => {
-                  const material = selectedQuery.data;
-                  if (!material) return null;
-                  if (material.kind === "Link" && material.externalUrl)
-                    return (
-                      <div className={styles.externalPreview}>
-                        <span className={styles.externalIcon}>
-                          <ExternalLink size={24} />
-                        </span>
-                        <strong>Học liệu này được lưu ở một trang web bên ngoài.</strong>
-                        <a href={material.externalUrl} target="_blank" rel="noreferrer">
-                          Mở liên kết <ExternalLink size={15} />
-                        </a>
-                      </div>
-                    );
-                  if (!material.accessUrl)
-                    return (
-                      <div className={styles.viewerState} role="alert">
-                        Không lấy được đường dẫn tệp. Hãy thử tải lại học liệu.
-                      </div>
-                    );
-                  if (material.contentType === "application/pdf")
-                    return (
-                      <iframe
-                        className={styles.pdfPreview}
-                        src={material.accessUrl}
-                        title={`PDF: ${material.title}`}
-                      />
-                    );
-                  if (material.contentType?.startsWith("image/"))
-                    return (
-                      <div ref={imagePreviewRef} className={styles.imagePreview}>
-                        <img src={material.accessUrl} alt={material.title} />
-                        <button
-                          className={styles.fullscreenButton}
-                          type="button"
-                          onClick={() => void imagePreviewRef.current?.requestFullscreen?.()}
-                        >
-                          <Maximize2 size={16} /> Toàn màn hình
-                        </button>
-                      </div>
-                    );
-                  if (material.contentType?.startsWith("audio/"))
-                    return (
-                      <div className={styles.mediaPreview}>
-                        <span className={styles.mediaIcon}>
-                          <Music2 size={28} />
-                        </span>
-                        <strong>{material.fileName}</strong>
-                        <audio controls preload="metadata" src={material.accessUrl}>
-                          Trình duyệt không hỗ trợ phát audio.
-                        </audio>
-                      </div>
-                    );
-                  if (material.contentType?.startsWith("video/"))
-                    return (
-                      <div className={styles.videoPreview}>
-                        <video controls playsInline preload="metadata" src={material.accessUrl}>
-                          Trình duyệt không hỗ trợ phát video.
-                        </video>
-                      </div>
-                    );
-                  return (
-                    <div className={styles.externalPreview}>
-                      <span className={styles.externalIcon}>
-                        <FileText size={24} />
-                      </span>
-                      <strong>Định dạng này chưa có xem trước.</strong>
-                      <span>{material.fileName}</span>
-                    </div>
-                  );
-                })()
-              )}
-            </div>
-            <footer className={styles.viewerFooter}>
-              <span>
-                {selectedMaterial.kind === "File"
-                  ? `${selectedMaterial.contentType ?? "Tệp"}${selectedMaterial.sizeBytes ? ` · ${formatSize(selectedMaterial.sizeBytes)}` : ""}`
-                  : "Liên kết web"}
-              </span>
-              <div className={styles.viewerActions}>
-                {downloadError && (
-                  <span className={styles.downloadError} role="alert">
-                    {downloadError}
-                  </span>
-                )}
-                {selectedQuery.data?.kind === "File" && (
-                  <button
-                    className={styles.downloadButton}
-                    type="button"
-                    disabled={download.isPending}
-                    onClick={() => {
-                      setDownloadError("");
-                      download.mutate(selectedMaterial.id);
-                    }}
-                  >
-                    <Download size={16} /> {download.isPending ? "Đang chuẩn bị…" : "Tải xuống"}
-                  </button>
-                )}
-              </div>
-            </footer>
-          </section>
-        </div>
+        />
+      )}
+      {canManage && deleting && (
+        <ConfirmDialog
+          open
+          title="Xóa tài liệu?"
+          description={deleting.title}
+          confirmLabel="Xóa"
+          tone="danger"
+          pending={remove.isPending}
+          error={remove.isError ? "Không thể xóa tài liệu." : undefined}
+          onClose={() => setDeleting(null)}
+          onConfirm={() => {
+            if (!busy) remove.mutate(deleting.id);
+          }}
+        />
+      )}
+      {viewer && session && (
+        <Modal open title="Tài liệu buổi học" onClose={() => setSelected(null)} width={1260}>
+          {viewer}
+        </Modal>
       )}
     </section>
   );
-}
-
-function formatSize(bytes: number) {
-  if (bytes < 1024 * 1024) return `${Math.max(1, Math.round(bytes / 1024))} KB`;
-  return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
 }

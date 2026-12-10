@@ -47,6 +47,7 @@ type DetailTab = "info" | "schedules" | "sessions" | "enrollments";
 const statusLabel: Record<ClassStatus, string> = {
   Draft: "Bản nháp",
   Active: "Đang hoạt động",
+  Paused: "Tạm ngưng",
   Completed: "Đã hoàn thành",
   Archived: "Đã lưu trữ",
 };
@@ -54,6 +55,7 @@ const statusLabel: Record<ClassStatus, string> = {
 const editableStatus: Record<ClassStatus, ClassStatus[]> = {
   Draft: ["Active"],
   Active: ["Completed"],
+  Paused: ["Active", "Completed"],
   Completed: [],
   Archived: [],
 };
