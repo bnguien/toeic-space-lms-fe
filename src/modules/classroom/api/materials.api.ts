@@ -17,7 +17,10 @@ export type ClassroomMaterial = {
   accessUrl: string | null;
 };
 
-type MaterialInput = Omit<ClassroomMaterial, "id" | "classId" | "createdAt" | "updatedAt" | "accessUrl"> & {
+type MaterialInput = Omit<
+  ClassroomMaterial,
+  "id" | "classId" | "createdAt" | "updatedAt" | "accessUrl"
+> & {
   objectKey: string | null;
 };
 
@@ -33,9 +36,14 @@ export const materialsApi = {
   upload: async (classId: string, file: File) => {
     const body = new FormData();
     body.append("file", file);
-    return (await httpClient.post<{ objectKey: string; fileName: string; contentType: string; sizeBytes: number }>(
-      `${base(classId)}/uploads`, body, { headers: { "Content-Type": undefined } },
-    )).data;
+    return (
+      await httpClient.post<{
+        objectKey: string;
+        fileName: string;
+        contentType: string;
+        sizeBytes: number;
+      }>(`${base(classId)}/uploads`, body, { headers: { "Content-Type": undefined } })
+    ).data;
   },
   create: async (classId: string, input: MaterialInput) =>
     (await httpClient.post<ClassroomMaterial>(base(classId), input)).data,
@@ -43,10 +51,23 @@ export const materialsApi = {
     (await httpClient.put<ClassroomMaterial>(`${base(classId)}/${id}`, input)).data,
   setStatus: async (classId: string, id: string, status: "Draft" | "Published") =>
     (await httpClient.patch<ClassroomMaterial>(`${base(classId)}/${id}/status`, { status })).data,
-  edit: async (classId: string, id: string, input: { title: string; description: string | null; classSessionId: string | null; kind: "File" | "Link"; objectKey: string | null; fileName: string | null; contentType: string | null; sizeBytes: number | null; externalUrl: string | null; status: "Draft" | "Published" }) =>
-    (await httpClient.patch<ClassroomMaterial>(`${base(classId)}/${id}`, input)).data,
-  remove: async (classId: string, id: string) =>
-    httpClient.delete(`${base(classId)}/${id}`),
+  edit: async (
+    classId: string,
+    id: string,
+    input: {
+      title: string;
+      description: string | null;
+      classSessionId: string | null;
+      kind: "File" | "Link";
+      objectKey: string | null;
+      fileName: string | null;
+      contentType: string | null;
+      sizeBytes: number | null;
+      externalUrl: string | null;
+      status: "Draft" | "Published";
+    },
+  ) => (await httpClient.patch<ClassroomMaterial>(`${base(classId)}/${id}`, input)).data,
+  remove: async (classId: string, id: string) => httpClient.delete(`${base(classId)}/${id}`),
 };
 
 export type { MaterialInput };
