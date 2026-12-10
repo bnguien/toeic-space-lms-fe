@@ -1,11 +1,11 @@
-import { MoreVertical, Pause, Pencil, Play, UserPlus } from "lucide-react";
+import { BookOpen, CalendarDays, MoreVertical, Pause, Pencil, Play, UserPlus } from "lucide-react";
 import { Menu, type MenuItem } from "@/shared/components/ui";
 import { spaceStyles as styles } from "@/shared/components/Space";
 import type { WeekWork } from "../../hooks/useTeacherSpace";
 import type { TeacherClassSummary } from "../../types/teacher-space.types";
 import { nextSessionText } from "../../utils/classDisplay";
 
-/** One wide card per class: name, students, this week's assignments, next session, actions. */
+/** Class tiles with weekly workload, upcoming sessions, and management actions. */
 export function ClassCards({
   classes,
   weekWork,
@@ -47,9 +47,14 @@ export function ClassCards({
         return (
           <li key={item.classId} className={styles.classRow} data-paused={paused || undefined}>
             <button type="button" className={styles.classMain} onClick={() => onOpen(item)}>
-              <span className={styles.className}>
-                <strong>{item.name}</strong>
-                {paused && <small>Tạm ngưng</small>}
+              <span className={styles.classCardHeading}>
+                <span className={styles.classCardIcon} aria-hidden="true">
+                  <BookOpen size={24} />
+                </span>
+                <span className={styles.className}>
+                  <strong>{item.name}</strong>
+                  <small>{paused ? "Tạm ngưng" : item.code}</small>
+                </span>
               </span>
               <span className={styles.classFact}>
                 <b>{item.studentCount}</b> học viên
@@ -61,11 +66,13 @@ export function ClassCards({
                 <b>{work?.count ?? "–"}</b> bài tập tuần này
               </span>
               <span className={styles.classNext} data-today={next.today || undefined}>
+                <CalendarDays size={15} aria-hidden="true" />
                 {next.text}
               </span>
             </button>
             <Menu
               portal
+              className={styles.classCardMenu}
               label={`Thao tác lớp ${item.name}`}
               items={items}
               icon={<MoreVertical size={16} />}

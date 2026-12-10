@@ -1,5 +1,5 @@
 /**
- * Lớp học: one wide card per class (name, students, this week's assignments, next session, actions)
+ * Lớp học: grid of class tiles (name, students, this week's assignments, next session, actions)
  * → a class with two tables, Bài tập and Danh sách học sinh, filtered by the period picked in the right
  * column (this week by default). Clicking a row shows, on the left, who has not done / has done the work.
  * URL: ?class=<id>&view=assignments|students&assignment=<id>&student=<id>.
@@ -16,6 +16,7 @@ import {
   useClassAssignments,
   type ClassAssignment,
 } from "@/modules/assignments";
+import { ClassroomMaterials } from "@/modules/classroom";
 import { SpaceGrid, dayKey, spaceStyles as styles } from "@/shared/components/Space";
 import { Menu, type MenuItem } from "@/shared/components/ui";
 import { toast } from "@/shared/components/ui/Toast/toast-store";
@@ -40,7 +41,9 @@ import type { StatsPeriod, TeacherClassSummary } from "../types/teacher-space.ty
 export function TeacherClassesPage() {
   const [params, setParams] = useSearchParams();
   const classId = params.get("class");
-  const view = params.get("view") === "students" ? "students" : "assignments";
+  const requestedView = params.get("view");
+  const view =
+    requestedView === "students" || requestedView === "materials" ? requestedView : "assignments";
   const assignmentId = params.get("assignment");
   const studentId = params.get("student");
   const update = (next: Record<string, string | null>) => {
@@ -231,7 +234,7 @@ export function TeacherClassesPage() {
       assignmentIds={periodIds}
       onClose={() => update({ student: null })}
     />
-  ) : (
+  ) : view === "materials" ? null : (
     <p className={styles.leftHint}>
       {view === "assignments"
         ? "Bấm một bài tập để xem em nào chưa làm, em nào đã làm."
@@ -294,6 +297,13 @@ export function TeacherClassesPage() {
                 >
                   Danh sách học sinh
                 </button>
+                <button
+                  type="button"
+                  aria-pressed={view === "materials"}
+                  onClick={() => update({ view: "materials", assignment: null, student: null })}
+                >
+                  Tài liệu
+                </button>
               </div>
               {view === "assignments" && canManage && (
                 <button
@@ -322,7 +332,7 @@ export function TeacherClassesPage() {
                 actions={assignmentMenu}
               />
             )
-          ) : (
+          ) : view === "students" ? (
             <StudentTable
               gradebook={gradebook.data}
               loading={gradebook.isPending}
@@ -330,7 +340,15 @@ export function TeacherClassesPage() {
               selectedId={studentId}
               onSelect={(row) => update({ student: row.studentId })}
             />
-          )
+          ) : current ? (
+            <ClassroomMaterials
+              key={classId}
+              classId={classId}
+              canManage={!summaries.isError}
+              startDate={current.startDate}
+              endDate={current.endDate}
+            />
+          ) : null
         }
         side={side(focus)}
       />

@@ -6,6 +6,11 @@
   flex-direction: column;
 }
 
+.pageWrapper[data-student] {
+  min-height: calc(var(--vh, 100dvh) - var(--nav-h, 64px));
+  padding-top: 0;
+}
+
 .mainContent {
   flex: 1;
   width: 100%;

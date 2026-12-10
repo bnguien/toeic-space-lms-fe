@@ -166,6 +166,9 @@ export function TeacherSchedulePage() {
           teacherId={user?.id}
           teacherName={user?.fullName}
           canManage={classStatus(session.classId) === "Active"}
+          canManageMaterials={
+            classes.isSuccess && classList.some((item) => item.id === session.classId)
+          }
           onClose={() => setDetailOpen(false)}
           onEdit={(item) => {
             setDetailOpen(false);

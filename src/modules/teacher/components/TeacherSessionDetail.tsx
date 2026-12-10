@@ -13,6 +13,7 @@ import {
   XCircle,
 } from "lucide-react";
 import { Button, Modal, sessionsApi, classErrorMessage, type SessionView } from "@/modules/admin";
+import { ClassroomMaterials } from "@/modules/classroom";
 import { SessionAttendance } from "./SessionAttendance";
 import { SessionMeetSection } from "./calendar/SessionMeetSection";
 import styles from "./TeacherClassSessions.module.css";
@@ -45,6 +46,7 @@ export function TeacherSessionDetail({
   panel = false,
   canManage = false,
   now,
+  canManageMaterials = false,
   onEdit,
   onCancel,
   onComplete,
@@ -56,6 +58,7 @@ export function TeacherSessionDetail({
   panel?: boolean;
   canManage?: boolean;
   now?: number;
+  canManageMaterials?: boolean;
   onEdit?: (session: SessionView) => void;
   onCancel?: (session: SessionView) => void;
   onComplete?: (session: SessionView) => void;
@@ -123,6 +126,14 @@ export function TeacherSessionDetail({
   const status = statusLabel(session.status);
   const canAct = session.status === "Scheduled" && session.teacherId === teacherId;
   const canComplete = canAct && now !== undefined && Date.parse(session.endAt) <= now;
+
+  const materials = (
+    <ClassroomMaterials
+      classId={session.classId}
+      session={session}
+      canManage={canManageMaterials && session.teacherId === teacherId}
+    />
+  );
 
   const panelBody = (
     <>
@@ -192,6 +203,7 @@ export function TeacherSessionDetail({
         <p className={styles.panelReason}>Lý do hủy: {session.cancellationReason}</p>
       )}
       {session.mode === "Online" && <SessionMeetSection session={session} role="teacher" heading />}
+      {materials}
       <div className={styles.panelActions}>
         {canAct && canManage && (
           <Button variant="primary" icon={<Pencil size={15} />} onClick={() => onEdit?.(session)}>
@@ -291,6 +303,7 @@ export function TeacherSessionDetail({
         </div>
       )}
       {session.mode === "Online" && <SessionMeetSection session={session} role="teacher" heading />}
+      {materials}
       <SessionAttendance sessionId={sessionId} cancelled={session.status === "Cancelled"} />
     </>
   );

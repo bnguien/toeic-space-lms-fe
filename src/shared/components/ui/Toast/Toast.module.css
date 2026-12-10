@@ -112,3 +112,15 @@
     opacity: 1;
   }
 }
+
+.clickable {
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  text-align: start;
+  cursor: pointer;
+}
+.clickable:hover {
+  text-decoration: underline;
+}

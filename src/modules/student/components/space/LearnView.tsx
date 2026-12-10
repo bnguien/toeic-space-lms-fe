@@ -1,10 +1,13 @@
 import { useMemo, useState } from "react";
+import { useQuery } from "@tanstack/react-query";
 import { isAxiosError } from "axios";
-import { useLocation, useNavigate } from "react-router-dom";
-import { FileText, ListChecks, Video } from "lucide-react";
-import { ConfirmDialog, classErrorMessage } from "@/modules/admin";
+import { Link, useLocation, useNavigate, useSearchParams } from "react-router-dom";
+import { ArrowLeft, FileText, ListChecks } from "lucide-react";
+import { ConfirmDialog, classErrorMessage, sessionsApi } from "@/modules/admin";
 import { formatDueAt, myAssignmentsApi } from "@/modules/assignments";
+import { ClassroomMaterials } from "@/modules/classroom";
 import { attemptsApi } from "@/modules/practice";
+import { SessionMeetSection } from "@/modules/teacher";
 import { MonthCalendar, SpaceGrid, dayKey, spaceStyles as styles } from "@/shared/components/Space";
 import {
   attemptPercent,
@@ -39,7 +42,14 @@ export function LearnView({ classId }: { classId: string | null }) {
   const [now] = useState(() => Date.now());
   const [month, setMonth] = useState(() => new Date());
   const [day, setDay] = useState(() => dayKey(new Date()));
-  const [sessionId, setSessionId] = useState<string | null>(null);
+  const [params, setParams] = useSearchParams();
+  const sessionId = params.get("session");
+  const setSessionId = (id: string | null) => {
+    const next = new URLSearchParams(params);
+    if (id) next.set("session", id);
+    else next.delete("session");
+    setParams(next, { replace: true });
+  };
   const [joining, setJoining] = useState<StudentAssignmentView | null>(null);
   const [launching, setLaunching] = useState(false);
   const [error, setError] = useState("");
@@ -53,6 +63,7 @@ export function LearnView({ classId }: { classId: string | null }) {
     [classes.data, classId],
   );
   const names = new Map(classList.map((item) => [item.id, item.name]));
+  const showMaterials = new URLSearchParams(location.search).get("tab") === "materials";
   const sessions = useMySessions(month);
   const mine = (sessions.data ?? []).filter((item) => names.has(item.classId));
   const board = useMyAssignmentBoard(classList, now);
@@ -63,7 +74,16 @@ export function LearnView({ classId }: { classId: string | null }) {
     (item) => item.progress.state === "Done" || item.progress.state === "Late",
   );
   const scores = done.map((item) => attemptPercent(item.progress.attempt!));
-  const session = mine.find((item) => item.id === sessionId);
+  const listedSession = mine.find((item) => item.id === sessionId);
+  const sessionDetail = useQuery({
+    queryKey: ["student", "class-session", sessionId],
+    queryFn: ({ signal }) => sessionsApi.get(sessionId!, signal),
+    enabled: !showMaterials && !!sessionId && !listedSession && (!classId || names.has(classId)),
+    retry: false,
+  });
+  const candidate = listedSession ?? sessionDetail.data;
+  const session =
+    candidate && names.has(candidate.classId) && !showMaterials ? candidate : undefined;
   const daySessions = mine.filter((item) => dayKey(new Date(item.startAt)) === day);
 
   const join = async () => {
@@ -92,12 +112,24 @@ export function LearnView({ classId }: { classId: string | null }) {
   return (
     <>
       <SpaceGrid
-        flush
+        flush={!showMaterials}
         head={
-          <h1>
-            Vào học
-            <span>{today.format(new Date()).replace(/^./, (c) => c.toUpperCase())}</span>
-          </h1>
+          <>
+            {showMaterials && (
+              <Link
+                className={styles.back}
+                to="/my-classes?tab=materials"
+                aria-label="Về danh sách lớp"
+                title="Về danh sách lớp"
+              >
+                <ArrowLeft size={17} aria-hidden="true" />
+              </Link>
+            )}
+            <h1>
+              {showMaterials ? (names.get(classId ?? "") ?? "Tài liệu") : "Vào học"}
+              <span>{today.format(new Date()).replace(/^./, (c) => c.toUpperCase())}</span>
+            </h1>
+          </>
         }
         left={
           <div className={styles.leftBody}>
@@ -180,7 +212,17 @@ export function LearnView({ classId }: { classId: string | null }) {
           </div>
         }
         body={
-          sessions.isError ? (
+          showMaterials ? (
+            classes.isPending ? (
+              <p className={styles.status}>Đang tải lớp học…</p>
+            ) : classes.isError ? (
+              <p className={styles.status}>Không tải được danh sách lớp.</p>
+            ) : classId && names.has(classId) ? (
+              <ClassroomMaterials key={classId} classId={classId} canManage={false} />
+            ) : (
+              <p className={styles.status}>Lớp này không có trong danh sách lớp của bạn.</p>
+            )
+          ) : sessions.isError ? (
             <p className={styles.status}>Không tải được lịch học.</p>
           ) : (
             <MonthCalendar
@@ -207,6 +249,32 @@ export function LearnView({ classId }: { classId: string | null }) {
         }
         side={
           <>
+            {classList.length > 0 && !showMaterials && (
+              <section className={styles.box} aria-labelledby="materials-by-class-title">
+                <h2 id="materials-by-class-title">Tài liệu theo lớp</h2>
+                <ul className={styles.rows}>
+                  {classList.map((item) => (
+                    <li key={item.id}>
+                      <Link className={styles.row} to={`/my-classes/${item.id}?tab=materials`}>
+                        {item.name}
+                      </Link>
+                    </li>
+                  ))}
+                </ul>
+              </section>
+            )}
+            {!showMaterials &&
+              sessionId &&
+              !session &&
+              (sessionDetail.isFetching || classes.isPending ? (
+                <p className={styles.status} role="status">
+                  Đang mở buổi học…
+                </p>
+              ) : (
+                <p className={styles.status} role="alert">
+                  Không thể mở buổi học.
+                </p>
+              ))}
             {session && (
               <section className={styles.box} data-tone="blue" aria-labelledby="session-title">
                 <div>
@@ -224,15 +292,13 @@ export function LearnView({ classId }: { classId: string | null }) {
                     {session.mode === "Online" ? "Online" : (session.roomName ?? "Trực tiếp")}
                   </span>
                 </p>
-                {session.mode === "Online" && session.status === "Scheduled" && (
-                  <button
-                    type="button"
-                    className={styles.taskCta}
-                    onClick={() => navigate(`/my-classes/sessions/${session.id}`)}
-                  >
-                    <Video size={15} /> Vào lớp online
-                  </button>
-                )}
+                <SessionMeetSection key={session.id} session={session} role="student" heading />
+                <ClassroomMaterials
+                  key={session.id}
+                  classId={session.classId}
+                  session={session}
+                  canManage={false}
+                />
               </section>
             )}
             <section className={styles.box} aria-labelledby="quick-title">

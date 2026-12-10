@@ -742,29 +742,26 @@ button.row:hover {
   margin-top: 22px;
 }
 
-/* Danh sách lớp: mỗi lớp một card ngang */
+/* Lưới lớp học của giáo viên. */
 .classRows {
   display: grid;
-  gap: 14px;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 17rem), 1fr));
+  gap: 1rem;
   padding: 0;
   list-style: none;
 }
 .classRow {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  padding: 0 14px 0 0;
-  border: 2px solid var(--ink);
-  border-radius: 12px;
+  position: relative;
+  min-width: 0;
+  border: 1px solid var(--line);
+  border-radius: 14px;
   background: var(--card);
-  box-shadow: 3px 3px 0 var(--shadow);
-  transition:
-    transform 0.15s,
-    box-shadow 0.15s;
+  box-shadow: 0 3px 0 var(--line);
 }
-.classRow:hover {
-  transform: translate(-2px, -2px);
-  box-shadow: 5px 5px 0 var(--shadow);
+.classRow:hover,
+.classRow:focus-within {
+  border-color: var(--blue);
+  background: var(--blue-soft);
 }
 .classRow[data-paused] {
   border-style: dashed;
@@ -772,37 +769,58 @@ button.row:hover {
 }
 .classMain {
   display: grid;
-  flex: 1;
-  grid-template-columns: minmax(180px, 1.6fr) minmax(100px, 0.7fr) minmax(150px, 1fr) minmax(
-      220px,
-      1.4fr
-    );
-  align-items: center;
-  gap: 16px;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-rows: 1fr auto auto;
+  gap: 0.75rem;
+  width: 100%;
+  height: 100%;
   min-width: 0;
-  padding: 18px 0 18px 18px;
+  padding: 1rem;
   border: 0;
+  border-radius: inherit;
   background: transparent;
   color: var(--ink);
-  text-align: left;
+  text-align: start;
   cursor: pointer;
+}
+.classCardHeading {
+  display: grid;
+  grid-column: 1 / -1;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  gap: 0.85rem;
+  padding-inline-end: 2.5rem;
+}
+.classCardIcon {
+  display: grid;
+  place-items: center;
+  width: 3.3rem;
+  aspect-ratio: 1;
+  border-radius: 10px;
+  background: var(--blue);
+  color: #fff;
+}
+.classRow:nth-child(even) .classCardIcon {
+  background: var(--pink-deep);
+}
+.classRow > .classCardMenu {
+  position: absolute;
+  inset-block-start: 1rem;
+  inset-inline-end: 1rem;
 }
 .className {
   display: grid;
-  gap: 2px;
+  gap: 0.25rem;
   min-width: 0;
+  overflow-wrap: anywhere;
 }
 .className strong {
-  overflow: hidden;
-  font-size: 16.5px;
+  font-size: 1rem;
   font-weight: 800;
-  text-overflow: ellipsis;
-  white-space: nowrap;
 }
 .className small {
   color: var(--muted);
-  font-size: 12px;
-  font-weight: 800;
+  font-size: 0.8rem;
 }
 .classFact {
   color: var(--muted);
@@ -825,6 +843,12 @@ button.row:hover {
   color: var(--blue);
 }
 .classNext {
+  display: flex;
+  grid-column: 1 / -1;
+  align-items: center;
+  gap: 0.45rem;
+  border-top: 1px solid var(--line);
+  padding-top: 0.65rem;
   color: var(--ink);
   font-size: 13.5px;
   font-weight: 700;
@@ -903,16 +927,6 @@ a.headButton {
   font-weight: 700;
   text-align: center;
 }
-@media (max-width: 1180px) {
-  .classMain {
-    grid-template-columns: minmax(0, 1fr) auto;
-    gap: 6px 14px;
-  }
-  .classNext {
-    grid-column: 1 / -1;
-  }
-}
-
 /* Thẻ bài tập ở cột trái (học viên): bấm cả thẻ để vào làm */
 .task {
   display: grid;

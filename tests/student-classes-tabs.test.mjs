@@ -17,7 +17,7 @@ async function flush() {
   });
 }
 
-test("student space: two tabs, today's assignment card opens the exam after confirming", async () => {
+test("student space: navigation tabs, today's assignment card opens the exam after confirming", async () => {
   const dom = new JSDOM('<div id="root"></div>', {
     url: "http://localhost/",
     pretendToBeVisual: true,
@@ -58,6 +58,9 @@ test("student space: two tabs, today's assignment card opens the exam after conf
     const { StudentSpacePage } = await server.ssrLoadModule(
       "/src/modules/student/pages/StudentSpacePage.tsx",
     );
+    const { StudentSpaceShell } = await server.ssrLoadModule(
+      "/src/modules/student/pages/StudentSpaceShell.tsx",
+    );
     const { studentClassesApi } = await server.ssrLoadModule(
       "/src/modules/student/api/student-classes.api.ts",
     );
@@ -68,6 +71,11 @@ test("student space: two tabs, today's assignment card opens the exam after conf
     );
     const { sessionsApi } = await server.ssrLoadModule("/src/modules/admin/api/sessions.api.ts");
 
+    const { materialsApi } = await server.ssrLoadModule(
+      "/src/modules/classroom/api/materials.api.ts",
+    );
+    materialsApi.list = async () => [];
+    const secondClassId = "22222222-2222-4222-8222-222222222222";
     const hour = 3_600_000;
     const assignment = (id, sourceId, title) => ({
       id,
@@ -84,15 +92,21 @@ test("student space: two tabs, today's assignment card opens the exam after conf
       isOpen: true,
     });
     studentClassesApi.list = async () => ({
-      items: [{ id: classId, code: "TOEIC-650", name: "TOEIC 650+", status: "Active" }],
+      items: [
+        { id: classId, code: "TOEIC-650", name: "TOEIC 650+", status: "Active" },
+        { id: secondClassId, code: "TOEIC-750", name: "TOEIC 750+", status: "Active" },
+      ],
       page: 1,
       pageSize: 50,
-      totalCount: 1,
+      totalCount: 2,
     });
-    myAssignmentsApi.list = async () => [
-      assignment("a-open", openTest, "Đề thi thử tuần 2"),
-      assignment("a-done", doneTest, "Đề thi thử tuần 1"),
-    ];
+    myAssignmentsApi.list = async (id) =>
+      id !== classId
+        ? []
+        : [
+            assignment("a-open", openTest, "Đề thi thử tuần 2"),
+            assignment("a-done", doneTest, "Đề thi thử tuần 1"),
+          ];
     let launched = null;
     myAssignmentsApi.launchUrl = async (_classId, id) => {
       launched = id;
@@ -132,6 +146,11 @@ test("student space: two tabs, today's assignment card opens the exam after conf
               Routes,
               null,
               createElement(Route, { path: "/my-classes", element: page }),
+              createElement(Route, { path: "/my-classes/:id", element: page }),
+              createElement(Route, {
+                path: "/profile",
+                element: createElement(StudentSpaceShell, null, "Profile"),
+              }),
               createElement(Route, { path: "/practice/tests/:id/exam", element: "exam room" }),
             ),
           ),
@@ -148,9 +167,66 @@ test("student space: two tabs, today's assignment card opens the exam after conf
     const tabs = [...globalThis.document.querySelectorAll('nav[aria-label="Mục chính"] a')];
     assert.deepEqual(
       tabs.map((node) => node.textContent.trim()),
-      ["Vào học", "Thống kê"],
+      ["Vào học", "Tài liệu", "Thống kê"],
     );
     assert.ok(tabs[0].className.includes("tabActive"), "Vào học is the default tab");
+
+    const doc = globalThis.document;
+    const openAccount = () =>
+      act(async () => doc.querySelector('button[aria-label^="Tài khoản"]').click());
+    const accountItems = () => [...doc.querySelectorAll('[role="menuitem"]')];
+    await openAccount();
+    const menuLabels = accountItems().map((item) => item.textContent.trim());
+    assert.deepEqual(menuLabels, [
+      "Hồ sơ cá nhân",
+      "Lớp học của tôi",
+      "Lịch sử bài làm",
+      "Đổi mật khẩu",
+      "Đăng xuất",
+    ]);
+    await act(async () => accountItems()[0].click());
+    assert.equal(doc.querySelector("#location").textContent, "/profile");
+    const profileTabs = [...doc.querySelectorAll('nav[aria-label="Mục chính"] a')];
+    assert.deepEqual(
+      profileTabs.map((tab) => tab.textContent.trim()),
+      tabs.map((tab) => tab.textContent.trim()),
+    );
+    assert.ok(profileTabs.every((tab) => !tab.className.includes("tabActive")));
+    await openAccount();
+    assert.deepEqual(
+      accountItems().map((item) => item.textContent.trim()),
+      menuLabels,
+    );
+    await act(async () => accountItems()[1].click());
+    assert.equal(doc.querySelector("#location").textContent, "/my-classes");
+    await flush();
+
+    const tabLink = (label) =>
+      [...doc.querySelectorAll('nav[aria-label="Mục chính"] a')].find(
+        (link) => link.textContent.trim() === label,
+      );
+    const classCard = (id) =>
+      doc.querySelector(
+        `main[aria-labelledby="document-classes-title"] a[href="/my-classes/${id}?tab=materials"]`,
+      );
+    await act(async () => tabLink("Tài liệu").click());
+    assert.ok(classCard(classId));
+    assert.ok(classCard(secondClassId));
+    await act(async () => classCard(classId).click());
+    assert.equal(
+      doc.querySelector("#location").textContent,
+      `/my-classes/${classId}?tab=materials`,
+    );
+    await act(async () => doc.querySelector('a[aria-label="Về danh sách lớp"]').click());
+    await act(async () => classCard(secondClassId).click());
+    assert.equal(
+      doc.querySelector("#location").textContent,
+      `/my-classes/${secondClassId}?tab=materials`,
+    );
+    await act(async () => tabLink("Tài liệu").click());
+    assert.equal(doc.querySelector("#location").textContent, "/my-classes?tab=materials");
+    await act(async () => tabLink("Vào học").click());
+    await flush();
 
     // Today's cards list only work still to do.
     const card = [...globalThis.document.querySelectorAll("button")].find((node) =>
