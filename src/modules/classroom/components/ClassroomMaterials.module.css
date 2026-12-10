@@ -73,7 +73,8 @@
   gap: 0.55rem;
 }
 .item {
-  display: flex;
+  display: grid;
+  grid-template-columns: 38px minmax(0, 1fr) 88px 96px 220px;
   align-items: center;
   gap: 0.8rem;
   min-width: 0;
@@ -98,14 +99,20 @@
   min-width: 0;
 }
 .info strong {
-  overflow-wrap: anywhere;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
   font-size: 0.9rem;
 }
 .info small {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
   color: #78879a;
-  overflow-wrap: anywhere;
 }
 .item > a {
+  justify-self: stretch;
+  white-space: nowrap;
   color: #31518c;
   font-weight: 700;
   font-size: 0.82rem;
@@ -114,10 +121,12 @@
   font-size: 0.7rem;
   color: #6c7d91;
   white-space: nowrap;
+  text-align: center;
 }
 .actions {
   display: flex;
   align-items: center;
+  justify-content: flex-end;
   gap: 0.4rem;
 }
 .actions button {
@@ -151,14 +160,25 @@
     grid-template-columns: 1fr;
   }
   .item {
-    align-items: flex-start;
-    flex-wrap: wrap;
+    grid-template-columns: 38px minmax(0, 1fr) auto;
+    align-items: center;
   }
   .info {
-    min-width: calc(100% - 55px);
+    min-width: 0;
+    grid-column: 2 / -1;
+  }
+  .status {
+    grid-column: 2;
+    justify-self: start;
+  }
+  .item > a,
+  .item > .viewButton {
+    grid-column: 2;
+    justify-self: start;
   }
   .actions {
-    margin-left: auto;
+    grid-column: 3;
+    grid-row: 2 / span 2;
   }
 }
 .viewButton {
