@@ -89,7 +89,9 @@ export function cellStatusTone(status: CellStatus): GradebookBadgeTone {
   }
 }
 
-export function formatCellDetail(cell: Pick<GradebookCell, "rawScore" | "correct" | "total">): string | null {
+export function formatCellDetail(
+  cell: Pick<GradebookCell, "rawScore" | "correct" | "total">,
+): string | null {
   if (cell.rawScore != null) return `${cell.rawScore}/990`;
   if (cell.correct != null && cell.total != null && cell.total > 0) {
     return `${cell.correct}/${cell.total} câu`;
@@ -136,7 +138,8 @@ export function gradebookErrorMessage(error: unknown): {
   if (status === 503) {
     return {
       title: "Dịch vụ chấm điểm tạm thời gián đoạn",
-      detail: "Không thể tổng hợp điểm từ hệ thống Assessment lúc này. Vui lòng thử lại sau ít phút.",
+      detail:
+        "Không thể tổng hợp điểm từ hệ thống Assessment lúc này. Vui lòng thử lại sau ít phút.",
       status,
     };
   }

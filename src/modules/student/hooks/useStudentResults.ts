@@ -13,4 +13,3 @@ export function useStudentClassResults(classId: string) {
     enabled: Boolean(classId),
   });
 }
-

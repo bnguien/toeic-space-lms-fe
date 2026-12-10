@@ -2,13 +2,7 @@ import { httpClient } from "@/services/http";
 import type { GradebookClassStatus, GradebookSortDir } from "@/modules/teacher";
 
 export type ClassReportSort =
-  | "name"
-  | "code"
-  | "students"
-  | "average"
-  | "completion"
-  | "attendance"
-  | "overdue";
+  "name" | "code" | "students" | "average" | "completion" | "attendance" | "overdue";
 
 export interface ClassReportRow {
   classId: string;
@@ -58,9 +52,7 @@ export const gradebookReportsApi = {
       })
     ).data,
 
-  exportExcel: async (
-    params: Omit<ClassReportQueryParams, "page" | "pageSize">,
-  ): Promise<Blob> =>
+  exportExcel: async (params: Omit<ClassReportQueryParams, "page" | "pageSize">): Promise<Blob> =>
     (
       await httpClient.get<Blob>(`${base}/export`, {
         params: {
@@ -73,4 +65,3 @@ export const gradebookReportsApi = {
       })
     ).data,
 };
-

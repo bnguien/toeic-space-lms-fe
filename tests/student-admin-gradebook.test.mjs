@@ -239,4 +239,3 @@ test("Student results tab, unpublished score hiding, and Admin class reports", a
     dom.window.close();
   }
 });
-

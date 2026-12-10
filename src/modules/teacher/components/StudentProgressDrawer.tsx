@@ -59,11 +59,7 @@ export function StudentProgressDrawer({
         <div className={styles.stateBox}>
           <h3>{err?.title ?? "Không thể tải dữ liệu"}</h3>
           <p>{err?.detail ?? "Vui lòng thử lại sau."}</p>
-          <Button
-            size="sm"
-            icon={<RefreshCw size={14} />}
-            onClick={() => void progress.refetch()}
-          >
+          <Button size="sm" icon={<RefreshCw size={14} />} onClick={() => void progress.refetch()}>
             Thử lại
           </Button>
         </div>
@@ -86,7 +82,8 @@ export function StudentProgressDrawer({
                 <div className={styles.progressFill} style={{ width: `${completionWidth}%` }} />
               </div>
               <span className={styles.metricSub}>
-                {data.summary.completed}/{data.summary.assigned} bài · {data.summary.overdue} quá hạn
+                {data.summary.completed}/{data.summary.assigned} bài · {data.summary.overdue} quá
+                hạn
               </span>
             </div>
 
@@ -117,8 +114,8 @@ export function StudentProgressDrawer({
                 {formatPercent(data.summary.averagePercent)}
               </strong>
               <span className={styles.metricSub}>
-                Tính trên {data.summary.cells.filter((c) => c.scorePercent != null).length} bài đã có
-                điểm
+                Tính trên {data.summary.cells.filter((c) => c.scorePercent != null).length} bài đã
+                có điểm
               </span>
             </div>
           </div>
@@ -222,9 +219,7 @@ export function StudentProgressDrawer({
                           </td>
                           <td>
                             {formatDateTime(item.submittedAt)}
-                            {item.isLate && (
-                              <span className={styles.subText}>Nộp sau hạn</span>
-                            )}
+                            {item.isLate && <span className={styles.subText}>Nộp sau hạn</span>}
                           </td>
                           <td>{formatDuration(item.durationSeconds)}</td>
                           <td>

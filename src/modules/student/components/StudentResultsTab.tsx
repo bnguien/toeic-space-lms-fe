@@ -50,11 +50,7 @@ export function StudentResultsTab({ classId }: { classId: string }) {
     return (
       <div className={styles.notice} role="alert">
         <span>{resultsErrorText(results.error)}</span>
-        <Button
-          size="sm"
-          icon={<RefreshCw size={14} />}
-          onClick={() => void results.refetch()}
-        >
+        <Button size="sm" icon={<RefreshCw size={14} />} onClick={() => void results.refetch()}>
           Thử lại
         </Button>
       </div>
@@ -93,7 +89,8 @@ export function StudentResultsTab({ classId }: { classId: string }) {
         <section className={styles.card}>
           <span className={styles.kpiLabel}>Hoàn thành bài tập</span>
           <strong className={styles.kpiValue}>
-            {data.summary.completed}/{data.summary.assigned} ({formatPercent(data.summary.completionRate)})
+            {data.summary.completed}/{data.summary.assigned} (
+            {formatPercent(data.summary.completionRate)})
           </strong>
           <div
             className={styles.progressTrack}
@@ -139,9 +136,7 @@ export function StudentResultsTab({ classId }: { classId: string }) {
           Biểu đồ tiến độ cá nhân
         </h3>
         {data.trend.length === 0 ? (
-          <p className={styles.emptyNote}>
-            Chưa có bài làm đã công bố điểm để vẽ biểu đồ tiến độ.
-          </p>
+          <p className={styles.emptyNote}>Chưa có bài làm đã công bố điểm để vẽ biểu đồ tiến độ.</p>
         ) : (
           <TrendChart
             labels={trendLabels}
@@ -282,4 +277,3 @@ export function StudentResultsTab({ classId }: { classId: string }) {
     </div>
   );
 }
-

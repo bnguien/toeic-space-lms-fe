@@ -28,7 +28,9 @@
   border-radius: 6px;
   background: var(--ui-blue-soft);
   color: var(--ui-blue-strong);
-  font: 700 0.72rem ui-monospace, monospace;
+  font:
+    700 0.72rem ui-monospace,
+    monospace;
 }
 
 .classTitleRow h2 {

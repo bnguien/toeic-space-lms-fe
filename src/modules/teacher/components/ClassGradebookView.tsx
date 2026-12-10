@@ -267,7 +267,14 @@ export function ClassGradebookView({
       )}
 
       {data.assignments.length === 0 && (
-        <div className={styles.bannerError} style={{ background: "var(--ui-blue-soft)", borderColor: "var(--ui-blue-line)", color: "var(--ui-blue-strong)" }}>
+        <div
+          className={styles.bannerError}
+          style={{
+            background: "var(--ui-blue-soft)",
+            borderColor: "var(--ui-blue-line)",
+            color: "var(--ui-blue-strong)",
+          }}
+        >
           <span>
             Lớp chưa có bài tập nào được giao. Bảng bên dưới vẫn hiển thị sĩ số và tỷ lệ chuyên cần
             của học viên.
@@ -382,11 +389,7 @@ export function ClassGradebookView({
                       </div>
                     </td>
                     <td>
-                      {row.overdue > 0 ? (
-                        <Badge tone="rose">{row.overdue}</Badge>
-                      ) : (
-                        <span>0</span>
-                      )}
+                      {row.overdue > 0 ? <Badge tone="rose">{row.overdue}</Badge> : <span>0</span>}
                     </td>
                     <td>
                       <strong>{formatPercent(row.averagePercent)}</strong>

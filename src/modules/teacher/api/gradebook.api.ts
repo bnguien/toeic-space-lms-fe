@@ -39,7 +39,11 @@ export const gradebookApi = {
       )
     ).data,
 
-  setPublication: async (classId: string, assignmentId: string, published: boolean): Promise<void> => {
+  setPublication: async (
+    classId: string,
+    assignmentId: string,
+    published: boolean,
+  ): Promise<void> => {
     const url = `${base}/${classId}/gradebook/assignments/${assignmentId}/publication`;
     if (published) {
       await httpClient.put(url);

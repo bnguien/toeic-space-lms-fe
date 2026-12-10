@@ -1,8 +1,5 @@
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
-import {
-  gradebookReportsApi,
-  type ClassReportQueryParams,
-} from "../api/gradebook-reports.api";
+import { gradebookReportsApi, type ClassReportQueryParams } from "../api/gradebook-reports.api";
 
 export const classReportKeys = {
   all: ["admin", "class-reports"] as const,
@@ -17,4 +14,3 @@ export function useClassReports(params: ClassReportQueryParams, enabled = true) 
     placeholderData: keepPreviousData,
   });
 }
-

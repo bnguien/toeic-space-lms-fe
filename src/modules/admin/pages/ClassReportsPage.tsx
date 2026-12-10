@@ -211,9 +211,7 @@ export function ClassReportsPage() {
       nowrap: true,
       render: (row) => (
         <Badge
-          tone={
-            row.attendanceRate == null ? "neutral" : row.attendanceRate < 80 ? "rose" : "green"
-          }
+          tone={row.attendanceRate == null ? "neutral" : row.attendanceRate < 80 ? "rose" : "green"}
         >
           {formatPercent(row.attendanceRate)}
         </Badge>
