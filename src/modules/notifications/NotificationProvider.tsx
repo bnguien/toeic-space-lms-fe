@@ -1,13 +1,20 @@
-import { useEffect, useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useNavigate } from "react-router-dom";
 import { HubConnectionBuilder } from "@microsoft/signalr";
 import { useAuthStore } from "@/modules/auth";
 import { env } from "@/config/env";
 import { notificationApi } from "./api";
-import { toast } from "@/shared/components/ui/Toast/toast-store";
-import { Inbox, type Notice } from "./inbox";
+import { toast, useToastStore } from "@/shared/components/ui/Toast/toast-store";
+import { Inbox, noticeDetail, type Notice } from "./inbox";
 import { InboxContext } from "./context";
+import { isMaterialNotice, materialDestination } from "./materialDestination";
 
 export function NotificationProvider({ children }: { children: ReactNode }) {
+  const navigate = useNavigate();
+  const navigateRef = useRef(navigate);
+  useEffect(() => {
+    navigateRef.current = navigate;
+  }, [navigate]);
   const userId = useAuthStore((s) => (s.status === "authenticated" ? s.user?.id : null));
   const [session, setSession] = useState<{ id: string; inbox: Inbox } | null>(null);
   useEffect(() => {
@@ -41,7 +48,22 @@ export function NotificationProvider({ children }: { children: ReactNode }) {
       inbox.created(item);
       if (notified.has(item.id)) return;
       notified.add(item.id);
-      toast.info([item.title, item.body].filter(Boolean).join(" — "), 10_000);
+      const message = [item.title, noticeDetail(item)].filter(Boolean).join(" — ");
+      const role = useAuthStore.getState().user?.role;
+      if (isMaterialNotice(item.type) && (role === "Teacher" || role === "User")) {
+        useToastStore.getState().show(message, "blue", 10_000, () => {
+          if (controller.signal.aborted) return;
+          void inbox.mark(item.id);
+          void materialDestination(item, role, controller.signal).then(
+            (path) => {
+              if (path && !controller.signal.aborted) void navigateRef.current(path);
+            },
+            () => {
+              if (!controller.signal.aborted) toast.error("Không thể mở tài liệu từ thông báo.");
+            },
+          );
+        });
+      } else toast.info(message, 10_000);
     };
     hub.on("NotificationCreated", onCreated);
     hub.on("UnreadCountChanged", inbox.countChanged);

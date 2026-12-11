@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { act, createElement as h, StrictMode } from "react";
 import { createRoot } from "react-dom/client";
-import { MemoryRouter } from "react-router-dom";
+import { MemoryRouter, useLocation } from "react-router-dom";
 import { JSDOM } from "jsdom";
 import { createServer } from "vite";
 import { HubConnectionBuilder } from "@microsoft/signalr";
@@ -49,6 +49,16 @@ test("authenticated bell uses REST while negotiate fails and reconciles on recon
     const { NotificationProvider, NotificationBell } = await server.ssrLoadModule(
       "/src/modules/notifications/index.ts",
     );
+    const { materialDestination } = await server.ssrLoadModule(
+      "/src/modules/notifications/materialDestination.ts",
+    );
+    const { ToastViewport } = await server.ssrLoadModule(
+      "/src/shared/components/ui/Toast/ToastViewport.tsx",
+    );
+    function CurrentPath() {
+      const { pathname, search } = useLocation();
+      return h("output", { id: "path" }, pathname + search);
+    }
     const { httpClient } = await server.ssrLoadModule("/src/services/http/httpClient.ts");
     const setUser = (id, token) =>
       useAuthStore
@@ -71,8 +81,18 @@ test("authenticated bell uses REST while negotiate fails and reconciles on recon
       const base = "/notification/api/v1/notifications";
       let data,
         status = 200;
-      if (config.method === "patch") {
-        assert.ok([base + "/one/read", base + "/read-all"].includes(config.url));
+      if (config.url === "/classroom/api/v1/classes/me/enrolled") {
+        data = { items: [{ id: "class-4" }], totalCount: 1 };
+      } else if (config.url === "/classroom/api/v1/teachers/me/class-summaries") {
+        data = [{ classId: "class-4" }];
+      } else if (config.url === "/classroom/api/v1/classes/class-4/materials/material-4") {
+        data = { id: "material-4", classId: "class-4" };
+      } else if (config.method === "patch") {
+        assert.ok(
+          [base + "/one/read", base + "/material-notice/read", base + "/read-all"].includes(
+            config.url,
+          ),
+        );
         rows = rows.map((row) => ({ ...row, isRead: true }));
         data = "";
         status = 204;
@@ -94,7 +114,11 @@ test("authenticated bell uses REST while negotiate fails and reconciles on recon
         h(
           StrictMode,
           null,
-          h(MemoryRouter, null, h(NotificationProvider, null, h(NotificationBell))),
+          h(
+            MemoryRouter,
+            null,
+            h(NotificationProvider, null, h(NotificationBell), h(ToastViewport), h(CurrentPath)),
+          ),
         ),
       );
     });
@@ -131,6 +155,51 @@ test("authenticated bell uses REST while negotiate fails and reconciles on recon
     await click((b) => b === bell());
     assert.ok(!document.body.textContent.includes("Thông báo A"));
     assert.match(document.body.textContent, /Không có thông báo/);
+
+    // Load the lazy route dependencies before timing the user's interaction.
+    await server.ssrLoadModule("/src/modules/student/index.ts");
+    await server.ssrLoadModule("/src/modules/classroom/index.ts");
+    const heading = "Học liệu đã được công bố";
+    const material = {
+      ...rows[0],
+      id: "material-notice",
+      title: heading,
+      body: `${heading}. Lớp: TOEIC 650+. Học liệu: Buổi 4`,
+      type: "ClassroomMaterialAdded",
+      relatedEntityId: "material-4",
+      isRead: false,
+      createdAt: "2026-12-10T00:00:00Z",
+      navigationPath: null,
+    };
+    rows = [material];
+    const activeHub = hubs.findLast((h) => h.started && !h.stopped);
+    await act(async () => {
+      activeHub.listeners.get("NotificationCreated")(material);
+      activeHub.listeners.get("NotificationCreated")(material);
+    });
+    const toasts = document.querySelectorAll('[role="status"] button');
+    assert.equal([...toasts].filter((b) => b.textContent.includes(heading)).length, 1);
+    const toastButton = [...toasts].find((b) => b.textContent.includes(heading));
+    assert.equal(toastButton.textContent, `${heading} — Lớp: TOEIC 650+. Học liệu: Buổi 4`);
+    await act(async () => toastButton.click());
+    for (
+      let attempt = 0;
+      attempt < 100 && document.querySelector("#path").textContent === "/profile";
+      attempt++
+    ) {
+      await act(async () => {
+        await new Promise((resolve) => setTimeout(resolve, 20));
+      });
+    }
+    assert.equal(document.querySelector("#path").textContent, "/my-classes/class-4?tab=materials");
+    assert.ok(calls.some(([m, url]) => m === "patch" && url.endsWith("/material-notice/read")));
+    await click((b) => b.textContent.includes(heading));
+    assert.equal(document.querySelector("#path").textContent, "/my-classes/class-4?tab=materials");
+    assert.equal(bell().getAttribute("aria-expanded"), "false");
+    assert.equal(
+      await materialDestination({ ...material, type: "ClassroomMaterialPublished" }, "Teacher"),
+      "/teacher/classes?class=class-4&view=materials",
+    );
   } finally {
     await act(async () => root.unmount());
     await server.close();

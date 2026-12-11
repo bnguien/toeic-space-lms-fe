@@ -25,7 +25,20 @@ export function ToastViewport() {
       {items.map((item) => (
         <div key={item.id} className={styles.toast} data-tone={item.tone}>
           <ToastToneIcon tone={item.tone} />
-          <span className={styles.title}>{item.title}</span>
+          {item.onClick ? (
+            <button
+              type="button"
+              className={`${styles.title} ${styles.clickable}`}
+              onClick={() => {
+                dismiss(item.id);
+                item.onClick?.();
+              }}
+            >
+              {item.title}
+            </button>
+          ) : (
+            <span className={styles.title}>{item.title}</span>
+          )}
           <button
             type="button"
             className={styles.close}

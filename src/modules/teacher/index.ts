@@ -22,3 +22,4 @@ export {
   triggerBlobDownload,
 } from "./utils/gradebook.utils";
 export type * from "./types/gradebook.types";
+export { teacherSpaceApi } from "./api/teacher-space.api";

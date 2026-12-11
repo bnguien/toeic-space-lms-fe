@@ -17,7 +17,7 @@ function PasswordRoute() {
   if (user && user.role !== "User") {
     return <Navigate to={`${PORTAL_HOME[user.role]}/change-password`} replace />;
   }
-  return <ChangePasswordPage />;
+  return <ChangePasswordPage embedded={user?.role === "User"} />;
 }
 
 export const authRoutes: RouteObject[] = [

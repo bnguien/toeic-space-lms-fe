@@ -3,7 +3,8 @@ import { Bell, Check, Ellipsis, CheckCheck, RefreshCw } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import { useCurrentUser } from "@/modules/auth";
 import { InboxContext } from "./context";
-import type { Inbox, Notice } from "./inbox";
+import { noticeDetail, type Inbox, type Notice } from "./inbox";
+import { isMaterialNotice, materialDestination } from "./materialDestination";
 import { destination } from "./destination";
 import styles from "./bell.module.css";
 
@@ -53,9 +54,22 @@ function BellMenu({ inbox, role }: { inbox: Inbox; role: string }) {
       document.removeEventListener("keydown", escape);
     };
   }, [inbox, state.open, optionsOpen]);
-  function select(item: Notice) {
+  const pendingNavigation = useRef<AbortController | null>(null);
+  useEffect(() => () => pendingNavigation.current?.abort(), []);
+  async function select(item: Notice) {
+    pendingNavigation.current?.abort();
+    const request = new AbortController();
+    pendingNavigation.current = request;
     if (!item.isRead) void inbox.mark(item.id);
-    const path = destination(item.type, item.navigationPath, role, item.relatedEntityId);
+    let path: string | null = null;
+    try {
+      path = isMaterialNotice(item.type)
+        ? await materialDestination(item, role, request.signal)
+        : destination(item.type, item.navigationPath, role, item.relatedEntityId);
+    } catch {
+      // Keep the notice visible if the related material cannot be resolved.
+    }
+    if (request.signal.aborted) return;
     if (path) {
       inbox.open(false);
       void navigate(path);
@@ -121,7 +135,7 @@ function BellMenu({ inbox, role }: { inbox: Inbox; role: string }) {
             <>
               <div className={styles.content}>
                 <h3>{detail.title}</h3>
-                <p>{detail.body}</p>
+                {noticeDetail(detail) && <p>{noticeDetail(detail)}</p>}
                 <button onClick={() => setDetail(null)}>Quay lại danh sách</button>
               </div>
             </>
@@ -165,7 +179,7 @@ function BellMenu({ inbox, role }: { inbox: Inbox; role: string }) {
                           </em>
                         )}
                         <strong>{item.title}</strong>
-                        <span>{item.body}</span>
+                        {noticeDetail(item) && <span>{noticeDetail(item)}</span>}
                         <small>
                           {!item.isRead && "● Chưa đọc · "}
                           {new Date(item.createdAt).toLocaleString("vi-VN")}

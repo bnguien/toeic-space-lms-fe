@@ -160,3 +160,11 @@ export class Inbox {
     }
   }
 }
+
+export function noticeDetail({ title, body }: Pick<Notice, "title" | "body">) {
+  const heading = title.trim();
+  const text = body.trim();
+  if (text === heading) return "";
+  const prefix = `${heading}.`;
+  return heading && text.startsWith(prefix) ? text.slice(prefix.length).trimStart() : text;
+}

@@ -1,4 +1,4 @@
-export type ClassStatus = "Draft" | "Active" | "Completed" | "Archived";
+export type ClassStatus = "Draft" | "Active" | "Paused" | "Completed" | "Archived";
 
 export interface ClassItem {
   id: string;

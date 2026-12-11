@@ -3,7 +3,7 @@ import test from "node:test";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { MemoryRouter, matchRoutes } from "react-router-dom";
+import { MemoryRouter, Route, Routes, matchRoutes } from "react-router-dom";
 import { JSDOM } from "jsdom";
 import { createServer } from "vite";
 
@@ -23,8 +23,8 @@ test("Student results tab, unpublished score hiding, and Admin class reports", a
     assert.ok(matchRoutes(router.routes, "/admin/classes/reports/class-1"));
     router.dispose();
 
-    const { ClassroomWorkspace } = await server.ssrLoadModule(
-      "/src/modules/student/components/ClassroomWorkspace.tsx",
+    const { StudentSpacePage } = await server.ssrLoadModule(
+      "/src/modules/student/pages/StudentSpacePage.tsx",
     );
     const { studentResultKeys } = await server.ssrLoadModule(
       "/src/modules/student/hooks/useStudentResults.ts",
@@ -39,18 +39,22 @@ test("Student results tab, unpublished score hiding, and Admin class reports", a
     const classId = "class-1";
     const client = new QueryClient();
 
-    client.setQueryData(["student", "workspace", "classroom", classId], {
-      classId,
-      code: "TOEIC-650",
-      name: "Lớp TOEIC 650",
-      description: null,
-      status: "Active",
-      startDate: "2026-11-01",
-      endDate: "2027-02-01",
-      teacherName: "Cô Lan",
-      defaultRoomName: "Phòng A1",
-      schedules: [],
-      sessions: [],
+    client.setQueryData(["student", "space", "classes"], {
+      items: [
+        {
+          id: classId,
+          code: "TOEIC-650",
+          name: "Lớp TOEIC 650",
+          status: "Active",
+          startDate: "2026-11-01",
+          endDate: "2027-02-01",
+          teacherName: "Cô Lan",
+          defaultRoomName: "Phòng A1",
+        },
+      ],
+      totalCount: 1,
+      page: 1,
+      pageSize: 50,
     });
 
     client.setQueryData(studentResultKeys.byClass(classId), {
@@ -178,12 +182,18 @@ test("Student results tab, unpublished score hiding, and Admin class reports", a
         createElement(
           QueryClientProvider,
           { client },
-          createElement(ClassroomWorkspace, { classId }),
+          createElement(
+            Routes,
+            null,
+            createElement(Route, {
+              path: "/my-classes/:id",
+              element: createElement(StudentSpacePage),
+            }),
+          ),
         ),
       ),
     );
-    assert.match(studentHtml, /Kết quả học tập/);
-    assert.match(studentHtml, /aria-selected="true"[^>]*>Kết quả học tập/);
+    assert.match(studentHtml, /Điểm trung bình \(đã công bố\)/);
     assert.match(studentHtml, /80%/);
     assert.match(studentHtml, /<polyline/);
     assert.match(studentHtml, /Chờ giáo viên công bố/);

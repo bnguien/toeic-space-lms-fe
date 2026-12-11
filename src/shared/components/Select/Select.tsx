@@ -80,18 +80,21 @@ export const Select = forwardRef<HTMLButtonElement, SelectProps>(function Select
   const selectedOption = options.find((opt) => opt.value === selectedValue);
 
   const positionDropdown = useCallback(() => {
-    const anchor = containerRef.current?.getBoundingClientRect();
-    if (!anchor) return;
+    const container = containerRef.current;
+    if (!container) return;
+    const anchor = container.getBoundingClientRect();
+    // DOMRect uses viewport pixels, while the fixed menu inherits the select's CSS zoom.
+    const zoom = container.currentCSSZoom || 1;
     setDropdownStyle(
       selectPopoverPosition(
         {
-          top: anchor.top,
-          bottom: anchor.bottom,
-          left: anchor.left,
-          width: anchor.width,
+          top: anchor.top / zoom,
+          bottom: anchor.bottom / zoom,
+          left: anchor.left / zoom,
+          width: anchor.width / zoom,
         },
-        window.innerWidth,
-        window.innerHeight,
+        window.innerWidth / zoom,
+        window.innerHeight / zoom,
       ),
     );
   }, []);

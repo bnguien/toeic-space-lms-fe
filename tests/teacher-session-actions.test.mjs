@@ -101,19 +101,31 @@ const session = (overrides = {}) => {
   };
 };
 
+// The workspace renders each session's action menu through useSessionActions; this harness lists the
+// sessions as cards with that menu, like the left panel / "Buổi này" box do.
 async function renderSessions({ server, classStatus, sessions }) {
   const { sessionsApi } = await server.ssrLoadModule("/src/modules/admin/index.ts");
   const { useAuthStore } = await server.ssrLoadModule("/src/modules/auth/index.ts");
-  const { TeacherClassSessions } = await server.ssrLoadModule(
-    "/src/modules/teacher/components/TeacherClassSessions.tsx",
+  const { useSessionActions } = await server.ssrLoadModule(
+    "/src/modules/teacher/components/space/useSessionActions.tsx",
   );
+  function TeacherSessionCards() {
+    const actions = useSessionActions({ canManage: () => classStatus === "Active" });
+    return createElement(
+      "div",
+      null,
+      ...sessions.map((item) =>
+        createElement(
+          "article",
+          { key: item.id, "data-session-card": "" },
+          item.title,
+          actions.menu(item) ?? createElement("span", { "aria-hidden": "true" }),
+        ),
+      ),
+      actions.dialogs,
+    );
+  }
 
-  sessionsApi.list = async () => ({
-    items: sessions,
-    page: 1,
-    pageSize: 20,
-    totalCount: sessions.length,
-  });
   sessionsApi.get = async (id) => sessions.find((item) => item.id === id) ?? sessions[0];
   useAuthStore.setState({
     status: "authenticated",
@@ -130,17 +142,7 @@ async function renderSessions({ server, classStatus, sessions }) {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   const root = createRoot(globalThis.document.getElementById("root"));
   await act(async () => {
-    root.render(
-      createElement(
-        QueryClientProvider,
-        { client },
-        createElement(TeacherClassSessions, {
-          classId,
-          classStatus,
-          defaultRoomId: null,
-        }),
-      ),
-    );
+    root.render(createElement(QueryClientProvider, { client }, createElement(TeacherSessionCards)));
   });
   await waitFor(
     () => globalThis.document.body.textContent.includes("Buổi học thử"),
@@ -149,7 +151,7 @@ async function renderSessions({ server, classStatus, sessions }) {
   return root;
 }
 
-test("teacher session actions keep Chi tiết visible and put allowed actions in a menu", async () => {
+test("teacher session actions put only the allowed actions in a menu", async () => {
   const { dom, server } = await harness();
   try {
     const root = await renderSessions({
@@ -170,22 +172,8 @@ test("teacher session actions keep Chi tiết visible and put allowed actions in
       ],
     });
 
-    const detailButton = [...globalThis.document.querySelectorAll("button")].find(
-      (node) => node.textContent.trim() === "Chi tiết",
-    );
-    assert.ok(detailButton, "Chi tiết should stay visible");
-
     const cards = [...globalThis.document.querySelectorAll("[data-session-card]")];
-    assert.equal(cards.length, 3, "teacher view should render one card per session");
-    assert.equal(
-      globalThis.document.querySelector("thead"),
-      null,
-      "teacher view should not repeat the teacher column",
-    );
-    assert.ok(
-      !globalThis.document.body.textContent.includes("Giáo viên"),
-      "teacher cards should not show a teacher column",
-    );
+    assert.equal(cards.length, 3, "one card per session");
 
     const triggers = globalThis.document.querySelectorAll(
       'button[aria-label^="Thao tác buổi học"]',

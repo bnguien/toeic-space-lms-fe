@@ -1,4 +1,4 @@
-import { useId, useMemo, type KeyboardEvent, type ReactNode } from "react";
+import { Fragment, useId, useMemo, type KeyboardEvent, type ReactNode } from "react";
 import { Columns3 } from "lucide-react";
 
 import { Button, IconButton } from "./Button";
@@ -38,6 +38,8 @@ interface DataTableProps<T> {
   pagination?: PaginationProps;
   /** Left side of the bar above the table; defaults to the result count. */
   summary?: ReactNode;
+  /** Full-width divider drawn before a row (e.g. a "today" marker in a dated list). */
+  rowDivider?: (row: T, index: number) => ReactNode;
 }
 
 const SKELETON_ROWS = 6;
@@ -58,6 +60,7 @@ export function DataTable<T>({
   emptyDescription,
   pagination,
   summary,
+  rowDivider,
 }: DataTableProps<T>) {
   const defaultHidden = useMemo(
     () => columns.filter((column) => column.defaultHidden).map((column) => column.key),
@@ -164,28 +167,35 @@ export function DataTable<T>({
                       ))}
                     </tr>
                   ))
-                : rows.map((row) => {
+                : rows.map((row, index) => {
                     const rowId = getRowId(row);
+                    const divider = rowDivider?.(row, index);
                     return (
-                      <tr
-                        key={rowId}
-                        className={styles.row}
-                        data-clickable={onRowClick ? "true" : undefined}
-                        aria-selected={onRowClick ? activeRowId === rowId : undefined}
-                        tabIndex={onRowClick ? 0 : undefined}
-                        onClick={onRowClick ? () => onRowClick(row) : undefined}
-                        onKeyDown={onRowClick ? (event) => onKeyDown(event, row) : undefined}
-                      >
-                        {visible.map((column) => (
-                          <td
-                            key={column.key}
-                            data-align={column.align}
-                            data-nowrap={column.nowrap ? "true" : undefined}
-                          >
-                            {column.render(row)}
-                          </td>
-                        ))}
-                      </tr>
+                      <Fragment key={rowId}>
+                        {divider && (
+                          <tr className={styles.dividerRow}>
+                            <td colSpan={visible.length}>{divider}</td>
+                          </tr>
+                        )}
+                        <tr
+                          className={styles.row}
+                          data-clickable={onRowClick ? "true" : undefined}
+                          aria-selected={onRowClick ? activeRowId === rowId : undefined}
+                          tabIndex={onRowClick ? 0 : undefined}
+                          onClick={onRowClick ? () => onRowClick(row) : undefined}
+                          onKeyDown={onRowClick ? (event) => onKeyDown(event, row) : undefined}
+                        >
+                          {visible.map((column) => (
+                            <td
+                              key={column.key}
+                              data-align={column.align}
+                              data-nowrap={column.nowrap ? "true" : undefined}
+                            >
+                              {column.render(row)}
+                            </td>
+                          ))}
+                        </tr>
+                      </Fragment>
                     );
                   })}
             </tbody>
