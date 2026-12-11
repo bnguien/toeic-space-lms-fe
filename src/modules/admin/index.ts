@@ -1,4 +1,3 @@
-export { adminRoutes } from "./routes";
 export { AdminDashboardPage } from "./pages/AdminDashboardPage";
 
 export { examBankApi } from "./api/exam-bank.api";
@@ -23,8 +22,11 @@ export {
   ListHero,
   OverviewHero,
   Pagination,
+  TrendChart,
+  type TrendSeries,
 } from "./components/ui";
 export { Modal } from "./components/ui";
+export { adminRoutes } from "./routes";
 export type { Column } from "./components/ui";
 export { sessionsApi } from "./api/sessions.api";
 export { studentScheduleConflictsApi } from "./api/student-schedule-conflicts.api";

@@ -36,6 +36,11 @@ export function destination(
     case "AttendanceAbsent":
     case "AttendanceAdjusted":
       return student ? "/my-classes?tab=attendance" : null;
+    case "GradePublished":
+    case "GradeUnpublished":
+    case "AssignmentOverdue":
+      if (!student) return null;
+      return id ? `/my-classes/${id}?tab=results` : "/my-classes";
     case "ActiveAccountCreated":
     case "AccountActivated":
     case "AccountSuspended":

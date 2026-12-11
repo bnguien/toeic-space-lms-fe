@@ -8,6 +8,13 @@ import { isMaterialNotice, materialDestination } from "./materialDestination";
 import { destination } from "./destination";
 import styles from "./bell.module.css";
 
+const noticeTag: Record<string, { label: string; tone: "published" | "unpublished" | "overdue" }> =
+  {
+    GradePublished: { label: "Công bố điểm", tone: "published" },
+    GradeUnpublished: { label: "Gỡ công bố điểm", tone: "unpublished" },
+    AssignmentOverdue: { label: "Bài tập quá hạn", tone: "overdue" },
+  };
+
 export function NotificationBell() {
   const inbox = useContext(InboxContext);
   const user = useCurrentUser();
@@ -157,33 +164,41 @@ function BellMenu({ inbox, role }: { inbox: Inbox; role: string }) {
                 {state.saveError && (
                   <p role="alert">Chưa đánh dấu được. Vui lòng thử lại thao tác.</p>
                 )}
-                {state.items.map((item) => (
-                  <div key={item.id} className={styles.row}>
-                    <button
-                      className={styles.item}
-                      disabled={state.saving}
-                      onClick={() => void select(item)}
-                    >
-                      <strong>{item.title}</strong>
-                      {noticeDetail(item) && <span>{noticeDetail(item)}</span>}
-                      <small>
-                        {!item.isRead && "● Chưa đọc · "}
-                        {new Date(item.createdAt).toLocaleString("vi-VN")}
-                      </small>
-                    </button>
-                    {!item.isRead && (
+                {state.items.map((item) => {
+                  const tag = noticeTag[item.type];
+                  return (
+                    <div key={item.id} className={styles.row}>
                       <button
-                        className={styles.mark}
+                        className={styles.item}
                         disabled={state.saving}
-                        aria-label={`Đánh dấu đã đọc: ${item.title}`}
-                        title="Đánh dấu đã đọc"
-                        onClick={() => void inbox.mark(item.id)}
+                        onClick={() => void select(item)}
                       >
-                        <Check size={16} />
+                        {tag && (
+                          <em className={styles.tag} data-tone={tag.tone}>
+                            {tag.label}
+                          </em>
+                        )}
+                        <strong>{item.title}</strong>
+                        {noticeDetail(item) && <span>{noticeDetail(item)}</span>}
+                        <small>
+                          {!item.isRead && "● Chưa đọc · "}
+                          {new Date(item.createdAt).toLocaleString("vi-VN")}
+                        </small>
                       </button>
-                    )}
-                  </div>
-                ))}
+                      {!item.isRead && (
+                        <button
+                          className={styles.mark}
+                          disabled={state.saving}
+                          aria-label={`Đánh dấu đã đọc: ${item.title}`}
+                          title="Đánh dấu đã đọc"
+                          onClick={() => void inbox.mark(item.id)}
+                        >
+                          <Check size={16} />
+                        </button>
+                      )}
+                    </div>
+                  );
+                })}
                 {state.loading ? (
                   <p role="status">Đang tải…</p>
                 ) : (

@@ -1,0 +1,34 @@
+.classCell {
+  display: grid;
+  gap: 0.2rem;
+}
+
+.codePill {
+  width: fit-content;
+  padding: 0.14rem 0.45rem;
+  border-radius: 5px;
+  background: var(--ui-blue-soft);
+  color: var(--ui-blue-strong);
+  font:
+    700 0.7rem ui-monospace,
+    monospace;
+}
+
+.className {
+  color: var(--ui-text);
+  font-weight: 800;
+}
+
+.exportError {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.65rem;
+  padding: 0.85rem 1rem;
+  border: 1px solid var(--ui-rose-line);
+  border-radius: 12px;
+  background: var(--ui-rose-soft);
+  color: var(--ui-rose-strong);
+  font-size: 0.84rem;
+}

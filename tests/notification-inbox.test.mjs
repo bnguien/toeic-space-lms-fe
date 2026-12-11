@@ -197,5 +197,11 @@ test("scored attempts without a registered result route and unsafe targets open 
   assert.equal(destination("StudentEnrolled", null, "User", "abc"), "/my-classes/abc");
   assert.equal(destination("StudentWithdrawn", null, "User", "abc"), "/my-classes");
   assert.equal(destination("SessionAdded", null, "User", "abc"), "/my-classes/sessions/abc");
+  for (const type of ["GradePublished", "GradeUnpublished", "AssignmentOverdue"]) {
+    assert.equal(destination(type, null, "User", "cls-1"), "/my-classes/cls-1?tab=results");
+    assert.equal(destination(type, null, "User", null), "/my-classes");
+    assert.equal(destination(type, null, "Teacher", "cls-1"), null);
+    assert.equal(destination(type, null, "Admin", "cls-1"), null);
+  }
   for (const type of ["Unknown"]) assert.equal(destination(type, "/my-classes", "User"), null);
 });

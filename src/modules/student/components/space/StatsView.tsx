@@ -1,5 +1,6 @@
 import { useMemo, useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { ClipboardList } from "lucide-react";
+import { Link, useNavigate } from "react-router-dom";
 import type { StudentAssignmentState } from "@/modules/assignments";
 import { formatDateTime } from "@/modules/assignments";
 import { Ring, SpaceGrid, spaceStyles as styles } from "@/shared/components/Space";
@@ -67,9 +68,18 @@ export function StatsView({ classId }: { classId: string | null }) {
   return (
     <SpaceGrid
       head={
-        <h1>
-          Thống kê<span>{current?.name ?? "Tất cả lớp"}</span>
-        </h1>
+        <>
+          <h1>
+            Thống kê<span>{current?.name ?? "Tất cả lớp"}</span>
+          </h1>
+          {classId && (
+            <div className={styles.headEnd}>
+              <Link to={`/my-classes/${classId}?tab=results`} className={styles.headButton}>
+                <ClipboardList size={15} /> Sổ điểm chi tiết
+              </Link>
+            </div>
+          )}
+        </>
       }
       left={
         <div className={styles.leftBody}>

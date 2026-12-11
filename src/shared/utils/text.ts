@@ -64,6 +64,10 @@ export function repairVietnamesePayload<T>(value: T): T {
     return value.map((item) => repairVietnamesePayload(item)) as T;
   }
 
+  if (value instanceof Blob || value instanceof ArrayBuffer || ArrayBuffer.isView(value)) {
+    return value;
+  }
+
   if (value && typeof value === "object") {
     return Object.fromEntries(
       Object.entries(value as Record<string, unknown>).map(([key, item]) => [

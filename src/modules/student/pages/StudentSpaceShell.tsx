@@ -31,7 +31,7 @@ export function StudentSpaceShell({
   const location = useLocation();
   const tab = new URLSearchParams(location.search).get("tab");
   const inClassSpace = location.pathname === base || location.pathname === `${base}/`;
-  const stats = tab === "stats";
+  const stats = tab === "stats" || tab === "results" || tab === "grades";
   const name = user?.fullName || "Học viên";
   const avatar = user?.avatarUrl ? (normalizeAvatarUrl(user.avatarUrl) ?? user.avatarUrl) : null;
 

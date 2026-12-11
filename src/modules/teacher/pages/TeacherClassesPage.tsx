@@ -6,8 +6,17 @@
  */
 import { useMemo, useState, type ReactNode } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { useSearchParams } from "react-router-dom";
-import { ArrowLeft, Eye, EyeOff, MoreVertical, Pencil, Plus, Trash2 } from "lucide-react";
+import { Link, useSearchParams } from "react-router-dom";
+import {
+  ArrowLeft,
+  ClipboardList,
+  Eye,
+  EyeOff,
+  MoreVertical,
+  Pencil,
+  Plus,
+  Trash2,
+} from "lucide-react";
 import { ConfirmDialog, classErrorMessage } from "@/modules/admin";
 import {
   AssignmentForm,
@@ -314,6 +323,9 @@ export function TeacherClassesPage() {
                   <Plus size={15} /> Giao bài
                 </button>
               )}
+              <Link to={`/teacher/classes/${classId}/gradebook`} className={styles.headButton}>
+                <ClipboardList size={15} /> Sổ điểm
+              </Link>
             </div>
           </>
         }

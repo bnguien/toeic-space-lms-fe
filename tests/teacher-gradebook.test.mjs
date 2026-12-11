@@ -1,0 +1,163 @@
+import assert from "node:assert/strict";
+import test from "node:test";
+import { createElement } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { MemoryRouter, matchRoutes } from "react-router-dom";
+import { AxiosError, AxiosHeaders } from "axios";
+import { JSDOM } from "jsdom";
+import { createServer } from "vite";
+
+test("Teacher gradebook route, Blob interceptor guard, utils and ClassGradebookView", async () => {
+  const dom = new JSDOM("", { url: "http://127.0.0.1:15173/" });
+  globalThis.window = dom.window;
+  globalThis.document = dom.window.document;
+  globalThis.localStorage = dom.window.localStorage;
+  const server = await createServer({ server: { middlewareMode: true, hmr: false, watch: null } });
+
+  try {
+    const { router } = await server.ssrLoadModule("/src/app/router.tsx");
+    assert.ok(matchRoutes(router.routes, "/teacher/classes/class-1/gradebook"));
+    router.dispose();
+
+    const { repairVietnamesePayload } = await server.ssrLoadModule("/src/shared/utils/text.ts");
+    const sampleBlob = new Blob(["xlsx-content"], { type: "application/octet-stream" });
+    assert.equal(repairVietnamesePayload(sampleBlob), sampleBlob);
+    assert.deepEqual(repairVietnamesePayload({ name: "Nguyá»…n VÄƒn A" }), {
+      name: "Nguyễn Văn A",
+    });
+
+    const utils = await server.ssrLoadModule("/src/modules/teacher/utils/gradebook.utils.ts");
+    assert.equal(utils.formatPercent(null), "—");
+    assert.equal(utils.formatPercent(85.5), "85,5%");
+    assert.equal(utils.cellStatusLabel("Late"), "Nộp muộn");
+    assert.equal(utils.cellStatusLabel("Overdue"), "Quá hạn");
+    assert.equal(utils.formatCellDetail({ rawScore: 792, correct: 160, total: 200 }), "792/990");
+    assert.equal(utils.formatCellDetail({ rawScore: null, correct: 18, total: 20 }), "18/20 câu");
+
+    const makeAxiosErr = (status) =>
+      new AxiosError("err", String(status), undefined, undefined, {
+        status,
+        statusText: "",
+        headers: new AxiosHeaders(),
+        config: { headers: new AxiosHeaders() },
+        data: {},
+      });
+    assert.equal(utils.gradebookErrorMessage(makeAxiosErr(503)).status, 503);
+    assert.equal(utils.gradebookErrorMessage(makeAxiosErr(404)).status, 404);
+    assert.equal(utils.gradebookErrorMessage(makeAxiosErr(401)).status, 401);
+
+    const { ClassGradebookView } = await server.ssrLoadModule(
+      "/src/modules/teacher/components/ClassGradebookView.tsx",
+    );
+    const { gradebookKeys } = await server.ssrLoadModule(
+      "/src/modules/teacher/hooks/useGradebook.ts",
+    );
+
+    const classId = "class-1";
+    const client = new QueryClient();
+    const params = {
+      search: "",
+      filter: "all",
+      sort: "name",
+      dir: "asc",
+      page: 1,
+      pageSize: 25,
+    };
+    client.setQueryData(gradebookKeys.detail(classId, params), {
+      class: {
+        classId,
+        code: "TOEIC-650",
+        name: "Lớp TOEIC 650",
+        status: "Active",
+        startDate: null,
+        endDate: null,
+        teacherName: "Cô Lan",
+      },
+      summary: {
+        studentCount: 1,
+        assignmentCount: 1,
+        averagePercent: 80,
+        completionRate: 100,
+        overdueCount: 0,
+        attendanceRate: 90,
+      },
+      assignments: [
+        {
+          id: "assign-1",
+          title: "Mock Test 1",
+          kind: "Test",
+          dueAt: "2026-12-10T00:00:00Z",
+          requiresPublication: true,
+          isPublished: false,
+          completedCount: 1,
+          overdueCount: 0,
+          averagePercent: 80,
+        },
+      ],
+      rows: [
+        {
+          studentId: "stu-1",
+          name: "Nguyễn Văn An",
+          email: "an@example.com",
+          assigned: 1,
+          completed: 1,
+          overdue: 0,
+          completionRate: 100,
+          averagePercent: 80,
+          attendanceRate: 90,
+          attendanceRecorded: 10,
+          cells: [
+            {
+              assignmentId: "assign-1",
+              status: "Completed",
+              scorePercent: 80,
+              rawScore: 792,
+              correct: 160,
+              total: 200,
+              attemptId: "att-1",
+              submittedAt: "2026-11-28T10:00:00Z",
+              attemptCount: 1,
+            },
+          ],
+        },
+      ],
+      total: 1,
+      page: 1,
+      pageSize: 25,
+    });
+
+    const teacherHtml = renderToStaticMarkup(
+      createElement(
+        MemoryRouter,
+        null,
+        createElement(
+          QueryClientProvider,
+          { client },
+          createElement(ClassGradebookView, { classId }),
+        ),
+      ),
+    );
+    assert.match(teacherHtml, /Nguyễn Văn An/);
+    assert.match(teacherHtml, /792\/990/);
+    assert.match(teacherHtml, /90%/);
+    assert.match(teacherHtml, /Công bố điểm/);
+
+    const readOnlyHtml = renderToStaticMarkup(
+      createElement(
+        MemoryRouter,
+        null,
+        createElement(
+          QueryClientProvider,
+          { client },
+          createElement(ClassGradebookView, { classId, readOnly: true }),
+        ),
+      ),
+    );
+    assert.match(readOnlyHtml, /Nguyễn Văn An/);
+    assert.doesNotMatch(readOnlyHtml, /Công bố điểm/);
+  } finally {
+    await server.close();
+    dom.window.close();
+  }
+});

@@ -1,0 +1,148 @@
+.body {
+  display: grid;
+  gap: 1.25rem;
+}
+
+.metrics {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.75rem;
+}
+
+.metricCard {
+  display: grid;
+  gap: 0.45rem;
+  padding: 0.85rem;
+  border: 1px solid var(--ui-line);
+  border-radius: 12px;
+  background: var(--ui-canvas);
+}
+
+.metricLabel {
+  color: var(--ui-muted);
+  font-size: 0.72rem;
+  font-weight: 700;
+}
+
+.metricValue {
+  color: var(--ui-text);
+  font-size: 1.35rem;
+  font-weight: 800;
+  line-height: 1.15;
+}
+
+.metricSub {
+  color: var(--ui-subtle);
+  font-size: 0.72rem;
+}
+
+.progressTrack {
+  width: 100%;
+  height: 7px;
+  overflow: hidden;
+  border-radius: 999px;
+  background: var(--ui-line);
+}
+
+.progressFill {
+  height: 100%;
+  border-radius: 999px;
+  background: var(--ui-blue);
+  transition: width 0.2s ease;
+}
+
+.progressFillGreen {
+  background: var(--ui-green);
+}
+
+.attendancePills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+}
+
+.section {
+  display: grid;
+  gap: 0.65rem;
+}
+
+.sectionTitle {
+  margin: 0;
+  color: var(--ui-text);
+  font-size: 0.92rem;
+  font-weight: 800;
+}
+
+.tableWrap {
+  overflow-x: auto;
+  border: 1px solid var(--ui-line);
+  border-radius: 12px;
+  background: var(--ui-surface);
+}
+
+.table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.78rem;
+}
+
+.table th,
+.table td {
+  padding: 0.6rem 0.75rem;
+  border-bottom: 1px solid var(--ui-line);
+  text-align: left;
+  vertical-align: middle;
+}
+
+.table th {
+  background: var(--ui-canvas);
+  color: var(--ui-muted);
+  font-size: 0.71rem;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.table tbody tr:last-child td {
+  border-bottom: 0;
+}
+
+.subText {
+  display: block;
+  margin-top: 0.15rem;
+  color: var(--ui-subtle);
+  font-size: 0.69rem;
+}
+
+.scoreStrong {
+  color: var(--ui-text);
+  font-weight: 800;
+}
+
+.stateBox {
+  display: grid;
+  justify-items: center;
+  gap: 0.6rem;
+  padding: 2rem 1rem;
+  border: 1px dashed var(--ui-divider);
+  border-radius: 12px;
+  text-align: center;
+  color: var(--ui-muted);
+  font-size: 0.82rem;
+}
+
+.stateBox h3 {
+  margin: 0;
+  color: var(--ui-text);
+  font-size: 0.95rem;
+}
+
+.stateBox p {
+  margin: 0;
+  max-width: 340px;
+}
+
+@media (max-width: 720px) {
+  .metrics {
+    grid-template-columns: 1fr;
+  }
+}

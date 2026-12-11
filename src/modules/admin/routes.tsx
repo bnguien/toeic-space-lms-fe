@@ -10,6 +10,7 @@ import { AdminExamsListPage } from "./pages/AdminExamsListPage";
 import { AdminPartQuestionsPage } from "./pages/AdminPartQuestionsPage";
 import { ClassesPage } from "./pages/ClassesPage";
 import { ClassesOverviewPage } from "./pages/ClassesOverviewPage";
+import { ClassReportsPage } from "./pages/ClassReportsPage";
 import { ClassesLifecyclePage } from "./pages/ClassesLifecyclePage";
 import { FacilitiesPage } from "./pages/FacilitiesPage";
 import { UserDetailRedirect } from "./pages/UserDetailRedirect";
@@ -78,6 +79,8 @@ export const adminRoutes: RouteObject[] = [
       },
       { path: "classes/list", element: <ClassesPage /> },
       { path: "classes/list/:id", element: <ClassesPage /> },
+      { path: "classes/reports", element: <ClassReportsPage /> },
+      { path: "classes/reports/:classId", element: <ClassReportsPage /> },
       { path: "classes/facilities", element: <FacilitiesPage /> },
       { path: "facilities", element: <Navigate to="/admin/classes/facilities" replace /> },
       { path: "classes/lifecycle", element: <ClassesLifecyclePage /> },
