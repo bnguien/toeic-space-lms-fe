@@ -26,7 +26,7 @@ import {
   useClassAssignments,
   type ClassAssignment,
 } from "@/modules/assignments";
-import { ClassroomMaterials } from "@/modules/classroom";
+import { ClassroomMaterials, ClassroomPosts } from "@/modules/classroom";
 import { SpaceGrid, dayKey, spaceStyles as styles } from "@/shared/components/Space";
 import { Menu, type MenuItem } from "@/shared/components/ui";
 import { toast } from "@/shared/components/ui/Toast/toast-store";
@@ -55,7 +55,10 @@ export function TeacherClassesPage() {
   const classId = params.get("class");
   const requestedView = params.get("view");
   const view =
-    requestedView === "students" || requestedView === "materials" || requestedView === "room"
+    requestedView === "students" ||
+    requestedView === "materials" ||
+    requestedView === "room" ||
+    requestedView === "posts"
       ? requestedView
       : "assignments";
   const assignmentId = params.get("assignment");
@@ -271,7 +274,7 @@ export function TeacherClassesPage() {
       assignmentIds={periodIds}
       onClose={() => update({ student: null })}
     />
-  ) : view === "materials" || view === "room" ? null : (
+  ) : view === "materials" || view === "room" || view === "posts" ? null : (
     <p className={styles.leftHint}>
       {view === "assignments"
         ? "Bấm một bài tập để xem học sinh nào chưa làm, học sinh nào đã làm."
@@ -335,6 +338,15 @@ export function TeacherClassesPage() {
                   }
                 >
                   Phòng học
+                </button>
+                <button
+                  type="button"
+                  aria-pressed={view === "posts"}
+                  onClick={() =>
+                    update({ view: "posts", assignment: null, student: null, grade: null })
+                  }
+                >
+                  Bài đăng
                 </button>
                 <button
                   type="button"
@@ -419,6 +431,8 @@ export function TeacherClassesPage() {
             />
           ) : view === "room" ? (
             <ClassLearningRoom key={classId} classId={classId} role="teacher" />
+          ) : view === "posts" ? (
+            <ClassroomPosts classId={classId} space="teacher" />
           ) : current ? (
             <ClassroomMaterials
               key={classId}

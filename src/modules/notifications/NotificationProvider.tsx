@@ -1,6 +1,6 @@
 import { useQueryClient } from "@tanstack/react-query";
 import { meetingKey } from "@/modules/classroom";
-import { meetingClass, destination } from "./destination";
+import { destination, isPostNotice, meetingClass } from "./destination";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { useNavigate } from "react-router-dom";
 import { HubConnectionBuilder } from "@microsoft/signalr";
@@ -74,6 +74,18 @@ export function NotificationProvider({ children }: { children: ReactNode }) {
           });
           return;
         }
+      }
+      // Classroom post notices arrive only here (ClassroomHub never shows toasts).
+      const postPath = isPostNotice(item.type)
+        ? destination(item.type, item.navigationPath, role ?? "", item.relatedEntityId)
+        : null;
+      if (postPath) {
+        useToastStore.getState().show(message, "blue", 10_000, () => {
+          if (controller.signal.aborted) return;
+          void inbox.mark(item.id);
+          navigateRef.current(postPath);
+        });
+        return;
       }
       if (isMaterialNotice(item.type) && (role === "Teacher" || role === "User")) {
         useToastStore.getState().show(message, "blue", 10_000, () => {

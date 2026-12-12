@@ -36,10 +36,12 @@ export default defineConfig(({ mode }) => {
           changeOrigin: true,
           xfwd: true,
         },
+        // ws: ClassroomHub (/classroom/hubs/classroom) shares the Classroom prefix.
         "/classroom": {
           target,
           changeOrigin: true,
           xfwd: true,
+          ws: true,
         },
         "/content": {
           target,

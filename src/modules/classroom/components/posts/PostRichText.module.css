@@ -1,0 +1,95 @@
+.editor {
+  position: relative;
+  min-width: 0;
+  border: 1px solid var(--ui-line, #c7cfe0);
+  border-radius: 12px;
+  background: var(--ui-surface, #fff);
+  overflow: hidden;
+}
+.editor:focus-within {
+  outline: 2px solid var(--ui-blue, #4867a8);
+  outline-offset: 1px;
+}
+.editor[data-invalid] {
+  border-color: var(--ui-rose, #b8466f);
+}
+.toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  padding: 7px;
+  border-bottom: 1px solid var(--ui-line, #c7cfe0);
+  background: var(--ui-canvas, #f4f6fa);
+}
+.toolbar button {
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  padding: 0;
+  border: 0;
+  border-radius: 7px;
+  background: transparent;
+  color: var(--ui-text);
+  cursor: pointer;
+}
+.toolbar button:hover,
+.toolbar button[aria-pressed="true"] {
+  background: var(--ui-blue-soft, #e8eefb);
+  color: var(--ui-blue, #4867a8);
+}
+.toolbar button:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+.editor :global(.tiptap) {
+  min-height: 180px;
+  padding: 14px;
+  outline: none;
+}
+.content :global(.tiptap) {
+  outline: none;
+}
+.editor :global(.tiptap),
+.content {
+  overflow-wrap: anywhere;
+  line-height: 1.6;
+}
+.editor :global(.tiptap) p,
+.content p {
+  margin: 0 0 0.6em;
+}
+.editor :global(.tiptap) ul,
+.editor :global(.tiptap) ol,
+.content ul,
+.content ol {
+  padding-left: 1.5rem;
+  list-style-position: outside;
+}
+.editor :global(.tiptap) ul,
+.content ul {
+  list-style-type: disc;
+}
+.editor :global(.tiptap) ol,
+.content ol {
+  list-style-type: decimal;
+}
+.editor blockquote,
+.content blockquote {
+  margin: 0.75em 0;
+  padding-left: 1em;
+  border-left: 3px solid #a7b5d1;
+  color: var(--ui-muted);
+}
+.editor a,
+.content a {
+  color: var(--ui-blue, #4867a8);
+  text-decoration: underline;
+}
+.placeholder {
+  position: absolute;
+  top: 64px;
+  left: 14px;
+  pointer-events: none;
+  color: var(--ui-subtle, #8a94ab);
+}
