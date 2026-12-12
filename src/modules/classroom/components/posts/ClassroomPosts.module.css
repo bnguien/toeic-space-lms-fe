@@ -1,0 +1,464 @@
+.posts {
+  display: grid;
+  gap: 1rem;
+  width: 100%;
+  min-width: 0;
+  margin: 0 auto;
+  color: var(--ui-text);
+}
+.toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+}
+.connection {
+  display: inline-flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  margin: 0;
+  color: var(--ui-muted);
+  font-size: 0.82rem;
+}
+.feed {
+  display: grid;
+  gap: 1rem;
+}
+.more {
+  justify-self: center;
+}
+.card {
+  display: grid;
+  gap: 0.75rem;
+  min-width: 0;
+  padding: 1.1rem 1.25rem 0.5rem;
+  border: 1px solid var(--ui-line);
+  border-radius: 16px;
+  background: var(--ui-surface);
+  box-shadow: var(--ui-shadow);
+  scroll-margin-top: calc(var(--nav-h, 64px) + 1rem);
+  transition:
+    box-shadow 0.3s ease,
+    border-color 0.3s ease;
+}
+.card[data-pinned] {
+  border-color: var(--ui-blue-line);
+}
+.card[data-highlight],
+.reply[data-highlight] {
+  border-color: var(--ui-blue);
+  box-shadow: var(--ui-focus), var(--ui-shadow-raised);
+}
+.card:focus-visible {
+  outline: none;
+  box-shadow: var(--ui-focus);
+}
+.pinned {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  margin: 0;
+  color: var(--ui-blue);
+  font-size: 0.78rem;
+  font-weight: 600;
+}
+.cardHead {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  min-width: 0;
+}
+.cardMeta {
+  display: grid;
+  flex: 1;
+  gap: 0.25rem;
+  min-width: 0;
+}
+.cardMeta strong {
+  overflow: hidden;
+  font-size: 1rem;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.cardMeta span {
+  color: var(--ui-muted);
+  font-size: 0.85rem;
+}
+.avatar {
+  display: grid;
+  flex-shrink: 0;
+  place-items: center;
+  overflow: hidden;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  background: var(--ui-blue);
+  color: var(--ui-on-accent);
+  font-weight: 600;
+}
+.avatar[data-size="sm"] {
+  width: 32px;
+  height: 32px;
+  font-size: 0.85rem;
+}
+.avatar[data-system] {
+  background: var(--ui-blue-soft);
+  color: var(--ui-blue);
+}
+.avatar img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.title {
+  margin: 0;
+  font-size: 1.08rem;
+  overflow-wrap: anywhere;
+}
+.text {
+  margin: 0;
+  line-height: 1.55;
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+.files,
+.uploads {
+  display: grid;
+  gap: 0.5rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.file,
+.upload {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  width: 100%;
+  min-width: 0;
+  padding: 0.7rem 0.85rem;
+  border: 1px solid var(--ui-line);
+  border-radius: 12px;
+  background: var(--ui-surface);
+  color: inherit;
+  font: inherit;
+  text-align: left;
+}
+.file {
+  cursor: pointer;
+}
+.file:hover {
+  background: var(--ui-hover);
+}
+.file:focus-visible {
+  outline: none;
+  box-shadow: var(--ui-focus);
+}
+.upload[data-state="error"] {
+  border-color: var(--ui-rose-line);
+  background: var(--ui-rose-soft);
+}
+.fileIcon {
+  display: grid;
+  flex-shrink: 0;
+  place-items: center;
+  color: var(--ui-rose);
+}
+.fileText {
+  display: grid;
+  flex: 1;
+  gap: 0.2rem;
+  min-width: 0;
+}
+.fileText strong {
+  overflow: hidden;
+  font-size: 0.92rem;
+  font-weight: 500;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.fileText small,
+.muted {
+  color: var(--ui-muted);
+  font-size: 0.82rem;
+}
+.fileAction {
+  flex-shrink: 0;
+  color: var(--ui-muted);
+  font-size: 0.8rem;
+}
+.resource {
+  display: grid;
+  gap: 0.35rem;
+  padding: 0.9rem 1rem;
+  border: 1px solid var(--ui-line);
+  border-radius: 12px;
+  background: var(--ui-canvas);
+  overflow-wrap: anywhere;
+}
+.resource p {
+  margin: 0;
+  color: var(--ui-muted);
+  font-size: 0.88rem;
+  white-space: pre-wrap;
+}
+.resourceHead {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+.resourceAction {
+  justify-self: start;
+  margin-top: 0.35rem;
+  padding: 0.45rem 0.85rem;
+  border-radius: 8px;
+  background: var(--ui-accent-fill);
+  color: var(--ui-on-accent);
+  font-size: 0.88rem;
+  font-weight: 600;
+  text-decoration: none;
+}
+.resourceAction:hover {
+  background: var(--ui-accent-fill-hover);
+}
+.resourceAction:focus-visible {
+  outline: none;
+  box-shadow: var(--ui-focus);
+}
+.resource[data-kind="Assignment"] {
+  gap: 0.9rem;
+  padding: 1.2rem;
+}
+.resource[data-kind="Assignment"] .resourceHead strong {
+  font-size: 1.15rem;
+}
+.resource[data-kind="Assignment"] .resourceAction {
+  border: 1px solid var(--ui-line);
+  background: var(--ui-surface);
+  color: var(--ui-text);
+}
+.resource[data-kind="Assignment"] .resourceAction:hover {
+  background: var(--ui-hover);
+}
+.chip {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.15rem 0.55rem;
+  border: 1px solid var(--ui-blue-line);
+  border-radius: 999px;
+  background: var(--ui-blue-soft);
+  color: var(--ui-blue-strong);
+  font-size: 0.76rem;
+  font-weight: 600;
+}
+.cardFoot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding-bottom: 0.65rem;
+  border-bottom: 1px solid var(--ui-line);
+}
+.heart,
+.replyCount,
+.replyToggle,
+.linkButton {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.3rem 0.45rem;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--ui-muted);
+  font: inherit;
+  font-size: 0.9rem;
+  cursor: pointer;
+}
+.heart:hover,
+.replyCount:hover,
+.replyToggle:hover,
+.linkButton:hover {
+  background: var(--ui-hover);
+  color: var(--ui-text);
+}
+.heart:focus-visible,
+.replyCount:focus-visible,
+.replyToggle:focus-visible,
+.linkButton:focus-visible {
+  outline: none;
+  box-shadow: var(--ui-focus);
+}
+.heart[data-on] {
+  color: var(--ui-rose);
+  font-weight: 600;
+}
+.heart[aria-busy] {
+  opacity: 0.7;
+}
+.linkButton {
+  padding: 0.15rem 0.3rem;
+  color: var(--ui-blue);
+  font-size: 0.85rem;
+}
+.linkButton:disabled {
+  cursor: default;
+  opacity: 0.6;
+}
+.replyToggle {
+  justify-self: center;
+  margin-bottom: 0.4rem;
+  color: var(--ui-text);
+}
+.replies {
+  display: grid;
+  gap: 0.75rem;
+  padding: 0.25rem 0 0.85rem;
+}
+.replyList {
+  display: grid;
+  gap: 0.35rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.reply {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.6rem;
+  padding: 0.55rem;
+  border: 1px solid transparent;
+  border-radius: 12px;
+  scroll-margin-top: calc(var(--nav-h, 64px) + 1rem);
+}
+.replyBody {
+  display: grid;
+  flex: 1;
+  gap: 0.2rem;
+  min-width: 0;
+}
+.replyMeta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.4rem;
+  font-size: 0.85rem;
+}
+.replyMeta time,
+.edited {
+  color: var(--ui-muted);
+  font-size: 0.78rem;
+}
+.replyForm {
+  display: grid;
+  gap: 0.4rem;
+}
+.replyFormActions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 0.4rem;
+}
+.notice {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.4rem;
+  margin: 0;
+  padding: 0.65rem 0.85rem;
+  border: 1px solid var(--ui-pearl-line);
+  border-radius: 12px;
+  background: var(--ui-pearl);
+  color: var(--ui-pearl-text);
+  font-size: 0.86rem;
+}
+.notice > button {
+  margin-left: auto;
+}
+.formError {
+  margin: 0;
+  color: var(--ui-rose);
+  font-size: 0.85rem;
+}
+.target {
+  display: grid;
+  gap: 0.4rem;
+}
+.targetLabel {
+  margin: 0;
+  color: var(--ui-muted);
+  font-size: 0.8rem;
+  font-weight: 600;
+}
+.state {
+  display: grid;
+  justify-items: center;
+  gap: 0.5rem;
+  max-width: 520px;
+  margin: 2rem auto;
+  text-align: center;
+}
+.state h2,
+.state p {
+  margin: 0;
+}
+.state p {
+  color: var(--ui-muted);
+}
+.stateIcon {
+  display: grid;
+  place-items: center;
+  width: 4rem;
+  height: 4rem;
+  border-radius: 16px;
+  background: var(--ui-blue-soft);
+  color: var(--ui-blue);
+}
+.composer {
+  display: grid;
+  gap: 1rem;
+}
+.composerType {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem;
+  font-size: 0.9rem;
+  font-weight: 600;
+}
+.composerFiles {
+  display: grid;
+  gap: 0.5rem;
+}
+.composerFilesHead {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.6rem;
+}
+.srOnly {
+  position: absolute;
+  overflow: hidden;
+  width: 1px;
+  height: 1px;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+@media (max-width: 640px) {
+  .card {
+    padding: 0.9rem 0.9rem 0.4rem;
+    border-radius: 12px;
+  }
+  .avatar {
+    width: 38px;
+    height: 38px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .card {
+    transition: none;
+  }
+}

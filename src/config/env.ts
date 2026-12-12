@@ -12,6 +12,9 @@ const envSchema = z.object({
     .union([z.literal(""), z.string().url()])
     .optional()
     .transform((value) => (value ?? "").replace(/\/+$/, "")),
+  // Classroom Posts only exists on Development/Testing backends. Development builds enable it by
+  // default; any other build must opt in explicitly so Production never calls the hidden routes.
+  VITE_CLASSROOM_POSTS: z.enum(["true", "false"]).optional(),
 });
 
 const parsedEnv = envSchema.parse(import.meta.env);
@@ -19,4 +22,7 @@ const parsedEnv = envSchema.parse(import.meta.env);
 export const env = {
   apiBaseUrl: parsedEnv.VITE_LMS_API_BASE_URL,
   avatarCdnUrl: parsedEnv.VITE_AVATAR_CDN_URL,
+  classroomPosts: parsedEnv.VITE_CLASSROOM_POSTS
+    ? parsedEnv.VITE_CLASSROOM_POSTS === "true"
+    : Boolean(import.meta.env.DEV),
 } as const;

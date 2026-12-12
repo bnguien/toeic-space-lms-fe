@@ -29,6 +29,57 @@ function assignmentTab(path: string): string {
   return `${url.pathname}?${url.searchParams.toString()}`;
 }
 
+const POST_PARAMS = new Set([
+  "tab",
+  "class",
+  "view",
+  "postId",
+  "postType",
+  "referenceId",
+  "resourceKind",
+  "replyId",
+]);
+
+export const isPostNotice = (type: string) =>
+  type === "ClassPostCreated" || type === "ClassPostReplyCreated";
+
+/**
+ * Classroom post deep link from the Backend: the recipient's own class workspace on the Bài đăng
+ * tab with the post (and reply) to open. Anything else falls back to the class list.
+ */
+function postPath(path: string | null, role: string) {
+  const classes = role === "User" ? "/my-classes" : role === "Teacher" ? "/teacher/classes" : null;
+  if (!path || !path.startsWith("/") || path.startsWith("//") || /[\\%\s]/.test(path))
+    return classes;
+  let url: URL;
+  try {
+    url = new URL(path, "https://lms.invalid");
+  } catch {
+    return classes;
+  }
+  for (const [key, value] of url.searchParams)
+    if (!POST_PARAMS.has(key) || !/^[\w-]+$/.test(value)) return classes;
+  const query = url.searchParams;
+  if (!query.get("postId")) return classes;
+  if (
+    role === "User" &&
+    /^\/my-classes\/[\w-]+$/.test(url.pathname) &&
+    query.get("tab") === "posts"
+  )
+    return `${url.pathname}?${query}`;
+  if (
+    role === "Teacher" &&
+    url.pathname === "/teacher/classes" &&
+    query.get("class") &&
+    query.get("view") === "posts"
+  )
+    return `${url.pathname}?${query}`;
+  // The admin class page has no Bài đăng tab yet: open the class itself.
+  if (role === "Admin" && /^\/admin\/classes\/list\/[\w-]+$/.test(url.pathname))
+    return url.pathname;
+  return classes;
+}
+
 export function meetingClass(type: string, path: string | null) {
   if (type !== "InstantMeetingStarted" && type !== "InstantMeetingEnded") return null;
   return learnerPath(path)?.match(/^\/my-classes\/([\w-]+)(?:\?|$)/)?.[1] ?? null;
@@ -48,6 +99,9 @@ export function destination(
   const classId = meetingClass(type, path);
   if (classId && student && id) return `/my-classes/${classId}?tab=learn&meetingId=${id}`;
   switch (type) {
+    case "ClassPostCreated":
+    case "ClassPostReplyCreated":
+      return postPath(path, role);
     case "StudentWithdrawn":
     case "TeacherUnassigned":
       return classes;

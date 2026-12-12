@@ -16,7 +16,7 @@ import {
   formatDueAt,
   useMyAssignments,
 } from "@/modules/assignments";
-import { ClassroomMaterials } from "@/modules/classroom";
+import { ClassroomMaterials, ClassroomPosts } from "@/modules/classroom";
 import { ClassLearningRoom } from "@/modules/teacher";
 import { Segmented } from "@/shared/components/ui";
 import { useMyClasses } from "../hooks/useStudentSpace";
@@ -206,14 +206,9 @@ export function StudentClassSpacePage() {
           ) : tab === "stats" ? (
             <StatsView classId={id} />
           ) : (
-            <main className={styles.placeholder}>
-              <span className={styles.classIcon}>
-                <MessageSquare size={34} />
-              </span>
-              <h2>Bài đăng của lớp</h2>
-              <p>Nơi chia sẻ thông báo và trao đổi trong lớp học.</p>
-              <span className={styles.comingSoon}>Sắp ra mắt</span>
-            </main>
+            <div className={styles.content}>
+              <ClassroomPosts classId={id} space="student" />
+            </div>
           )}
         </div>
       </div>
