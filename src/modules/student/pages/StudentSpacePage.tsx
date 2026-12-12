@@ -13,7 +13,9 @@ export function StudentSpacePage() {
 
   return (
     <StudentSpaceShell classId={classId}>
-      {tab === "stats" ? (
+      {tab === "classes" ? (
+        <DocumentClasses materials={false} />
+      ) : tab === "stats" ? (
         <StatsView classId={classId ?? null} />
       ) : (tab === "results" || tab === "grades") && classId ? (
         <div className={spaceStyles.plain}>

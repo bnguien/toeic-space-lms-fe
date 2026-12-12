@@ -361,23 +361,3 @@ textarea {
 ::-webkit-scrollbar-thumb:hover {
   background: var(--ui-subtle);
 }
-
-.tuition {
-  max-width: 48rem;
-  margin: 2rem auto;
-  padding: 1.5rem;
-  background: white;
-}
-.tuition dd {
-  margin: 0 0 1rem;
-  font-weight: 600;
-}
-.tuition fieldset,
-.tuition label {
-  display: grid;
-  gap: 0.5rem;
-}
-.tuition fieldset {
-  gap: 1rem;
-  padding: 1rem;
-}

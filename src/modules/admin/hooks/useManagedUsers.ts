@@ -5,9 +5,9 @@ import { usersApi } from "../api/users.api";
 import { userKeys } from "../api/users.query-keys";
 import { DEFAULT_TIME_RANGE, type TimeRange } from "../components/ui/timeRange";
 import type {
+  AssignableUserStatus,
   CreateUserPayload,
   ManagedUserDetail,
-  ManagedUserStatus,
   UpdateUserPayload,
   UserListFilters,
 } from "../types/user-management.types";
@@ -77,9 +77,10 @@ export const useChangeUserRole = (id: string) =>
   useUserMutation((role: UserRole) => usersApi.changeRole(id, role));
 
 export const useChangeUserStatus = (id: string) =>
-  useUserMutation((status: Exclude<ManagedUserStatus, "Inactive">) =>
-    usersApi.changeStatus(id, status),
-  );
+  useUserMutation((status: AssignableUserStatus) => usersApi.changeStatus(id, status));
+
+export const useResendActivation = (id: string) =>
+  useUserMutation(() => usersApi.resendActivation(id));
 
 export const useRevokeUserSessions = (id: string) =>
   useUserMutation(() => usersApi.revokeSessions(id));

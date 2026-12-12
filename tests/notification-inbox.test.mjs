@@ -203,5 +203,10 @@ test("scored attempts without a registered result route and unsafe targets open 
     assert.equal(destination(type, null, "Teacher", "cls-1"), null);
     assert.equal(destination(type, null, "Admin", "cls-1"), null);
   }
+  for (const type of ["TuitionCreated", "TuitionPaymentRecorded", "TuitionWaived"]) {
+    assert.equal(destination(type, null, "User", "ord-1"), null);
+    assert.equal(destination(type, null, "Admin", "ord-1"), null);
+  }
+  assert.equal(destination("ReconciliationRequired", null, "Admin", "ord-1"), null);
   for (const type of ["Unknown"]) assert.equal(destination(type, "/my-classes", "User"), null);
 });

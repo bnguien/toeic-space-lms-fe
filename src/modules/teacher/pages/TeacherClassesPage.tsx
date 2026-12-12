@@ -9,6 +9,7 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { Link, useSearchParams } from "react-router-dom";
 import {
   ArrowLeft,
+  ClipboardCheck,
   ClipboardList,
   Eye,
   EyeOff,
@@ -31,6 +32,8 @@ import { Menu, type MenuItem } from "@/shared/components/ui";
 import { toast } from "@/shared/components/ui/Toast/toast-store";
 import { teacherClassesApi } from "../api/teacher-classes.api";
 import { ClassCards } from "../components/space/ClassCards";
+import { ClassLearningRoom } from "../components/ClassLearningRoom";
+import { FileSubmissionManager } from "../components/FileSubmissionManager";
 import { ClassInfoForm } from "../components/space/ClassInfoForm";
 import { AssignmentTable, StudentTable } from "../components/space/ClassTables";
 import { DaySessions } from "../components/space/DaySessions";
@@ -52,7 +55,9 @@ export function TeacherClassesPage() {
   const classId = params.get("class");
   const requestedView = params.get("view");
   const view =
-    requestedView === "students" || requestedView === "materials" ? requestedView : "assignments";
+    requestedView === "students" || requestedView === "materials" || requestedView === "room"
+      ? requestedView
+      : "assignments";
   const assignmentId = params.get("assignment");
   const studentId = params.get("student");
   const update = (next: Record<string, string | null>) => {
@@ -114,6 +119,15 @@ export function TeacherClassesPage() {
   const assignmentMenu = (item: ClassAssignment) => {
     if (!canManage) return null;
     const items: MenuItem[] = [
+      ...(item.kind === "FileAssignment"
+        ? [
+            {
+              label: "Chấm bài nộp",
+              icon: <ClipboardCheck size={15} />,
+              onSelect: () => update({ assignment: item.id, view: "assignments", student: null }),
+            },
+          ]
+        : []),
       { label: "Sửa", icon: <Pencil size={15} />, onSelect: () => setEditing(item) },
       item.status === "Published"
         ? { label: "Ẩn khỏi học viên", icon: <EyeOff size={15} />, onSelect: () => toggle(item) }
@@ -224,6 +238,18 @@ export function TeacherClassesPage() {
   // ── Một lớp ──
   const picked =
     assignment && gradebook.data?.assignments.find((item) => item.id === assignment.id);
+  const grading = view === "assignments" && assignment?.kind === "FileAssignment";
+  const gradingStudentId =
+    studentId ??
+    gradebook.data?.rows.find((row) =>
+      row.cells.some(
+        (cell) =>
+          cell.assignmentId === assignmentId &&
+          (cell.submissionCount || cell.latestSubmissionId || cell.submittedAt),
+      ),
+    )?.studentId ??
+    gradebook.data?.rows[0]?.studentId ??
+    null;
   const left = assignment ? (
     <StudentBoard
       eyebrow={formatDueAt(assignment.dueAt)}
@@ -231,7 +257,9 @@ export function TeacherClassesPage() {
       gradebook={gradebook.data}
       loading={gradebook.isPending}
       assignmentId={assignment.id}
-      onClose={() => update({ assignment: null })}
+      onClose={() => update({ assignment: null, student: null, grade: null })}
+      onSelectStudent={grading ? (id) => update({ student: id }) : undefined}
+      selectedStudentId={grading ? gradingStudentId : undefined}
     />
   ) : student ? (
     <StudentBoard
@@ -243,10 +271,10 @@ export function TeacherClassesPage() {
       assignmentIds={periodIds}
       onClose={() => update({ student: null })}
     />
-  ) : view === "materials" ? null : (
+  ) : view === "materials" || view === "room" ? null : (
     <p className={styles.leftHint}>
       {view === "assignments"
-        ? "Bấm một bài tập để xem em nào chưa làm, em nào đã làm."
+        ? "Bấm một bài tập để xem học sinh nào chưa làm, học sinh nào đã làm."
         : "Bấm một học sinh để xem bài đã làm và chưa làm."}
     </p>
   );
@@ -268,7 +296,14 @@ export function TeacherClassesPage() {
           value={picked?.averagePercent == null ? "–" : `${Math.round(picked.averagePercent)}%`}
           label="Điểm TB"
         />
-        <Stat value={assignment.questionCount} label="Số câu" />
+        <Stat
+          value={
+            assignment.kind === "FileAssignment"
+              ? (assignment.maxScore ?? 100).toLocaleString("vi-VN")
+              : assignment.questionCount
+          }
+          label={assignment.kind === "FileAssignment" ? "Điểm tối đa" : "Số câu"}
+        />
       </div>
     </section>
   );
@@ -292,6 +327,15 @@ export function TeacherClassesPage() {
             </h1>
             <div className={styles.headEnd}>
               <div className={styles.switch} role="group" aria-label="Nội dung lớp">
+                <button
+                  type="button"
+                  aria-pressed={view === "room"}
+                  onClick={() =>
+                    update({ view: "room", assignment: null, student: null, grade: null })
+                  }
+                >
+                  Phòng học
+                </button>
                 <button
                   type="button"
                   aria-pressed={view === "assignments"}
@@ -329,10 +373,31 @@ export function TeacherClassesPage() {
             </div>
           </>
         }
+        flush={grading}
         left={left}
         body={
           view === "assignments" ? (
-            assignments.isError ? (
+            grading && assignment ? (
+              gradebook.isPending ? (
+                <p className={styles.status}>Đang mở không gian chấm bài…</p>
+              ) : gradebook.isError ? (
+                <p className={styles.status} role="alert">
+                  Không tải được sổ điểm.{" "}
+                  <button onClick={() => void gradebook.refetch()}>Thử lại</button>
+                </p>
+              ) : (
+                <FileSubmissionManager
+                  key={`${assignment.id}:${gradingStudentId}`}
+                  embedded
+                  selectedStudentId={gradingStudentId}
+                  classId={classId}
+                  assignment={assignment}
+                  gradebook={gradebook.data}
+                  onClose={() => update({ assignment: null, student: null, grade: null })}
+                  onChanged={refreshSpace}
+                />
+              )
+            ) : assignments.isError ? (
               <p className={styles.status}>{classErrorMessage(assignments.error)}</p>
             ) : (
               <AssignmentTable
@@ -340,7 +405,7 @@ export function TeacherClassesPage() {
                 gradebook={gradebook.data}
                 loading={assignments.isPending}
                 selectedId={assignmentId}
-                onSelect={(item) => update({ assignment: item.id })}
+                onSelect={(item) => update({ assignment: item.id, student: null })}
                 actions={assignmentMenu}
               />
             )
@@ -352,6 +417,8 @@ export function TeacherClassesPage() {
               selectedId={studentId}
               onSelect={(row) => update({ student: row.studentId })}
             />
+          ) : view === "room" ? (
+            <ClassLearningRoom key={classId} classId={classId} role="teacher" />
           ) : current ? (
             <ClassroomMaterials
               key={classId}

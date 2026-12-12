@@ -8,8 +8,6 @@ import { profileRoutes } from "@/modules/profile";
 import { studentRoutes } from "@/modules/student";
 import { teacherRoutes } from "@/modules/teacher";
 import { RouteError } from "@/shared/components/RouteError/RouteError";
-import { TuitionPage } from "@/modules/payment";
-import { RequireAuth } from "@/modules/auth";
 import { RootLayout } from "./RootLayout";
 
 // Render errors and unknown paths (handled by the "/" route) show a friendly screen.
@@ -24,14 +22,6 @@ export const router = createBrowserRouter(
         {
           path: "/",
           element: <App />,
-        },
-        {
-          path: "/tuition/:id",
-          element: (
-            <RequireAuth roles={["Admin"]}>
-              <TuitionPage />
-            </RequireAuth>
-          ),
         },
         ...authRoutes,
         ...adminRoutes,

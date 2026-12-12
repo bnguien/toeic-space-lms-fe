@@ -47,11 +47,6 @@ export default defineConfig(({ mode }) => {
           xfwd: true,
         },
         "/notification": { target, changeOrigin: true, xfwd: true, ws: true },
-        "/payment": {
-          target,
-          changeOrigin: true,
-          xfwd: true,
-        },
         "/api": {
           target,
           changeOrigin: true,

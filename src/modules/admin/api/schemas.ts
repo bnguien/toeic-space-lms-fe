@@ -40,7 +40,7 @@ const isoDate = z.string().min(1);
 const optional = <T extends z.ZodTypeAny>(schema: T) =>
   schema.nullish().transform((value): z.output<T> | null => value ?? null);
 const role = z.enum(["Admin", "Teacher", "User"]);
-const status = z.enum(["Active", "Inactive", "Suspended"]);
+const status = z.enum(["PendingActivation", "Active", "Inactive", "Suspended"]);
 
 export const pageSchema = <T extends z.ZodTypeAny>(item: T) =>
   z.object({
@@ -94,6 +94,8 @@ export const userStatisticsSchema = z.object({
   unverified: z.number().int().nonnegative(),
   deleted: z.number().int().nonnegative(),
   createdLast30Days: z.number().int().nonnegative(),
+  pendingActivation: z.number().int().nonnegative().optional().default(0),
+  inactive: z.number().int().nonnegative().optional().default(0),
   trend: z.object({
     period: z.string(),
     bucket: z.enum(["hour", "day"]),
@@ -114,7 +116,11 @@ export const userStatisticsSchema = z.object({
 
 export const createUserResponseSchema = z.object({
   user: managedUserDetailSchema,
-  temporaryPassword: z.string().min(8),
+  activationEmailSent: z.boolean(),
+});
+
+export const resendActivationResponseSchema = z.object({
+  activationEmailSent: z.boolean(),
 });
 
 /* Assessment: /assessment/api/v1 */

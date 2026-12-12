@@ -1,6 +1,6 @@
-export type AssignmentKind = "Test" | "PracticeSet";
+export type AssignmentKind = "Test" | "PracticeSet" | "FileAssignment";
 
-export type CellStatus = "NotStarted" | "Completed" | "Late" | "Overdue" | "Pending";
+export type CellStatus = "NotStarted" | "Completed" | "Late" | "Overdue" | "Pending" | "Submitted";
 
 export type GradebookFilter = "all" | "overdue" | "incomplete" | "lowAttendance";
 
@@ -32,6 +32,7 @@ export interface GradebookAssignment {
   completedCount: number;
   overdueCount: number;
   averagePercent: number | null;
+  maxScore: number | null;
 }
 
 export interface GradebookCell {
@@ -44,6 +45,14 @@ export interface GradebookCell {
   attemptId: string | null;
   submittedAt: string | null;
   attemptCount: number;
+  manualScore: number | null;
+  maxScore: number | null;
+  effectiveSubmissionId: string | null;
+  latestSubmissionId: string | null;
+  submissionCount: number | null;
+  gradingStatus: string | null;
+  isLate: boolean | null;
+  latestIsGraded: boolean | null;
 }
 
 export interface GradebookRow {

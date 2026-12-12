@@ -6,15 +6,14 @@
   <img alt="Vite" src="https://img.shields.io/badge/VITE-646CFF?style=for-the-badge&amp;logo=vite&amp;logoColor=FFD62E" />
 </p>
 
-TOEICSpace LMS helps TOEIC training centers manage classes from enrollment through attendance and tuition collection. Administrators, teachers, and students sign in to dedicated portals for their daily work.
+TOEICSpace LMS helps TOEIC training centers manage classes from enrollment through attendance and learning progress. Administrators, teachers, and students sign in to dedicated portals for their daily work.
 
 ## Key Features
 
 - **Class administration** — Assign teachers and rooms, enroll students, and manage recurring schedules. Preview scheduling conflicts before saving changes.
 - **Teaching and attendance** — Teachers can review assigned classes, take attendance, and manage Google Meet links for online sessions.
 - **Student portal** — Students can view their enrolled classes, weekly calendar, meeting links, and attendance history.
-- **Tuition tracking** — Administrators can create tuition orders, record cash payments and waivers, and look up statements showing payments and the outstanding balance.
-- **Account management** — Register, verify an email address, update a profile, or recover a password.
+- **Account management** — Administrators provision accounts and reissue temporary passwords; users activate accounts on first sign-in, update their profile, or recover a password.
 
 ## Technology Stack
 
@@ -42,11 +41,11 @@ Open [the local LMS](http://127.0.0.1:15173) and sign in with an account from yo
 
 ## Usage
 
-| Role          | Default portal | Typical task                                                     |
-| ------------- | -------------- | ---------------------------------------------------------------- |
-| Administrator | `/admin`       | Enroll a student, schedule a class, or record a tuition payment. |
-| Teacher       | `/teacher`     | Open an assigned class and mark attendance for a session.        |
-| Student       | `/my-classes`  | Check the weekly schedule or join an online session.             |
+| Role          | Default portal | Typical task                                              |
+| ------------- | -------------- | --------------------------------------------------------- |
+| Administrator | `/admin`       | Create accounts, enroll students, and schedule classes.   |
+| Teacher       | `/teacher`     | Open an assigned class and mark attendance for a session. |
+| Student       | `/my-classes`  | Check the weekly schedule or join an online session.      |
 
 The defaults work with the local gateway. Set these optional variables in `.env.local` when your environment differs.
 
@@ -66,7 +65,7 @@ npm test
 npm run build
 ```
 
-For production, serve `dist/` on the LMS hostname. Forward `/identity`, `/classroom`, `/assessment`, `/content`, and `/payment` to the LMS gateway before applying the SPA fallback to `index.html`. This lets API requests reach the backend and portal links open correctly on refresh.
+For production, serve `dist/` on the LMS hostname. Forward `/identity`, `/classroom`, `/assessment`, `/content`, and `/notification` to the LMS gateway before applying the SPA fallback to `index.html`. This lets API requests reach the backend and portal links open correctly on refresh.
 
 ## Directory Structure
 
@@ -77,7 +76,7 @@ For production, serve `dist/` on the LMS hostname. Forward `/identity`, `/classr
 │   ├── app/             # Application routes and root layout
 │   ├── assets/          # Images and other bundled assets
 │   ├── config/          # Frontend environment settings
-│   ├── modules/         # Role portals, authentication, tuition, and other features
+│   ├── modules/         # Role portals, authentication, and other LMS features
 │   ├── services/        # Shared service clients
 │   ├── shared/          # Reusable components, layouts, hooks, and types
 │   └── styles/          # Global styles

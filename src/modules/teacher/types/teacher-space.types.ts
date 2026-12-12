@@ -32,7 +32,8 @@ export type StatsPeriod = "week" | "month" | "all";
  * GET /classroom/api/v1/classes/{classId}/gradebook (branch feature/class-gradebook-progress).
  * Only the fields this workspace reads; names follow GradebookModels.cs. Percents and rates are 0-100.
  */
-export type GradebookCellStatus = "NotStarted" | "Completed" | "Late" | "Overdue" | "Pending";
+export type GradebookCellStatus =
+  "NotStarted" | "Completed" | "Late" | "Overdue" | "Pending" | "Submitted";
 
 export interface GradebookCell {
   assignmentId: string;
@@ -41,6 +42,14 @@ export interface GradebookCell {
   correct: number | null;
   total: number | null;
   submittedAt: string | null;
+  manualScore?: number | null;
+  maxScore?: number | null;
+  effectiveSubmissionId?: string | null;
+  latestSubmissionId?: string | null;
+  submissionCount?: number | null;
+  gradingStatus?: string | null;
+  isLate?: boolean | null;
+  latestIsGraded?: boolean | null;
 }
 
 export interface GradebookRow {
@@ -59,10 +68,14 @@ export interface GradebookRow {
 export interface GradebookAssignment {
   id: string;
   title: string;
+  kind?: "Test" | "PracticeSet" | "FileAssignment";
   dueAt: string | null;
+  requiresPublication?: boolean;
+  isPublished?: boolean;
   completedCount: number;
   overdueCount: number;
   averagePercent: number | null;
+  maxScore?: number | null;
 }
 
 export interface Gradebook {

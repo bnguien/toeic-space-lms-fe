@@ -513,3 +513,189 @@ test("admin enrollment previews selected students, preserves selection on Back, 
     dom.window.close();
   }
 });
+
+test("admin sees a partial bulk result, keeps failed students, and retries only those rows", async () => {
+  const dom = new JSDOM('<div id="root"></div>', {
+    url: "http://localhost/",
+    pretendToBeVisual: true,
+  });
+  const { window } = dom;
+  for (const name of [
+    "window",
+    "document",
+    "navigator",
+    "localStorage",
+    "HTMLElement",
+    "HTMLInputElement",
+    "HTMLButtonElement",
+    "HTMLDialogElement",
+    "MutationObserver",
+    "Event",
+    "MouseEvent",
+    "Node",
+    "getComputedStyle",
+  ])
+    Object.defineProperty(globalThis, name, { configurable: true, value: window[name] });
+  globalThis.IS_REACT_ACT_ENVIRONMENT = true;
+  window.HTMLDialogElement.prototype.showModal = function () {
+    this.open = true;
+    this.setAttribute("open", "");
+  };
+  window.HTMLDialogElement.prototype.close = function () {
+    this.open = false;
+    this.removeAttribute("open");
+  };
+  const server = await createServer({
+    cacheDir: "node_modules/.vite-student-conflict-enrollment-tests",
+    server: { middlewareMode: true, hmr: false, watch: null },
+    appType: "custom",
+  });
+  const flush = async () =>
+    act(async () => {
+      await new Promise((resolve) => setTimeout(resolve, 15));
+    });
+  try {
+    const { StudentEnrollmentDialog } = await server.ssrLoadModule(
+      "/src/modules/admin/components/StudentEnrollmentDialog.tsx",
+    );
+    const { useAuthStore } = await server.ssrLoadModule("/src/modules/auth/index.ts");
+    useAuthStore.setState({
+      status: "authenticated",
+      user: {
+        id: "99999999-9999-4999-8999-999999999999",
+        fullName: "Admin",
+        email: "admin@example.com",
+        role: "Admin",
+        avatarUrl: null,
+      },
+      accessToken: "test-token",
+    });
+    const client = new QueryClient({
+      defaultOptions: { queries: { retry: false, staleTime: Infinity } },
+    });
+    const first = {
+      id: "44444444-4444-4444-8444-444444444444",
+      fullName: "Nguyễn An",
+      email: "an@example.com",
+      avatarUrl: null,
+      status: "Active",
+    };
+    const second = {
+      id: "66666666-6666-4666-8666-666666666666",
+      fullName: "Trần Bình",
+      email: "binh@example.com",
+      avatarUrl: null,
+      status: "PendingActivation",
+    };
+    client.setQueryData(["eligible-students", "", 1], {
+      items: [first, second],
+      page: 1,
+      pageSize: 20,
+      totalCount: 2,
+    });
+    const enrollCalls = [];
+    let closed = false;
+    const root = createRoot(globalThis.document.getElementById("root"));
+    act(() => {
+      root.render(
+        createElement(
+          QueryClientProvider,
+          { client },
+          createElement(StudentEnrollmentDialog, {
+            pending: false,
+            error: null,
+            onClose: () => {
+              closed = true;
+            },
+            onResetError: () => {},
+            onPreviewEnroll: async () => ({
+              affectedStudentCount: 0,
+              conflictCount: 0,
+              details: null,
+            }),
+            onEnroll: async (studentIds) => {
+              enrollCalls.push(studentIds);
+              if (enrollCalls.length === 1) {
+                return {
+                  totalCount: 2,
+                  enrolledCount: 1,
+                  failedCount: 1,
+                  items: [
+                    {
+                      index: 0,
+                      studentId: first.id,
+                      enrollmentId: "55555555-5555-4555-8555-555555555555",
+                      code: null,
+                      message: null,
+                    },
+                    {
+                      index: 1,
+                      studentId: second.id,
+                      enrollmentId: null,
+                      code: "already_enrolled",
+                      message: "Student is already enrolled.",
+                    },
+                  ],
+                };
+              }
+              return {
+                totalCount: 1,
+                enrolledCount: 1,
+                failedCount: 0,
+                items: [
+                  {
+                    index: 0,
+                    studentId: second.id,
+                    enrollmentId: "77777777-7777-4777-8777-777777777777",
+                    code: null,
+                    message: null,
+                  },
+                ],
+              };
+            },
+          }),
+        ),
+      );
+    });
+    await flush();
+    const click = async (node, label) => {
+      assert.ok(node, `missing ${label}`);
+      await act(async () => node.click());
+      await flush();
+    };
+    await click(
+      [...globalThis.document.querySelectorAll("button")].find((node) =>
+        node.textContent.includes("Chọn tất cả trang này"),
+      ),
+      "select all students",
+    );
+    assert.ok(globalThis.document.body.textContent.includes("Đã chọn 2 học viên"));
+    await click(
+      [...globalThis.document.querySelectorAll("button")].find((node) =>
+        node.textContent.includes("Xác nhận thêm (2)"),
+      ),
+      "submit both students",
+    );
+
+    assert.deepEqual(enrollCalls[0], [first.id, second.id]);
+    assert.ok(globalThis.document.body.textContent.includes("Đã thêm 1/2 học viên"));
+    assert.ok(globalThis.document.body.textContent.includes("Nguyễn An"));
+    assert.ok(globalThis.document.body.textContent.includes("Học viên đã có trong lớp."));
+    assert.ok(globalThis.document.body.textContent.includes("Đã chọn 1 học viên"));
+    assert.equal(closed, false, "a partial result keeps the dialog open for the failed row");
+
+    await click(
+      [...globalThis.document.querySelectorAll("button")].find((node) =>
+        node.textContent.includes("Xác nhận thêm (1)"),
+      ),
+      "retry the failed student",
+    );
+    assert.deepEqual(enrollCalls[1], [second.id]);
+    assert.equal(enrollCalls.length, 2);
+    assert.equal(closed, true);
+    act(() => root.unmount());
+  } finally {
+    await server.close();
+    dom.window.close();
+  }
+});

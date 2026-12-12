@@ -1,3 +1,4 @@
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import assert from "node:assert/strict";
 import test from "node:test";
 import { act, createElement as h, StrictMode } from "react";
@@ -108,6 +109,7 @@ test("authenticated bell uses REST while negotiate fails and reconciles on recon
       }
       return { config, data, status, statusText: "", headers: {} };
     };
+    const client = new QueryClient();
     setUser("A", "first-token");
     await act(async () => {
       root.render(
@@ -117,7 +119,11 @@ test("authenticated bell uses REST while negotiate fails and reconciles on recon
           h(
             MemoryRouter,
             null,
-            h(NotificationProvider, null, h(NotificationBell), h(ToastViewport), h(CurrentPath)),
+            h(
+              QueryClientProvider,
+              { client },
+              h(NotificationProvider, null, h(NotificationBell), h(ToastViewport), h(CurrentPath)),
+            ),
           ),
         ),
       );
@@ -200,6 +206,21 @@ test("authenticated bell uses REST while negotiate fails and reconciles on recon
       await materialDestination({ ...material, type: "ClassroomMaterialPublished" }, "Teacher"),
       "/teacher/classes?class=class-4&view=materials",
     );
+    const key = ["instant-meeting", "B", "class-4"];
+    for (const type of ["InstantMeetingStarted", "InstantMeetingEnded"]) {
+      client.setQueryData(key, null);
+      const notice = {
+        ...material,
+        type,
+        id: type,
+        title: type,
+        relatedEntityId: "room",
+        navigationPath: "/my-classes/class-4?tab=learn&meetingId=room",
+      };
+      await act(async () => activeHub.listeners.get("NotificationCreated")(notice));
+      assert.equal(client.getQueryState(key).isInvalidated, true);
+    }
+    client.clear();
   } finally {
     await act(async () => root.unmount());
     await server.close();

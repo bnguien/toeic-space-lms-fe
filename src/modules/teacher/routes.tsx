@@ -9,6 +9,7 @@ import { TeacherClassesPage } from "./pages/TeacherClassesPage";
 import { TeacherGradebookPage } from "./pages/TeacherGradebookPage";
 import { TeacherSchedulePage } from "./pages/TeacherSchedulePage";
 import { TeacherProfilePage } from "./pages/TeacherProfilePage";
+import { TeacherAssignmentGradingPage } from "./pages/TeacherAssignmentGradingPage";
 
 /** Single-column pages (question bank, profile) inside the teacher shell. */
 const plain = (page: ReactNode) => <div className={spaceStyles.plain}>{page}</div>;
@@ -25,6 +26,10 @@ export const teacherRoutes: RouteObject[] = [
       { index: true, element: <Navigate to="schedule" replace /> },
       { path: "schedule", element: <TeacherSchedulePage /> },
       { path: "classes", element: <TeacherClassesPage /> },
+      {
+        path: "classes/:classId/assignments/:assignmentId/grading",
+        element: <TeacherAssignmentGradingPage />,
+      },
       { path: "classes/:classId/gradebook", element: plain(<TeacherGradebookPage />) },
       { path: "bank", element: <TeacherBankPage /> },
       { path: "practice-sets", element: plain(<PracticeSetManagementPage />) },

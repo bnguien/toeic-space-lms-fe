@@ -13,9 +13,15 @@ export const accountStatusRow = (statistics: UserStatistics): BreakdownRow => ({
       color: STATUS_COLORS.Active,
     },
     {
+      key: "PendingActivation",
+      label: STATUS_LABELS.PendingActivation,
+      value: statistics.pendingActivation,
+      color: STATUS_COLORS.PendingActivation,
+    },
+    {
       key: "Inactive",
       label: STATUS_LABELS.Inactive,
-      value: statistics.unverified,
+      value: statistics.inactive,
       color: STATUS_COLORS.Inactive,
     },
     {

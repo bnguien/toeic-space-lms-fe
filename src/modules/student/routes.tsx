@@ -3,6 +3,7 @@ import { RequireAuth } from "@/modules/auth";
 import type { AppRouteHandle } from "@/shared/types/route-handle.types";
 import { StudentSessionLinkPage } from "./pages/StudentSessionLinkPage";
 import { StudentSpacePage } from "./pages/StudentSpacePage";
+import { StudentClassSpacePage } from "./pages/StudentClassSpacePage";
 
 // The student space draws its own navbar, so the site navbar is hidden.
 const bare: AppRouteHandle = { chrome: "bare" };
@@ -30,7 +31,16 @@ export const studentRoutes: RouteObject[] = [
     handle: bare,
     element: (
       <RequireAuth roles={["User"]}>
-        <StudentSpacePage />
+        <StudentClassSpacePage />
+      </RequireAuth>
+    ),
+  },
+  {
+    path: "/my-classes/:id/assignments/:assignmentId",
+    handle: bare,
+    element: (
+      <RequireAuth roles={["User"]}>
+        <StudentClassSpacePage />
       </RequireAuth>
     ),
   },

@@ -15,6 +15,7 @@ export interface ClassItem {
   updatedBy: string;
   teacherId: string | null;
   defaultRoomId?: string | null;
+  maxStudents?: number;
 }
 
 export interface ClassInstructor {
@@ -62,6 +63,7 @@ export interface CreateClassPayload {
   description?: string | null;
   startDate?: string | null;
   endDate?: string | null;
+  maxStudents?: number;
 }
 
 export interface UpdateClassPayload {
@@ -69,6 +71,7 @@ export interface UpdateClassPayload {
   description?: string | null;
   startDate?: string | null;
   endDate?: string | null;
+  maxStudents?: number;
 }
 
 export interface TeacherOption {

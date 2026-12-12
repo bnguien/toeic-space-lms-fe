@@ -25,6 +25,11 @@ const MESSAGES: Record<string, string> = {
   answer_revision_conflict: "Đáp án đã thay đổi ở phiên khác. Tải lại để chọn bản muốn giữ.",
   media_preservation_failed:
     "Chưa chuẩn bị được hình ảnh hoặc âm thanh của đề. Thử lại sau ít phút.",
+  assignment_not_open: "Bài tập chưa đến giờ mở.",
+  assignment_closed: "Bài tập đã đóng. Bài làm hiện tại không thể tiếp tục; hãy liên hệ giáo viên.",
+  assignment_attempt_limit_reached: "Bạn đã dùng hết số lượt làm bài của bài tập này.",
+  assessment_unavailable: "Dịch vụ Assessment tạm thời gián đoạn. Thử lại sau ít phút.",
+  assignment_requires_file_submission: "Bài tập này nộp bằng tệp, không làm bài trực tuyến.",
 };
 
 /** Learner-facing message of an attempt-flow error. */

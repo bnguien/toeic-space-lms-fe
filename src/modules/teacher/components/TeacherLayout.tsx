@@ -1,5 +1,5 @@
 /**
- * Teacher portal shell: one continuous top navbar (Lịch trình · Lớp học · Ngân hàng đề) over a workspace
+ * Teacher portal shell: one continuous top navbar (Lịch giảng dạy · Lớp học · Ngân hàng đề) over a workspace
  * in the StudyChill vocabulary-space style. Profile, password and sign-out sit in the account menu.
  */
 import { CalendarDays, GraduationCap, Library, LogOut, Settings, Shield } from "lucide-react";
@@ -16,7 +16,7 @@ export function TeacherLayout() {
   const inBank =
     pathname.startsWith("/teacher/bank") || pathname.startsWith("/teacher/practice-sets");
   const tabs = [
-    { to: "/teacher/schedule", label: "Lịch trình", icon: CalendarDays },
+    { to: "/teacher/schedule", label: "Lịch giảng dạy", icon: CalendarDays },
     { to: "/teacher/classes", label: "Lớp học", icon: GraduationCap },
     { to: "/teacher/bank", label: "Ngân hàng đề", icon: Library, isActive: () => inBank },
   ];

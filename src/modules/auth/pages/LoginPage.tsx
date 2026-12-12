@@ -7,29 +7,19 @@ import {
   UNSAFE_DataRouterContext,
   matchRoutes,
   useLocation,
-  useNavigate,
   useSearchParams,
 } from "react-router-dom";
 
 import helloMascot from "@/assets/mascot/oy2-hello.png";
 
 import styles from "../components/AuthScreen.module.css";
+import { PasswordField } from "../components/PasswordField";
 import { SessionScreen } from "../components/SessionScreen";
-import {
-  useCurrentUser,
-  useLogin,
-  useResendVerification,
-  useSessionStatus,
-} from "../hooks/useAuth";
+import { useActivateAccount, useCurrentUser, useLogin, useSessionStatus } from "../hooks/useAuth";
 import { loginSchema, type LoginFormValues } from "../schemas/login.schema";
-import {
-  getLoginErrorCode,
-  getLoginErrorMessage,
-  getResendErrorMessage,
-  getSafeRedirect,
-  PORTAL_HOME,
-  setVerificationSession,
-} from "../utils/auth-helpers";
+import { newPasswordSchema, type NewPasswordValues } from "../schemas/password.schema";
+import { getLoginErrorMessage, getSafeRedirect, PORTAL_HOME } from "../utils/auth-helpers";
+import { getActivateAccountErrorMessage } from "../utils/password-errors";
 import { restoreSession } from "../utils/session";
 
 interface LoginPageProps {
@@ -38,12 +28,10 @@ interface LoginPageProps {
 
 export function LoginPage({ isAdmin = false }: LoginPageProps) {
   const context = useContext(UNSAFE_DataRouterContext);
-  const navigate = useNavigate();
   const status = useSessionStatus();
   const currentUser = useCurrentUser();
   const [params] = useSearchParams();
   const location = useLocation();
-  const isVerified = Boolean((location.state as { verified?: boolean } | null)?.verified);
 
   const defaultTarget = currentUser ? PORTAL_HOME[currentUser.role] : PORTAL_HOME.User;
   const requestedNext = getSafeRedirect(params.get("next"), defaultTarget);
@@ -52,25 +40,33 @@ export function LoginPage({ isAdmin = false }: LoginPageProps) {
   const allowed =
     context &&
     matchRoutes(context.router.routes, path) &&
-    (inPortal ||
-      (currentUser?.role === "Admin" && path.startsWith("/tuition/")) ||
-      (currentUser?.role === "User" && ["/profile", "/change-password"].includes(path)));
+    (inPortal || (currentUser?.role === "User" && ["/profile", "/change-password"].includes(path)));
   const next = allowed ? requestedNext : defaultTarget;
 
   const [showPassword, setShowPassword] = useState(false);
+  const [activationToken, setActivationToken] = useState<string | null>(null);
+  const [activationError, setActivationError] = useState<string | null>(null);
+  const [activationSessionError, setActivationSessionError] = useState<string | null>(null);
+  const [activationSuccess, setActivationSuccess] = useState(false);
+
   const login = useLogin();
-  const resendMutation = useResendVerification();
+  const activateAccount = useActivateAccount();
 
   const {
     register,
     handleSubmit,
     resetField,
-    getValues,
     formState: { errors },
   } = useForm<LoginFormValues>({
     resolver: zodResolver(loginSchema),
     mode: "onBlur",
     defaultValues: { email: "", password: "" },
+  });
+
+  const activateForm = useForm<NewPasswordValues>({
+    resolver: zodResolver(newPasswordSchema),
+    mode: "onBlur",
+    defaultValues: { newPassword: "", confirmPassword: "" },
   });
 
   useEffect(() => {
@@ -85,42 +81,137 @@ export function LoginPage({ isAdmin = false }: LoginPageProps) {
     return <SessionScreen variant="loading" />;
   }
 
-  const onSubmit = handleSubmit((values) =>
+  const returnToLogin = () => {
+    setActivationToken(null);
+    setActivationError(null);
+    setActivationSessionError(null);
+    activateForm.reset({ newPassword: "", confirmPassword: "" });
+    activateAccount.reset();
+    login.reset();
+  };
+
+  const onSubmit = handleSubmit((values) => {
+    setActivationSuccess(false);
     login.mutate(values, {
+      onSuccess: (result) => {
+        if (result.kind === "requiresPasswordChange") {
+          resetField("password");
+          setActivationToken(result.activationToken);
+          setActivationError(null);
+          setActivationSessionError(null);
+          activateForm.reset({ newPassword: "", confirmPassword: "" });
+          activateAccount.reset();
+        }
+      },
       // The password never stays in the form after a failed attempt.
       onError: () => resetField("password"),
-    }),
-  );
+    });
+  });
 
-  // Email verification resend prompt is only offered on the user login flow
-  const isEmailNotVerified =
-    !isAdmin && login.isError && getLoginErrorCode(login.error) === "AUTH_EMAIL_NOT_VERIFIED";
-
-  const handleResendAndVerify = () => {
-    const email = getValues("email")?.trim();
-    if (!email) {
-      return;
-    }
-
-    resendMutation.mutate(
-      { email },
+  const onActivateSubmit = activateForm.handleSubmit((values) => {
+    if (!activationToken || activateAccount.isPending) return;
+    setActivationError(null);
+    activateAccount.mutate(
       {
-        onSuccess: (res) => {
-          setVerificationSession({
-            email,
-            challengeId: res.challengeId,
-            userId: res.userId,
-          });
-          navigate("/verify-email", {
-            state: {
-              registered: true,
-              email,
-            },
-          });
+        token: activationToken,
+        newPassword: values.newPassword,
+        confirmPassword: values.confirmPassword,
+      },
+      {
+        onSuccess: () => {
+          setActivationToken(null);
+          setActivationError(null);
+          setActivationSessionError(null);
+          setActivationSuccess(true);
+          activateForm.reset({ newPassword: "", confirmPassword: "" });
+          activateAccount.reset();
+          login.reset();
+        },
+        onError: (failure) => {
+          activateForm.reset({ newPassword: "", confirmPassword: "" });
+          const parsed = getActivateAccountErrorMessage(failure);
+          if (parsed.sessionInvalid) {
+            setActivationToken(null);
+            setActivationError(null);
+            setActivationSessionError(parsed.message);
+          } else {
+            setActivationError(parsed.message);
+          }
+          activateAccount.reset();
         },
       },
     );
-  };
+  });
+
+  if (activationToken !== null || activationSessionError !== null) {
+    return (
+      <main className={styles.screen}>
+        <section className={styles.card} aria-labelledby="activate-title">
+          <header className={styles.header}>
+            <img className={styles.mascot} src={helloMascot} alt="" width="112" height="112" />
+            <span className={styles.eyebrow}>TOEICSpace · KÍCH HOẠT TÀI KHOẢN</span>
+            <h1 id="activate-title">Đặt mật khẩu mới</h1>
+            <p>Vui lòng đặt mật khẩu mới cho lần đăng nhập đầu tiên để kích hoạt tài khoản.</p>
+          </header>
+
+          {activationSessionError ? (
+            <div className={styles.form}>
+              <p className={styles.alert} role="alert">
+                {activationSessionError}
+              </p>
+              <button type="button" className={styles.submit} onClick={returnToLogin}>
+                Quay lại đăng nhập
+              </button>
+            </div>
+          ) : (
+            <form className={styles.form} onSubmit={onActivateSubmit} noValidate>
+              <p className={styles.alertInfo} role="status">
+                Phiên đặt mật khẩu có hiệu lực tối đa 10 phút. Mật khẩu cần 8–128 ký tự, ít nhất một
+                chữ in hoa (A-Z) và một ký tự đặc biệt.
+              </p>
+
+              {activationError && (
+                <p className={styles.alert} role="alert">
+                  {activationError}
+                </p>
+              )}
+
+              <PasswordField
+                id="activate-new-password"
+                label="Mật khẩu mới"
+                registration={activateForm.register("newPassword")}
+                error={activateForm.formState.errors.newPassword?.message}
+                disabled={activateAccount.isPending}
+              />
+
+              <PasswordField
+                id="activate-confirm-password"
+                label="Xác nhận mật khẩu mới"
+                registration={activateForm.register("confirmPassword")}
+                error={activateForm.formState.errors.confirmPassword?.message}
+                disabled={activateAccount.isPending}
+              />
+
+              <button type="submit" className={styles.submit} disabled={activateAccount.isPending}>
+                {activateAccount.isPending ? "Đang kích hoạt..." : "Đặt mật khẩu mới"}
+              </button>
+
+              <footer className={styles.footerNav}>
+                <button
+                  type="button"
+                  className={styles.resendBtn}
+                  disabled={activateAccount.isPending}
+                  onClick={returnToLogin}
+                >
+                  Quay lại đăng nhập
+                </button>
+              </footer>
+            </form>
+          )}
+        </section>
+      </main>
+    );
+  }
 
   return (
     <main className={styles.screen}>
@@ -139,37 +230,21 @@ export function LoginPage({ isAdmin = false }: LoginPageProps) {
         </header>
 
         <form className={styles.form} onSubmit={onSubmit} noValidate>
+          {activationSuccess && (
+            <p className={styles.alertSuccess} role="status">
+              Đã đặt mật khẩu mới. Vui lòng đăng nhập lại.
+            </p>
+          )}
           {(location.state as { passwordChanged?: boolean } | null)?.passwordChanged && (
             <p className={styles.alertSuccess} role="status">
               Mật khẩu đã được cập nhật thành công. Vui lòng đăng nhập bằng mật khẩu mới.
-            </p>
-          )}
-          {isVerified && (
-            <p className={styles.alertSuccess} role="status">
-              Xác thực email thành công. Vui lòng đăng nhập để tiếp tục.
             </p>
           )}
 
           {login.isError && (
             <div className={styles.alert} role="alert">
               <span>{getLoginErrorMessage(login.error)}</span>
-              {isEmailNotVerified && (
-                <button
-                  type="button"
-                  className={styles.alertActionBtn}
-                  disabled={resendMutation.isPending}
-                  onClick={handleResendAndVerify}
-                >
-                  {resendMutation.isPending ? "Đang gửi mã..." : "Xác thực ngay →"}
-                </button>
-              )}
             </div>
-          )}
-
-          {resendMutation.isError && (
-            <p className={styles.alert} role="alert">
-              {getResendErrorMessage(resendMutation.error)}
-            </p>
           )}
 
           <div className={styles.field}>
@@ -230,7 +305,7 @@ export function LoginPage({ isAdmin = false }: LoginPageProps) {
           </button>
         </form>
 
-        {isAdmin ? (
+        {isAdmin && (
           <>
             <p className={styles.note}>
               Phiên đăng nhập tự kết thúc sau 24 giờ không hoạt động. Không đăng nhập trên máy dùng
@@ -242,15 +317,6 @@ export function LoginPage({ isAdmin = false }: LoginPageProps) {
               </Link>
             </footer>
           </>
-        ) : (
-          <footer className={styles.footerNav}>
-            <div>
-              <span>Chưa có tài khoản? </span>
-              <Link to="/register" className={styles.footerLink}>
-                Đăng ký ngay
-              </Link>
-            </div>
-          </footer>
         )}
       </section>
     </main>

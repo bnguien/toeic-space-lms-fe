@@ -23,12 +23,14 @@ export function ClassroomMaterials({
   session,
   startDate,
   endDate,
+  bare = false,
 }: {
   classId: string;
   canManage: boolean;
   session?: MaterialSession;
   startDate?: string | null;
   endDate?: string | null;
+  bare?: boolean;
 }) {
   const headingId = useId();
   const client = useQueryClient();
@@ -207,20 +209,26 @@ export function ClassroomMaterials({
   if (viewer && !session) return viewer;
 
   return (
-    <section className={styles.panel} aria-labelledby={headingId}>
-      <header className={styles.heading}>
-        <h2 id={headingId}>Tài liệu</h2>
-        {canManage && (
-          <button
-            type="button"
-            className={spaceStyles.headButton}
-            disabled={busy}
-            onClick={() => setEditor("new")}
-          >
-            <Plus size={15} /> {session ? "Chia sẻ tài liệu" : "Thêm tài liệu"}
-          </button>
-        )}
-      </header>
+    <section
+      className={`${styles.panel} ${bare ? styles.bare : ""}`}
+      aria-labelledby={bare ? undefined : headingId}
+      aria-label={bare ? "Tài liệu lớp học" : undefined}
+    >
+      {(!bare || canManage) && (
+        <header className={styles.heading}>
+          {!bare && <h2 id={headingId}>Tài liệu</h2>}
+          {canManage && (
+            <button
+              type="button"
+              className={spaceStyles.headButton}
+              disabled={busy}
+              onClick={() => setEditor("new")}
+            >
+              <Plus size={15} /> {session ? "Chia sẻ tài liệu" : "Thêm tài liệu"}
+            </button>
+          )}
+        </header>
+      )}
       {!session && (
         <div className={styles.scopeTabs}>
           <Segmented
@@ -228,7 +236,7 @@ export function ClassroomMaterials({
             options={scopes}
             value={scope}
             onChange={setScope}
-            className={styles.scopeOptions}
+            className={`${styles.scopeOptions} ${bare ? styles.scopeFilter : ""}`}
           />
           {scope === "session" && (
             <Select

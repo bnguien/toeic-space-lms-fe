@@ -11,6 +11,7 @@ export interface ClassEnrollment {
   enrolledBy: string;
   withdrawnAt: string | null;
   withdrawnBy: string | null;
+  accountStatus?: string | null;
 }
 
 export interface EnrollmentFilters {

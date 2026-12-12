@@ -61,16 +61,6 @@ export const ADMIN_NAV_SECTIONS: NavSection[] = [
     ],
   },
   {
-    key: "tuition",
-    label: "Học phí",
-    icon: "▣",
-    children: [
-      { key: "tuition-overview", label: "Tổng quan", path: "/admin/tuition" },
-      { key: "tuition-create", label: "Tạo khoản thu", path: "/admin/tuition/create" },
-      { key: "tuition-statements", label: "Sao kê học phí", path: "/admin/tuition/statements" },
-    ],
-  },
-  {
     key: "system",
     label: "Hệ thống",
     icon: "⚙",

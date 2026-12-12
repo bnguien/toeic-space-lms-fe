@@ -13,12 +13,22 @@ export interface AssignmentProgress {
 /**
  * An attempt counts when it targets the same source and starts on or after `availableFrom`;
  * it is on time when it starts by `dueAt`. Same rule as the class gradebook.
+ * File assignments use the Backend's `hasSubmitted` flag instead of Assessment attempts.
  */
 export function assignmentProgress(
   assignment: StudentAssignment,
   attempts: AssignmentAttempt[],
   now: number,
 ): AssignmentProgress {
+  if (assignment.kind === "FileAssignment") {
+    if (assignment.hasSubmitted) return { state: "Done", attempt: null };
+    if (assignment.availability === "Closed") return { state: "Closed", attempt: null };
+    if (assignment.availability === "NotYetOpen") return { state: "Upcoming", attempt: null };
+    if (assignment.dueAt && Date.parse(assignment.dueAt) < now)
+      return { state: "Overdue", attempt: null };
+    return { state: "Open", attempt: null };
+  }
+
   const from = Date.parse(assignment.availableFrom);
   const due = assignment.dueAt ? Date.parse(assignment.dueAt) : null;
   const counted = attempts
@@ -32,6 +42,8 @@ export function assignmentProgress(
   const onTime = counted.find((attempt) => due === null || Date.parse(attempt.startTime) <= due);
   if (onTime) return { state: "Done", attempt: onTime };
   if (counted[0]) return { state: "Late", attempt: counted[0] };
+  if (assignment.availability === "Closed") return { state: "Closed", attempt: null };
+  if (assignment.availability === "NotYetOpen") return { state: "Upcoming", attempt: null };
   if (!assignment.isOpen && from > now) return { state: "Upcoming", attempt: null };
   if (due !== null && due < now) return { state: "Overdue", attempt: null };
   return { state: "Open", attempt: null };

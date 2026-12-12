@@ -1,6 +1,5 @@
 import { Navigate, Outlet, type RouteObject } from "react-router-dom";
 
-import { TuitionOverview, TuitionStatements, TuitionCreate } from "@/modules/payment";
 import { ChangePasswordPage, RequireAuth } from "@/modules/auth";
 
 import { AdminShell } from "./components/AdminShell";
@@ -28,9 +27,6 @@ export const adminRoutes: RouteObject[] = [
     ),
     children: [
       { path: "change-password", element: <ChangePasswordPage embedded /> },
-      { path: "tuition", element: <TuitionOverview /> },
-      { path: "tuition/create", element: <TuitionCreate /> },
-      { path: "tuition/statements/:id?", element: <TuitionStatements /> },
       {
         index: true,
         element: <AdminDashboardPage />,

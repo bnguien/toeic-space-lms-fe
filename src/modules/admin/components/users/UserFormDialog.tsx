@@ -3,7 +3,7 @@ import { useState, type FormEvent } from "react";
 import type { UserRole } from "@/modules/auth";
 import { Select } from "@/shared/components/Select";
 import { isValidPhoneNumber, normalizePhoneNumber } from "@/shared/utils/phone";
-import { ROLE_LABELS, userErrorMessage } from "../../utils/userManagement";
+import { CREATE_ROLE_LABELS, userErrorMessage } from "../../utils/userManagement";
 import { Button, Modal } from "../ui";
 import uiStyles from "../ui/ui.module.css";
 import styles from "./users.module.css";
@@ -24,14 +24,16 @@ interface UserFormDialogProps {
     fullName: string;
     email: string;
     phone: string | null;
-    role: UserRole;
+    role: Extract<UserRole, "User" | "Teacher">;
   }) => void;
   onClose: () => void;
 }
 
-const ROLE_OPTIONS = (Object.keys(ROLE_LABELS) as UserRole[]).map((role) => ({
+const CREATE_ROLE_OPTIONS = (
+  Object.keys(CREATE_ROLE_LABELS) as Extract<UserRole, "User" | "Teacher">[]
+).map((role) => ({
   value: role,
-  label: ROLE_LABELS[role],
+  label: CREATE_ROLE_LABELS[role],
 }));
 
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -69,7 +71,9 @@ export function UserFormDialog({
   onSubmit,
   onClose,
 }: UserFormDialogProps) {
-  const [values, setValues] = useState(initial);
+  const safeInitialRole: Extract<UserRole, "User" | "Teacher"> =
+    initial.role === "Teacher" ? "Teacher" : "User";
+  const [values, setValues] = useState<UserFormValues>({ ...initial, role: safeInitialRole });
   const [touched, setTouched] = useState(false);
   const errors = validate(values, mode);
   const visibleErrors = touched ? errors : {};
@@ -87,7 +91,7 @@ export function UserFormDialog({
       fullName: values.fullName.trim(),
       email: values.email.trim(),
       phone: normalizePhoneNumber(values.phone),
-      role: values.role,
+      role: values.role === "Teacher" ? "Teacher" : "User",
     });
   };
 
@@ -95,7 +99,11 @@ export function UserFormDialog({
     <Modal
       open
       title={mode === "create" ? "Tạo tài khoản" : "Sửa thông tin"}
-      description={mode === "create" ? "Tài khoản dùng được ngay với mật khẩu tạm." : undefined}
+      description={
+        mode === "create"
+          ? "Hệ thống tạo tài khoản ở trạng thái Chờ kích hoạt và gửi mật khẩu tạm qua email."
+          : undefined
+      }
       busy={pending}
       onClose={onClose}
       footer={
@@ -159,7 +167,7 @@ export function UserFormDialog({
             <Select
               aria-label="Vai trò"
               value={values.role}
-              options={ROLE_OPTIONS}
+              options={CREATE_ROLE_OPTIONS}
               onChange={(role) => set("role", role as UserRole)}
             />
           </div>

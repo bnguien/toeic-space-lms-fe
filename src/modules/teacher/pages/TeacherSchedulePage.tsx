@@ -1,5 +1,5 @@
 /**
- * Lịch trình: month calendar of every taught session (filter by class).
+ * Lịch giảng dạy: month calendar of every taught session (filter by class).
  * Left = sessions of the picked day, or the students of the picked session (work owed first, attendance).
  * Right = quick box of the session + teaching stats. URL: ?day=YYYY-MM-DD&session=<id>&class=<id>.
  */
@@ -84,7 +84,7 @@ export function TeacherSchedulePage() {
         head={
           <>
             <h1>
-              Lịch trình
+              Lịch giảng dạy
               <span>{classFilter ? classNames.get(classFilter) : "Tất cả lớp"}</span>
             </h1>
             <div className={styles.headEnd}>
