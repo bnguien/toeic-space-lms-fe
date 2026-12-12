@@ -32,7 +32,18 @@ test("Teacher gradebook route, Blob interceptor guard, utils and ClassGradebookV
     assert.equal(utils.formatPercent(85.5), "85,5%");
     assert.equal(utils.cellStatusLabel("Late"), "Nộp muộn");
     assert.equal(utils.cellStatusLabel("Overdue"), "Quá hạn");
+    assert.equal(utils.cellStatusLabel("Submitted"), "Đã nộp");
     assert.equal(utils.formatCellDetail({ rawScore: 792, correct: 160, total: 200 }), "792/990");
+    assert.equal(
+      utils.formatCellDetail({
+        rawScore: null,
+        correct: null,
+        total: null,
+        manualScore: 8.5,
+        maxScore: 10,
+      }),
+      "8,5/10",
+    );
     assert.equal(utils.formatCellDetail({ rawScore: null, correct: 18, total: 20 }), "18/20 câu");
 
     const makeAxiosErr = (status) =>

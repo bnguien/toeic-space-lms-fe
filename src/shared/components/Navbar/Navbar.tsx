@@ -26,12 +26,7 @@ export const Navbar = () => {
   const colorModeScoped = useColorModeScopeActive();
 
   const isLogin = location.pathname.startsWith("/login") || location.pathname === "/admin/login";
-  const isRegister = location.pathname.startsWith("/register");
-  const activeAuthPosition: "home" | "login" | "register" = isLogin
-    ? "login"
-    : isRegister
-      ? "register"
-      : "home";
+  const activeAuthPosition: "home" | "login" = isLogin ? "login" : "home";
 
   const [isScrolled, setIsScrolled] = useState(false);
   const isScrolledState = isScrolled || location.pathname !== "/";
@@ -40,12 +35,10 @@ export const Navbar = () => {
   const pillRef = useRef<HTMLDivElement>(null);
   const orbRef = useRef<HTMLAnchorElement>(null);
   const loginRef = useRef<HTMLAnchorElement>(null);
-  const registerRef = useRef<HTMLAnchorElement>(null);
   const [gliderAnimated, setGliderAnimated] = useState(false);
 
-  const getInitialGliderPos = useCallback((pos: "home" | "login" | "register") => {
+  const getInitialGliderPos = useCallback((pos: "home" | "login") => {
     if (pos === "login") return { left: 49, width: 110 };
-    if (pos === "register") return { left: 161, width: 94 };
     return { left: 3, width: 44 };
   }, []);
 
@@ -58,8 +51,6 @@ export const Navbar = () => {
     let targetEl: HTMLElement | null = null;
     if (activeAuthPosition === "login") {
       targetEl = loginRef.current;
-    } else if (activeAuthPosition === "register") {
-      targetEl = registerRef.current;
     } else {
       targetEl = orbRef.current;
     }
@@ -253,18 +244,6 @@ export const Navbar = () => {
                 aria-current={activeAuthPosition === "login" ? "page" : undefined}
               >
                 Đăng nhập
-              </Link>
-
-              {/* Đăng ký */}
-              <Link
-                ref={registerRef}
-                to="/register"
-                className={`${styles.toggleItem} ${
-                  activeAuthPosition === "register" ? styles.toggleItemActive : ""
-                }`}
-                aria-current={activeAuthPosition === "register" ? "page" : undefined}
-              >
-                Đăng ký
               </Link>
             </div>
           ) : (

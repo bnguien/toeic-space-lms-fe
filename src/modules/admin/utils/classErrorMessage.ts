@@ -18,6 +18,8 @@ const messages: Record<string, string> = {
   immutable_code: "Không thể thay đổi mã lớp sau khi tạo.",
   immutable_start_date: "Không thể thay đổi ngày bắt đầu sau khi lớp đã hoạt động.",
   invalid_class: "Thông tin lớp không hợp lệ. Vui lòng kiểm tra mã và tên lớp.",
+  invalid_capacity: "Sĩ số tối đa của lớp phải là số nguyên dương lớn hơn 0.",
+  class_full: "Sĩ số tối đa không thể nhỏ hơn số học viên đang ghi danh hoặc lớp đã đầy.",
   invalid_description: "Mô tả lớp không được vượt quá 2.000 ký tự.",
   invalid_date_range: "Ngày kết thúc phải bằng hoặc sau ngày bắt đầu.",
   validation_error: "Thông tin chưa hợp lệ. Vui lòng kiểm tra và thử lại.",

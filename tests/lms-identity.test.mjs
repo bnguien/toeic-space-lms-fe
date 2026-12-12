@@ -16,9 +16,20 @@ test("Identity session, role guards and post-login routing", async () => {
   globalThis.IS_REACT_ACT_ENVIRONMENT = true;
   const requests = [];
   let role = "User";
+  let firstLoginNext = false;
   const originalAdapter = axios.defaults.adapter;
   axios.defaults.adapter = async (config) => {
     requests.push(config);
+    if (firstLoginNext) {
+      firstLoginNext = false;
+      return {
+        data: { requiresPasswordChange: true, activationToken: "first-login-tok" },
+        status: 200,
+        statusText: "OK",
+        headers: {},
+        config,
+      };
+    }
     const user = { id: "test-user", fullName: "Test User", role };
     const data = config.url.endsWith("/me")
       ? user
@@ -38,9 +49,7 @@ test("Identity session, role guards and post-login routing", async () => {
     const { default: Home } = await server.ssrLoadModule("/src/App.tsx");
     const { authApi } = await load("auth/api/auth.api.ts");
     for (const [method, suffix] of Object.entries({
-      register: "auth/register",
-      verifyEmail: "auth/verify-email",
-      resendVerification: "auth/resend-verification",
+      activateAccount: "auth/activate-account",
       requestPasswordReset: "v1/auth/password-reset/otp",
       verifyPasswordReset: "v1/auth/password-reset/verify",
       confirmPasswordReset: "v1/auth/password-reset/confirm",
@@ -57,7 +66,27 @@ test("Identity session, role guards and post-login routing", async () => {
     assert.equal(requests.at(-1).method, "put");
     await profileApi.generateAvatarUploadUrl();
     assert.equal(requests.at(-1).url, "/identity/api/v1/users/me/avatar");
-    await session.signIn({ email: "test@example.org", password: "test" });
+
+    // First-login response must NOT establish an authenticated session or fetch profile.
+    firstLoginNext = true;
+    const firstLoginStart = requests.length;
+    const firstLoginResult = await session.signIn({
+      email: "pending@example.org",
+      password: "TempPassword1!",
+    });
+    assert.deepEqual(firstLoginResult, {
+      kind: "requiresPasswordChange",
+      activationToken: "first-login-tok",
+    });
+    assert.deepEqual(
+      requests.slice(firstLoginStart).map((request) => request.url),
+      ["/identity/api/auth/login"],
+    );
+    assert.equal(useAuthStore.getState().accessToken, null);
+    assert.equal(useAuthStore.getState().user, null);
+
+    const signedInResult = await session.signIn({ email: "test@example.org", password: "test" });
+    assert.equal(signedInResult.kind, "signedIn");
     assert.equal(useAuthStore.getState().accessToken, "login-token");
     await Promise.all([session.refreshSession(), session.refreshSession()]);
     const refresh = requests.filter((r) => r.url.endsWith("/refresh"));

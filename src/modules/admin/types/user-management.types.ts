@@ -5,11 +5,13 @@ import type {
   createUserResponseSchema,
   managedUserDetailSchema,
   managedUserSchema,
+  resendActivationResponseSchema,
   userStatisticsSchema,
 } from "../api/schemas";
 
-/** `Inactive` means the email address has not been verified yet. */
-export type ManagedUserStatus = "Active" | "Inactive" | "Suspended";
+export type ManagedUserStatus = "PendingActivation" | "Active" | "Inactive" | "Suspended";
+
+export type AssignableUserStatus = "Active" | "Inactive" | "Suspended";
 
 export type ManagedUserSort = "Newest" | "Oldest" | "Name" | "LastActive";
 
@@ -28,7 +30,6 @@ export interface ManagedUserPage {
 
 /**
  * Every count except `deleted` excludes soft-deleted accounts.
- * `registrations` holds the last 14 days, oldest first.
  */
 export type UserStatistics = z.infer<typeof userStatisticsSchema>;
 
@@ -46,7 +47,7 @@ export interface CreateUserPayload {
   fullName: string;
   email: string;
   phone: string | null;
-  role: UserRole;
+  role: Extract<UserRole, "User" | "Teacher">;
 }
 
 export interface UpdateUserPayload {
@@ -54,5 +55,6 @@ export interface UpdateUserPayload {
   phone: string | null;
 }
 
-/** The temporary password is only returned once, right after creation. */
 export type CreateUserResponse = z.infer<typeof createUserResponseSchema>;
+
+export type ResendActivationResponse = z.infer<typeof resendActivationResponseSchema>;

@@ -35,6 +35,12 @@ export const enrollmentsApi = {
         signal,
       })
     ).data,
+  enroll: async (classId: string, studentId: string) =>
+    (
+      await httpClient.post<ClassEnrollment>(`${base}/${classId}/enrollments`, {
+        studentId,
+      })
+    ).data,
   bulkEnroll: async (classId: string, studentIds: string[]) =>
     (
       await httpClient.post<BulkEnrollmentResult>(`${base}/${classId}/enrollments/bulk`, {

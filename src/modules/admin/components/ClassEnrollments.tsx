@@ -1,14 +1,18 @@
 import { useMemo, useState, type FormEvent } from "react";
 import { FileUp, UserPlus } from "lucide-react";
+import { useCurrentUser } from "@/modules/auth";
 import { Badge, Button, ConfirmDialog, DataTable, Segmented, type Column } from "./ui";
 import { StudentEnrollmentDialog } from "./StudentEnrollmentDialog";
 import { EnrollmentImportDialog } from "./EnrollmentImportDialog";
+import { StatusBadge } from "./users/UserBadges";
 import { useClassEnrollments, useEnrollmentActions } from "../hooks/useClassEnrollments";
 import { useTimedMessage } from "../hooks/useTimedMessage";
 import { enrollmentsApi } from "../api/enrollments.api";
 import type { ClassStatus } from "../types/class.types";
 import type { ClassEnrollment, EnrollmentStatus } from "../types/enrollment.types";
+import type { ManagedUserStatus } from "../types/user-management.types";
 import { enrollmentErrorMessage } from "../utils/enrollmentError";
+import { STATUS_LABELS } from "../utils/userManagement";
 import styles from "./classEnrollments.module.css";
 
 const PAGE_SIZE = 20;
@@ -18,14 +22,27 @@ type Filter = EnrollmentStatus | "All";
 const dateFormatter = new Intl.DateTimeFormat("vi-VN", { dateStyle: "short", timeStyle: "short" });
 const dateText = (value: string | null) => (value ? dateFormatter.format(new Date(value)) : "—");
 
+function renderAccountStatus(accountStatus?: string | null) {
+  if (!accountStatus) return <span className={styles.muted}>—</span>;
+  if (accountStatus in STATUS_LABELS) {
+    return <StatusBadge status={accountStatus as ManagedUserStatus} />;
+  }
+  return <Badge>{accountStatus}</Badge>;
+}
+
 export function ClassEnrollments({
   classId,
   classStatus,
+  maxStudents,
+  hasDefaultRoom,
 }: {
   classId: string;
   classStatus: ClassStatus | "Deleted";
+  maxStudents?: number;
+  hasDefaultRoom?: boolean;
 }) {
-  const canModify = classStatus === "Draft" || classStatus === "Active";
+  const isAdmin = useCurrentUser()?.role === "Admin";
+  const canModify = isAdmin && (classStatus === "Draft" || classStatus === "Active");
   const [status, setStatus] = useState<Filter>("Active");
   const [page, setPage] = useState(1);
   const [studentInput, setStudentInput] = useState("");
@@ -58,8 +75,15 @@ export function ClassEnrollments({
         render: (row) => row.studentEmail?.trim() || "Chưa có email",
       },
       {
+        key: "accountStatus",
+        header: "Trạng thái tài khoản",
+        nowrap: true,
+        render: (row) => renderAccountStatus(row.accountStatus),
+      },
+      {
         key: "status",
-        header: "Trạng thái",
+        header: "Trạng thái ghi danh",
+        nowrap: true,
         render: (row) => (
           <Badge tone={row.status === "Active" ? "green" : "neutral"}>
             {row.status === "Active" ? "Đang tham gia" : "Đã rút"}
@@ -116,12 +140,34 @@ export function ClassEnrollments({
     setStudentId(value);
   };
 
+  if (!isAdmin) {
+    return (
+      <section className={styles.section} aria-label="Quản lý học viên trong lớp">
+        <p className={styles.readOnly}>Chỉ quản trị viên mới có quyền quản lý ghi danh của lớp.</p>
+      </section>
+    );
+  }
+
   return (
     <section className={styles.section} aria-label="Quản lý học viên trong lớp">
       <div className={styles.heading}>
         <div>
           <h3>QUẢN LÝ HỌC VIÊN</h3>
-          <p>Danh sách ghi danh và lịch sử rút khỏi lớp.</p>
+          <p>
+            Danh sách ghi danh và lịch sử rút khỏi lớp.
+            {typeof maxStudents === "number" && (
+              <>
+                {" "}
+                Sĩ số tối đa: <strong>{maxStudents} chỗ</strong>
+                {status === "Active" && !studentId && list.data
+                  ? ` (hiện tại ${list.data.totalCount}/${maxStudents})`
+                  : ""}
+                {hasDefaultRoom
+                  ? " · Giới hạn thực tế còn phụ thuộc sức chứa phòng mặc định."
+                  : "."}
+              </>
+            )}
+          </p>
         </div>
         {canModify && (
           <div className={styles.headingActions}>

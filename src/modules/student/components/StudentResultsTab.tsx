@@ -1,6 +1,16 @@
+import { useState } from "react";
 import { isAxiosError } from "axios";
-import { Award, CheckCircle2, ClipboardList, RefreshCw, TrendingUp } from "lucide-react";
+import {
+  Award,
+  CheckCircle2,
+  ClipboardList,
+  MessageSquareText,
+  RefreshCw,
+  TrendingUp,
+} from "lucide-react";
+import { Link } from "react-router-dom";
 import { Badge, Button, TrendChart } from "@/modules/admin";
+import { AssignmentFeedbackDialog } from "@/modules/assignments";
 import {
   assignmentKindLabels,
   cellStatusLabel,
@@ -36,6 +46,7 @@ function shortDate(value: string) {
 
 export function StudentResultsTab({ classId }: { classId: string }) {
   const results = useStudentClassResults(classId);
+  const [feedback, setFeedback] = useState<{ id: string; title: string } | null>(null);
 
   if (results.isPending) {
     return (
@@ -164,7 +175,8 @@ export function StudentResultsTab({ classId }: { classId: string }) {
                   <th>Hạn nộp</th>
                   <th>Trạng thái</th>
                   <th>Điểm đã công bố</th>
-                  <th>Số lần làm</th>
+                  <th>Số lần</th>
+                  <th>Chi tiết</th>
                 </tr>
               </thead>
               <tbody>
@@ -202,11 +214,31 @@ export function StudentResultsTab({ classId }: { classId: string }) {
                         )}
                       </td>
                       <td>
-                        {cell?.attemptCount ?? 0}
+                        {cell?.submissionCount ?? cell?.attemptCount ?? 0}
                         {cell?.submittedAt && (
                           <span className={styles.subText}>
                             Nộp: {formatDateTime(cell.submittedAt)}
                           </span>
+                        )}
+                      </td>
+                      <td>
+                        {assignment.kind === "FileAssignment" ? (
+                          <Link
+                            className={styles.actionLink}
+                            to={`/my-classes/${classId}/assignments/${assignment.id}`}
+                          >
+                            Mở bài nộp
+                          </Link>
+                        ) : (
+                          <Button
+                            size="sm"
+                            icon={<MessageSquareText size={14} />}
+                            onClick={() =>
+                              setFeedback({ id: assignment.id, title: assignment.title })
+                            }
+                          >
+                            Nhận xét
+                          </Button>
                         )}
                       </td>
                     </tr>
@@ -274,6 +306,15 @@ export function StudentResultsTab({ classId }: { classId: string }) {
           </div>
         )}
       </section>
+      {feedback && (
+        <AssignmentFeedbackDialog
+          scope="mine"
+          classId={classId}
+          assignmentId={feedback.id}
+          assignmentTitle={feedback.title}
+          onClose={() => setFeedback(null)}
+        />
+      )}
     </div>
   );
 }

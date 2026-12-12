@@ -1,13 +1,5 @@
 import type { ReactNode } from "react";
-import {
-  BarChart3,
-  BookOpenCheck,
-  FolderOpen,
-  History,
-  KeyRound,
-  LogOut,
-  UserRound,
-} from "lucide-react";
+import { BarChart3, BookOpenCheck, History, KeyRound, LogOut, UserRound } from "lucide-react";
 import { useLocation, useNavigate } from "react-router-dom";
 import { useCurrentUser, useLogout } from "@/modules/auth";
 import { NotificationBell } from "@/modules/notifications";
@@ -41,16 +33,17 @@ export function StudentSpaceShell({
       role="Học viên"
       tabs={[
         {
-          to: base,
-          label: "Vào học",
+          to: home,
+          label: "Trang chủ",
           icon: BookOpenCheck,
-          isActive: () => inClassSpace && !stats && tab !== "materials",
+          isActive: () =>
+            !classId && inClassSpace && !stats && tab !== "materials" && tab !== "classes",
         },
         {
-          to: `${home}?tab=materials`,
-          label: "Tài liệu",
-          icon: FolderOpen,
-          isActive: () => inClassSpace && tab === "materials",
+          to: `${home}?tab=classes`,
+          label: "Lớp học",
+          icon: BookOpenCheck,
+          isActive: () => Boolean(classId) || tab === "classes",
         },
         {
           to: `${base}?tab=stats`,

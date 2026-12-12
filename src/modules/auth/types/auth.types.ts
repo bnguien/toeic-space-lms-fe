@@ -16,48 +16,27 @@ export interface AuthResponse {
   user: AuthUser;
 }
 
+export interface FirstLoginResponse {
+  requiresPasswordChange: true;
+  activationToken: string;
+}
+
+export type LoginResponse = AuthResponse | FirstLoginResponse;
+
 export interface LoginPayload {
   email: string;
   password: string;
 }
 
-export interface RegisterPayload {
-  fullName: string;
-  email: string;
-  phone?: string;
-  password: string;
+export interface ActivateAccountPayload {
+  token: string;
+  newPassword: string;
   confirmPassword: string;
 }
 
-export interface RegisterResponse {
-  userId: string;
-  challengeId: string;
-}
-
-export interface VerifyEmailPayload {
-  challengeId: string;
-  otp: string;
-}
-
-export interface VerifyEmailResponse {
-  userId: string;
-  emailVerifiedAt: string;
-}
-
-export interface ResendVerificationPayload {
-  email: string;
-}
-
-export interface ResendVerificationResponse {
-  userId: string;
-  challengeId: string;
-}
-
-export interface VerificationFlowState {
-  email: string;
-  challengeId: string;
-  userId?: string;
-}
+export type SignInResult =
+  | { kind: "signedIn"; user: AuthUser }
+  | { kind: "requiresPasswordChange"; activationToken: string };
 
 export type SessionStatus = "idle" | "restoring" | "authenticated" | "anonymous";
 

@@ -1,0 +1,75 @@
+.room {
+  display: grid;
+  gap: 1.25rem;
+  min-width: 0;
+}
+.heading {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: start;
+  gap: 1rem;
+}
+.heading h2 {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  font-size: 1.3rem;
+}
+.heading p {
+  margin-top: 0.5rem;
+  color: var(--muted, #68718a);
+  font-size: 0.9rem;
+}
+.heading a {
+  color: var(--blue, #4867a8);
+  font-size: 0.9rem;
+}
+.session {
+  display: grid;
+  gap: 1rem;
+  padding: 1.25rem;
+  border: 1px solid var(--line, #dbe2ef);
+  border-radius: 12px;
+  background: var(--card, #fff);
+}
+.meetCamera {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border: 1px solid var(--line, #dbe2ef);
+  border-radius: 10px;
+  background: var(--card, #fff);
+  color: var(--blue, #4867a8);
+  cursor: pointer;
+}
+.meetCamera:hover {
+  background: var(--blue-soft, #e8eefb);
+}
+.meetCamera:focus-visible {
+  outline: 2px solid var(--blue, #4867a8);
+  outline-offset: 3px;
+}
+.meetCamera:disabled {
+  opacity: 0.6;
+  cursor: wait;
+}
+.meeting {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.65rem;
+  padding: 1rem;
+  border: 1px solid var(--line, #dbe2ef);
+  background: var(--blue-soft, #e8eefb);
+  border-radius: 12px;
+}
+.meeting > div:first-child {
+  margin-right: auto;
+}
+.meeting small {
+  display: block;
+  margin-top: 0.25rem;
+  color: var(--muted, #68718a);
+}

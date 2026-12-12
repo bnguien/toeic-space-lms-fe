@@ -83,16 +83,16 @@ export function UserOverviewPage({ role }: { role: "User" | "Teacher" }) {
             },
             {
               key: "suspended",
-              label: "Đã khoá",
+              label: "Đã khóa",
               value: stats?.suspended,
               highlight: Boolean(stats?.suspended),
               to: `${listPath}?status=Suspended`,
             },
             {
-              key: "unverified",
-              label: "Chưa xác thực",
-              value: stats?.unverified,
-              to: `${listPath}?status=Inactive`,
+              key: "pendingActivation",
+              label: "Chờ kích hoạt",
+              value: stats?.pendingActivation,
+              to: `${listPath}?status=PendingActivation`,
             },
           ]}
         />

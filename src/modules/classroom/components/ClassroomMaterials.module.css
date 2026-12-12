@@ -8,6 +8,16 @@
   background: #fff;
   color: var(--color-text-main, #26364b);
 }
+.bare {
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+}
+.scopeFilter {
+  border: 1.5px solid #c7cfe0;
+  box-shadow: 0 2px 0 rgba(37, 44, 63, 0.12);
+}
 .heading,
 .scopeTabs,
 .actions {

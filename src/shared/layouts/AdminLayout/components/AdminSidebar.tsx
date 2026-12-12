@@ -10,7 +10,6 @@ import {
   IconDashboard,
   IconExams,
   IconLogout,
-  IconRevenue,
   IconSparkles,
   IconStudents,
   IconSystem,
@@ -39,9 +38,6 @@ const getSectionIcon = (key: string) => {
       return <IconTeachers size={19} />;
     case "exams":
       return <IconExams size={19} />;
-    case "tuition":
-    case "revenue":
-      return <IconRevenue size={19} />;
     case "analytics":
       return <IconAnalytics size={19} />;
     case "system":

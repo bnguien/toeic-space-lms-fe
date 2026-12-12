@@ -1,11 +1,27 @@
+export { AssignmentFeedbackDialog } from "./components/AssignmentFeedbackDialog";
 export { AssignmentForm } from "./components/AssignmentForm";
+export { StudentAssignmentDetail } from "./components/StudentAssignmentDetail";
+export { AssignmentFilePreview } from "./components/AssignmentFilePreview";
 export { classAssignmentsApi, myAssignmentsApi } from "./api/class-assignments.api";
 export {
   assignmentKeys,
+  useAssignmentAttachments,
+  useAssignmentAttemptStatus,
+  useAssignmentCatalog,
+  useAssignmentFeedback,
+  useAssignmentFileActions,
+  useAssignmentSubmissionHistory,
+  useAssignmentSubmissionRoster,
   useClassAssignmentActions,
   useClassAssignments,
+  useGradeAssignmentSubmission,
   useMyAssignments,
   useMyCompletedAttempts,
+  usePracticePool,
+  useSaveAssignmentFeedback,
+  useStartAssignmentAttempt,
+  useStudentAssignmentSubmissions,
+  useSubmitAssignmentFiles,
 } from "./hooks/useClassAssignments";
 export {
   assignmentProgress,
@@ -13,11 +29,48 @@ export {
   type AssignmentProgress,
 } from "./utils/assignmentProgress";
 export { formatDateTime, formatDueAt } from "./utils/formatAssignment";
+export {
+  ASSIGNMENT_FILE_ACCEPT,
+  MAX_ASSIGNMENT_FILE_BYTES,
+  MAX_INSTRUCTION_FILES,
+  MAX_PENDING_SUBMISSION_FILES,
+  MAX_SUBMISSION_FILES,
+  assignmentErrorCode,
+  assignmentErrorMessage,
+  assignmentKindLabels,
+  assignmentKindShortLabels,
+  assignmentStatusLabel,
+  availabilityLabels,
+  buildAssignmentPayload,
+  extensionOf,
+  fileIdsOf,
+  formatFileSize,
+  gradingStatusLabels,
+  isAssessmentKind,
+  openAssignmentDownload,
+  submissionStatusLabels,
+  validateAssignmentFile,
+} from "./utils/assignment.utils";
 export type {
   AssignmentAttempt,
+  AssignmentAttemptStatus,
+  AssignmentAvailability,
+  AssignmentFeedback,
+  AssignmentFile,
+  AssignmentGradingStatus,
+  AssignmentInput,
   AssignmentKind,
+  AssignmentSourceOption,
   AssignmentStatus,
+  AssignmentSubmission,
+  AssignmentSubmissionGrade,
+  AssignmentSubmissionHistory,
+  AssignmentSubmissionRosterRow,
+  AssignmentSubmissionStatus,
   ClassAssignment,
+  PracticeDraw,
+  PracticePool,
+  SavedAssignmentGrade,
   StudentAssignment,
   StudentAssignmentState,
 } from "./types/assignment.types";

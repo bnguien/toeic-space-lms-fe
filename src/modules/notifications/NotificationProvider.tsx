@@ -1,3 +1,6 @@
+import { useQueryClient } from "@tanstack/react-query";
+import { meetingKey } from "@/modules/classroom";
+import { meetingClass, destination } from "./destination";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { useNavigate } from "react-router-dom";
 import { HubConnectionBuilder } from "@microsoft/signalr";
@@ -10,6 +13,7 @@ import { InboxContext } from "./context";
 import { isMaterialNotice, materialDestination } from "./materialDestination";
 
 export function NotificationProvider({ children }: { children: ReactNode }) {
+  const client = useQueryClient();
   const navigate = useNavigate();
   const navigateRef = useRef(navigate);
   useEffect(() => {
@@ -50,6 +54,27 @@ export function NotificationProvider({ children }: { children: ReactNode }) {
       notified.add(item.id);
       const message = [item.title, noticeDetail(item)].filter(Boolean).join(" — ");
       const role = useAuthStore.getState().user?.role;
+      const classId = meetingClass(item.type, item.navigationPath);
+      if (
+        item.type === "StudentWithdrawn" ||
+        item.type === "TeacherUnassigned" ||
+        item.type === "RoleChanged"
+      ) {
+        void client.resetQueries({ queryKey: ["instant-meeting", userId] });
+      }
+      if (classId) {
+        const queryKey = meetingKey(userId, classId);
+        void client.cancelQueries({ queryKey }).then(() => client.invalidateQueries({ queryKey }));
+        const path = destination(item.type, item.navigationPath, role ?? "", item.relatedEntityId);
+        if (path) {
+          useToastStore.getState().show(message, "blue", 10000, () => {
+            if (controller.signal.aborted) return;
+            void inbox.mark(item.id);
+            navigateRef.current(path);
+          });
+          return;
+        }
+      }
       if (isMaterialNotice(item.type) && (role === "Teacher" || role === "User")) {
         useToastStore.getState().show(message, "blue", 10_000, () => {
           if (controller.signal.aborted) return;
@@ -85,7 +110,7 @@ export function NotificationProvider({ children }: { children: ReactNode }) {
       hub.off("UnreadCountChanged", inbox.countChanged);
       void hub.stop();
     };
-  }, [userId]);
+  }, [userId, client]);
   return (
     <InboxContext.Provider value={session && session.id === userId ? session.inbox : null}>
       {children}

@@ -5,9 +5,10 @@ import searchMascot from "@/assets/mascot/oy2-search.png";
 import proudMascot from "@/assets/mascot/oy2-proud.png";
 
 import type { UserRole } from "@/modules/auth";
-import { TemporaryPasswordDialog } from "../components/users/TemporaryPasswordDialog";
+import { toast } from "@/shared/components/ui/Toast/toast-store";
 import { UserDetailDrawer } from "../components/users/UserDetailDrawer";
 import { UserFormDialog } from "../components/users/UserFormDialog";
+import userStyles from "../components/users/users.module.css";
 import { exportUsers, userColumns } from "../components/users/userTable";
 import {
   AdminPage,
@@ -21,6 +22,7 @@ import {
   type Column,
   type FilterField,
 } from "../components/ui";
+import uiStyles from "../components/ui/ui.module.css";
 import {
   useCreateUser,
   useRestoreUser,
@@ -28,7 +30,6 @@ import {
   useUserStatistics,
 } from "../hooks/useManagedUsers";
 import type {
-  CreateUserResponse,
   ManagedUser,
   ManagedUserSort,
   ManagedUserStatus,
@@ -98,7 +99,11 @@ export function UserListPage({ role, mode = "list" }: UserListPageProps) {
   const createUser = useCreateUser();
   const restoreUser = useRestoreUser();
   const [creating, setCreating] = useState(false);
-  const [created, setCreated] = useState<CreateUserResponse | null>(null);
+  const [createNotice, setCreateNotice] = useState<{
+    tone: "success" | "error";
+    text: string;
+    userId: string;
+  } | null>(null);
   const [restoring, setRestoring] = useState<ManagedUser | null>(null);
   const [exporting, setExporting] = useState(false);
   const stats = statistics.data;
@@ -244,6 +249,34 @@ export function UserListPage({ role, mode = "list" }: UserListPageProps) {
         ]}
       />
 
+      {createNotice && (
+        <div
+          className={createNotice.tone === "error" ? uiStyles.formError : userStyles.notice}
+          role={createNotice.tone === "error" ? "alert" : "status"}
+          style={{
+            display: "flex",
+            alignItems: "center",
+            justifyContent: "space-between",
+            gap: 12,
+            flexWrap: "wrap",
+          }}
+        >
+          <span>{createNotice.text}</span>
+          <span style={{ display: "inline-flex", gap: 8 }}>
+            <Button
+              size="sm"
+              variant={createNotice.tone === "error" ? "primary" : "default"}
+              onClick={() => list.set("user", createNotice.userId)}
+            >
+              {createNotice.tone === "error" ? "Mở chi tiết để cấp lại" : "Xem chi tiết"}
+            </Button>
+            <Button size="sm" onClick={() => setCreateNotice(null)}>
+              Đóng
+            </Button>
+          </span>
+        </div>
+      )}
+
       <DataTable
         id={`users-${scope}-${mode}-${trash ? "trash" : "current"}`}
         label={titles.list}
@@ -284,22 +317,18 @@ export function UserListPage({ role, mode = "list" }: UserListPageProps) {
             createUser.mutate(values, {
               onSuccess: (result) => {
                 setCreating(false);
-                setCreated(result);
+                if (result.activationEmailSent) {
+                  const text = `Đã tạo tài khoản ${result.user.email} và đã gửi email chứa mật khẩu tạm.`;
+                  setCreateNotice({ tone: "success", text, userId: result.user.id });
+                  toast.success(text);
+                } else {
+                  const text = `Đã tạo tài khoản ${result.user.email} nhưng gửi email thất bại. Vui lòng mở chi tiết tài khoản để cấp lại.`;
+                  setCreateNotice({ tone: "error", text, userId: result.user.id });
+                  toast.error("Đã tạo tài khoản nhưng gửi email thất bại.");
+                }
               },
             })
           }
-        />
-      )}
-
-      {created && (
-        <TemporaryPasswordDialog
-          email={created.user.email}
-          password={created.temporaryPassword}
-          onClose={() => {
-            const id = created.user.id;
-            setCreated(null);
-            list.set("user", id);
-          }}
         />
       )}
 
@@ -345,10 +374,16 @@ export function UserListPage({ role, mode = "list" }: UserListPageProps) {
               active: !trash && !filters.status,
               onSelect: () => showStatus(""),
             },
-            { key: "new", label: "Mới 30 ngày", value: stats?.createdLast30Days },
+            {
+              key: "pending",
+              label: "Chờ kích hoạt",
+              value: stats?.pendingActivation,
+              active: filters.status === "PendingActivation",
+              onSelect: () => showStatus("PendingActivation"),
+            },
             {
               key: "suspended",
-              label: "Đã khoá",
+              label: "Đã khóa",
               value: stats?.suspended,
               active: filters.status === "Suspended",
               onSelect: () => showStatus("Suspended"),

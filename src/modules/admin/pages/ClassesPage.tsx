@@ -98,6 +98,12 @@ function ClassForm({
     const value = (name: string) => String(form.get(name) || "").trim();
     const startDate = value("startDate") || null;
     const endDate = value("endDate") || null;
+    const rawMaxStudents = value("maxStudents");
+    const parsedMaxStudents = Number(rawMaxStudents);
+    if (!Number.isInteger(parsedMaxStudents) || parsedMaxStudents <= 0) {
+      setMessage("Sĩ số tối đa phải là số nguyên lớn hơn 0.");
+      return;
+    }
     if (dateRangeInvalid) {
       return;
     }
@@ -110,8 +116,15 @@ function ClassForm({
               description: value("description") || null,
               startDate,
               endDate,
+              maxStudents: parsedMaxStudents,
             }
-          : { name: value("name"), description: value("description") || null, startDate, endDate },
+          : {
+              name: value("name"),
+              description: value("description") || null,
+              startDate,
+              endDate,
+              maxStudents: parsedMaxStudents,
+            },
       );
       onClose();
     } catch (error) {
@@ -199,6 +212,18 @@ function ClassForm({
                 Ngày kết thúc phải bằng hoặc sau ngày bắt đầu.
               </span>
             )}
+          </label>
+          <label className={styles.fullWidth}>
+            Sĩ số tối đa
+            <input
+              name="maxStudents"
+              type="number"
+              min={1}
+              step={1}
+              required
+              defaultValue={initial?.maxStudents ?? 30}
+              onChange={() => setMessage("")}
+            />
           </label>
           <label className={styles.fullWidth}>
             Mô tả
@@ -525,6 +550,10 @@ export function ClassesPage({ archived = false }: { archived?: boolean }) {
                         <dd>{dateText(selectedClass.endDate)}</dd>
                       </div>
                       <div>
+                        <dt>Sĩ số tối đa</dt>
+                        <dd>{selectedClass.maxStudents ?? 30} học viên</dd>
+                      </div>
+                      <div>
                         <dt>Cập nhật gần nhất</dt>
                         <dd>
                           {new Intl.DateTimeFormat("vi-VN", { dateStyle: "medium" }).format(
@@ -756,6 +785,8 @@ export function ClassesPage({ archived = false }: { archived?: boolean }) {
                     key={selectedClass.id}
                     classId={selectedClass.id}
                     classStatus={selectedClass.status}
+                    maxStudents={selectedClass.maxStudents ?? 30}
+                    hasDefaultRoom={Boolean(selectedClass.defaultRoomId)}
                   />
                 )}
               </>

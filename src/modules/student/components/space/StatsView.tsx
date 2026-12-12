@@ -24,8 +24,9 @@ const stateLabel: Record<StudentAssignmentState, string> = {
   Done: "Đã nộp",
   Late: "Nộp trễ",
   Overdue: "Quá hạn",
+  Closed: "Đã đóng",
 };
-const order: StudentAssignmentState[] = ["Overdue", "Open", "Late", "Done", "Upcoming"];
+const order: StudentAssignmentState[] = ["Overdue", "Open", "Late", "Done", "Upcoming", "Closed"];
 
 const inPeriod = (value: string, period: Period, now: Date) => {
   if (period === "all") return true;
@@ -55,15 +56,22 @@ export function StatsView({ classId }: { classId: string | null }) {
     .filter((item) => !classId || item.classId === classId)
     .sort((a, b) => order.indexOf(a.progress.state) - order.indexOf(b.progress.state));
   const inRange = items.filter((item) => inPeriod(item.availableFrom, period, new Date(now)));
-  const submitted = inRange.filter((item) => item.progress.attempt);
+  const submitted = inRange.filter((item) => item.hasSubmitted || item.progress.attempt);
   const records = attendance.filter(
     (item) =>
       (!classId || item.classId === classId) && inPeriod(item.startAt, period, new Date(now)),
   );
   const present = records.filter((item) => item.status === "Present" || item.status === "Late");
-  const score = average(submitted.map((item) => attemptPercent(item.progress.attempt!)));
+  const score = average(
+    submitted.flatMap((item) =>
+      item.progress.attempt ? [attemptPercent(item.progress.attempt)] : [],
+    ),
+  );
   const completion = (list: typeof items) =>
-    list.length ? (list.filter((item) => item.progress.attempt).length * 100) / list.length : null;
+    list.length
+      ? (list.filter((item) => item.hasSubmitted || item.progress.attempt).length * 100) /
+        list.length
+      : null;
 
   return (
     <SpaceGrid

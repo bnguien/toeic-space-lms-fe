@@ -1,12 +1,10 @@
 import { useMemo, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { isAxiosError } from "axios";
-import { Link, useLocation, useNavigate, useSearchParams } from "react-router-dom";
-import { ArrowLeft, FileText, ListChecks } from "lucide-react";
-import { ConfirmDialog, classErrorMessage, sessionsApi } from "@/modules/admin";
-import { formatDueAt, myAssignmentsApi } from "@/modules/assignments";
+import { Link, Navigate, useLocation, useNavigate, useSearchParams } from "react-router-dom";
+import { ArrowLeft, FileText, ListChecks, Paperclip } from "lucide-react";
+import { sessionsApi } from "@/modules/admin";
+import { formatDueAt } from "@/modules/assignments";
 import { ClassroomMaterials } from "@/modules/classroom";
-import { attemptsApi } from "@/modules/practice";
 import { SessionMeetSection } from "@/modules/teacher";
 import { MonthCalendar, SpaceGrid, dayKey, spaceStyles as styles } from "@/shared/components/Space";
 import {
@@ -24,21 +22,10 @@ const today = new Intl.DateTimeFormat("vi-VN", {
   month: "2-digit",
 });
 
-/** A practice assignment is the set drawn for it, taken whole; an attempt in progress is resumed. */
-async function startPractice(item: StudentAssignmentView) {
-  const active = await attemptsApi.activeForSet(item.sourceId);
-  if (active.attemptId) return active.attemptId;
-  const attempt = await attemptsApi.startForSet(item.sourceId, {
-    expectedGeneration: active.generation,
-    selection: "All",
-  });
-  return attempt.id;
-}
-
 /** Vào học: today's assignment cards (left) · month calendar of sessions (centre) · quick figures (right). */
 export function LearnView({ classId }: { classId: string | null }) {
-  const navigate = useNavigate();
   const location = useLocation();
+  const navigate = useNavigate();
   const [now] = useState(() => Date.now());
   const [month, setMonth] = useState(() => new Date());
   const [day, setDay] = useState(() => dayKey(new Date()));
@@ -50,9 +37,6 @@ export function LearnView({ classId }: { classId: string | null }) {
     else next.delete("session");
     setParams(next, { replace: true });
   };
-  const [joining, setJoining] = useState<StudentAssignmentView | null>(null);
-  const [launching, setLaunching] = useState(false);
-  const [error, setError] = useState("");
 
   const classes = useMyClasses();
   const classList = useMemo(
@@ -68,12 +52,24 @@ export function LearnView({ classId }: { classId: string | null }) {
   const mine = (sessions.data ?? []).filter((item) => names.has(item.classId));
   const board = useMyAssignmentBoard(classList, now);
   const todo = board.items
-    .filter((item) => item.progress.state === "Open" || item.progress.state === "Overdue")
+    .filter(
+      (item) =>
+        (item.progress.state === "Open" || item.progress.state === "Overdue") && !item.hasSubmitted,
+    )
     .sort((a, b) => Date.parse(a.dueAt ?? "9999") - Date.parse(b.dueAt ?? "9999"));
   const done = board.items.filter(
     (item) => item.progress.state === "Done" || item.progress.state === "Late",
   );
-  const scores = done.map((item) => attemptPercent(item.progress.attempt!));
+  const scores = done.flatMap((item) =>
+    item.progress.attempt ? [attemptPercent(item.progress.attempt)] : [],
+  );
+  const linkedAssignmentId = params.get("assignmentId") ?? params.get("assignment");
+  const linked = linkedAssignmentId
+    ? board.items.find((item) => item.id === linkedAssignmentId)
+    : undefined;
+  const openAssignment = (item: StudentAssignmentView) => {
+    navigate(`/my-classes/${item.classId}/assignments/${item.id}`);
+  };
   const listedSession = mine.find((item) => item.id === sessionId);
   const sessionDetail = useQuery({
     queryKey: ["student", "class-session", sessionId],
@@ -86,28 +82,8 @@ export function LearnView({ classId }: { classId: string | null }) {
     candidate && names.has(candidate.classId) && !showMaterials ? candidate : undefined;
   const daySessions = mine.filter((item) => dayKey(new Date(item.startAt)) === day);
 
-  const join = async () => {
-    if (!joining) return;
-    setLaunching(true);
-    setError("");
-    try {
-      // The launch URL is also the gate: enrolled, published, open, class running.
-      const url = await myAssignmentsApi.launchUrl(joining.classId, joining.id);
-      const from = location.pathname + location.search;
-      if (!url.startsWith("/")) window.location.assign(url);
-      else if (joining.kind === "PracticeSet")
-        navigate(`/practice/attempts/${await startPractice(joining)}`, { state: { from } });
-      else navigate(url, { state: { from } });
-    } catch (cause) {
-      setError(
-        isAxiosError(cause) &&
-          (cause.response?.data as { code?: string } | undefined)?.code === "nothing_to_practice"
-          ? "Em đã làm hết câu của bộ này."
-          : classErrorMessage(cause),
-      );
-      setLaunching(false);
-    }
-  };
+  if (linked)
+    return <Navigate replace to={`/my-classes/${linked.classId}/assignments/${linked.id}`} />;
 
   return (
     <>
@@ -151,14 +127,17 @@ export function LearnView({ classId }: { classId: string | null }) {
                       type="button"
                       className={styles.task}
                       data-tone={item.progress.state === "Overdue" ? "pink" : undefined}
-                      onClick={() => {
-                        setError("");
-                        setJoining(item);
-                      }}
+                      onClick={() => openAssignment(item)}
                     >
                       <span className={styles.taskTop}>
                         <span className={styles.badge} data-tone="blue">
-                          {item.kind === "Test" ? <FileText size={17} /> : <ListChecks size={17} />}
+                          {item.kind === "Test" ? (
+                            <FileText size={17} />
+                          ) : item.kind === "PracticeSet" ? (
+                            <ListChecks size={17} />
+                          ) : (
+                            <Paperclip size={17} />
+                          )}
                         </span>
                         <span>
                           <strong>{item.title}</strong>
@@ -167,17 +146,55 @@ export function LearnView({ classId }: { classId: string | null }) {
                       </span>
                       <span className={styles.taskFoot}>
                         <span>
-                          {item.questionCount} câu · {item.durationMinutes} phút
+                          {item.kind === "FileAssignment"
+                            ? "Nộp bằng tệp"
+                            : `${item.questionCount} câu · ${item.durationMinutes} phút`}
                         </span>
                         <em>
                           {item.progress.state === "Overdue" ? "Quá hạn" : formatDueAt(item.dueAt)}
                         </em>
                       </span>
-                      <span className={styles.taskCta}>Làm bài</span>
+                      <span className={styles.taskCta}>
+                        {item.kind === "FileAssignment"
+                          ? item.hasSubmitted
+                            ? "Xem bài nộp"
+                            : "Nộp bài"
+                          : "Làm bài"}
+                      </span>
                     </button>
                   </li>
                 ))}
               </ul>
+            )}
+            {done.length > 0 && (
+              <>
+                <h3 className={styles.groupTitle}>
+                  Đã hoàn thành <span>{done.length}</span>
+                </h3>
+                <ul className={styles.rows}>
+                  {done.map((item) => (
+                    <li key={item.id}>
+                      <button
+                        type="button"
+                        className={styles.row}
+                        onClick={() => openAssignment(item)}
+                      >
+                        <span>
+                          <strong>{item.title}</strong>
+                          <small>
+                            {item.className} ·{" "}
+                            {item.kind === "FileAssignment"
+                              ? "Bài nộp tệp"
+                              : item.progress.attempt
+                                ? `${attemptPercent(item.progress.attempt)}%`
+                                : "Đã làm"}
+                          </small>
+                        </span>
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+              </>
             )}
             <h3 className={styles.groupTitle}>
               Buổi học {day.split("-").reverse().slice(0, 2).join("/")}
@@ -331,20 +348,6 @@ export function LearnView({ classId }: { classId: string | null }) {
             </section>
           </>
         }
-      />
-      <ConfirmDialog
-        open={Boolean(joining)}
-        title="Vào làm bài?"
-        description={
-          joining
-            ? `${joining.title} · ${joining.questionCount} câu · ${joining.durationMinutes} phút · ${formatDueAt(joining.dueAt)}`
-            : undefined
-        }
-        confirmLabel="Vào làm bài"
-        pending={launching}
-        error={error}
-        onClose={() => setJoining(null)}
-        onConfirm={() => void join()}
       />
     </>
   );

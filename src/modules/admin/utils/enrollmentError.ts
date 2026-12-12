@@ -3,6 +3,7 @@ import { apiErrorMessage } from "./apiError";
 
 const messages: Record<string, string> = {
   already_enrolled: "Học viên đã có trong lớp.",
+  class_full: "Lớp học đã đạt giới hạn sĩ số (sĩ số tối đa hoặc sức chứa phòng mặc định).",
   enrollment_not_active:
     "Học viên không còn ghi danh hoạt động trong lớp. Vui lòng tải lại danh sách.",
   enrollment_not_found: "Không tìm thấy lượt ghi danh. Vui lòng tải lại danh sách.",
@@ -16,20 +17,20 @@ const messages: Record<string, string> = {
   invalid_email: "Email không hợp lệ.",
   missing_student: "Thiếu mã hoặc email học viên.",
   not_student: "Tài khoản không phải học viên.",
-  unverified_student: "Học viên chưa xác minh email.",
-  inactive_student: "Học viên không còn hoạt động.",
-  ineligible_student: "Chỉ học viên đang hoạt động và đã xác minh mới được ghi danh.",
+  unverified_student: "Học viên chưa được kích hoạt hoặc xác minh email.",
+  inactive_student: "Học viên không còn hoạt động hoặc không đủ điều kiện ghi danh.",
+  ineligible_student: "Học viên không đủ điều kiện ghi danh.",
   invalid_students: "Danh sách học viên không hợp lệ. Vui lòng kiểm tra lại lựa chọn.",
 };
 
 export const enrollmentErrorMessage = (error: unknown) => apiErrorMessage(error, messages);
 
-export const enrollmentRowErrorMessage = (code: string | null) =>
-  (code && messages[code]) || "Không thể ghi danh học viên ở dòng này.";
+export const enrollmentRowErrorMessage = (code: string | null, fallbackMessage?: string | null) =>
+  (code && messages[code]) || fallbackMessage?.trim() || "Không thể ghi danh học viên ở dòng này.";
 
 export const isEnrollmentConflict = (error: unknown) => {
   const code = isAxiosError(error)
     ? (error.response?.data as { code?: unknown } | undefined)?.code
     : undefined;
-  return code === "unique_constraint" || code === "concurrency_conflict";
+  return code === "unique_constraint" || code === "concurrency_conflict" || code === "class_full";
 };

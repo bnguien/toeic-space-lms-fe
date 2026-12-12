@@ -1,5 +1,6 @@
 export { teacherRoutes } from "./routes";
 export { ClassSessionList } from "./components/ClassSessionList";
+export { ClassLearningRoom } from "./components/ClassLearningRoom";
 export { ClassScheduleCalendar } from "./components/ClassScheduleCalendar";
 export type { ClassScheduleCalendarProps } from "./components/ClassScheduleCalendar";
 export { SessionMeetSection } from "./components/calendar/SessionMeetSection";

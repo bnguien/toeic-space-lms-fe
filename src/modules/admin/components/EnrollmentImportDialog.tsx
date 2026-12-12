@@ -116,7 +116,7 @@ export function EnrollmentImportDialog({
                   .filter((row) => row.code)
                   .map((row) => (
                     <li key={row.rowNumber}>
-                      Dòng {row.rowNumber}: {enrollmentRowErrorMessage(row.code)}
+                      Dòng {row.rowNumber}: {enrollmentRowErrorMessage(row.code, row.message)}
                     </li>
                   ))}
               </ul>

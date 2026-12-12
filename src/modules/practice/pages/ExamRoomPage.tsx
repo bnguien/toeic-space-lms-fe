@@ -1,5 +1,5 @@
 import { useEffect, useState, type ReactNode } from "react";
-import { Link, useLocation, useNavigate, useParams } from "react-router-dom";
+import { Link, useLocation, useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { AlertTriangle, ArrowLeft } from "lucide-react";
 
 import errorMascot from "@/assets/mascot/oy2-error.png";
@@ -18,7 +18,7 @@ import {
 } from "../components/exam-room/examRoomState";
 import styles from "../components/exam-room/ExamRoom.module.css";
 import { usePracticePrefs } from "../hooks/usePracticePrefs";
-import { useActiveTestAttempt, useTest } from "../hooks/usePracticeExamQueries";
+import { useActiveTestAttempt, useAttempt, useTest } from "../hooks/usePracticeExamQueries";
 import { useStartTestAttempt } from "../hooks/usePracticeExamMutations";
 import { enterFullscreen, exitFullscreen } from "../hooks/useFullscreen";
 import type { Attempt } from "../types/practice-exam.types";
@@ -106,6 +106,9 @@ function ErrorCard({
  */
 export function ExamRoomPage() {
   const { testId = "" } = useParams();
+  const [searchParams] = useSearchParams();
+  /** Set by the classroom when it starts an assignment-scoped Assessment attempt. */
+  const assignedAttemptId = searchParams.get("attemptId");
   useColorModeScope();
   useLookupGate();
   const location = useLocation();
@@ -116,6 +119,7 @@ export function ExamRoomPage() {
   }));
   const test = useTest(testId);
   const active = useActiveTestAttempt(testId);
+  const assigned = useAttempt(assignedAttemptId ?? undefined);
   const start = useStartTestAttempt();
   const { volume, setVolume } = usePracticePrefs((s) => ({
     volume: s.examVolume,
@@ -149,6 +153,13 @@ export function ExamRoomPage() {
     document.title = `Thi thử · ${title} | TOEIC Space`;
   }, [title]);
 
+  useEffect(() => {
+    const data = assigned.data;
+    if (!assignedAttemptId || !data) return;
+    if (data.status === "Completed")
+      navigate(`/practice/attempts/${data.id}/result`, { replace: true });
+  }, [assigned.data, assignedAttemptId, navigate]);
+
   const begin = (restartFlag: boolean) => {
     if (!window.matchMedia?.(SMALL_SCREEN).matches) enterFullscreen();
     primeExamAudio();
@@ -174,7 +185,44 @@ export function ExamRoomPage() {
   };
 
   let content: ReactNode;
-  if (attempt) {
+  if (assignedAttemptId) {
+    if (assigned.isPending) {
+      content = <Waiting label="Đang mở bài làm…" />;
+    } else if (assigned.isError || !assigned.data) {
+      content = (
+        <ErrorCard
+          title="Không mở được bài làm"
+          message={practiceExamError(
+            assigned.error,
+            "Bài làm không còn hiệu lực hoặc không thuộc tài khoản này.",
+          )}
+          backTo={entry.backTo}
+          onRetry={() => void assigned.refetch()}
+        />
+      );
+    } else if (assigned.data.status === "InProgress") {
+      content = (
+        <ExamRunner
+          key={assigned.data.id}
+          attempt={assigned.data}
+          title={assigned.data.source.title || title}
+          backTo={entry.backTo}
+          volume={volume}
+          onVolume={setVolume}
+        />
+      );
+    } else if (assigned.data.status === "Completed") {
+      content = <Waiting label="Đang mở kết quả…" />;
+    } else {
+      content = (
+        <ErrorCard
+          title="Bài làm đã kết thúc"
+          message="Bài làm này đã bị hủy hoặc không còn tiếp tục được. Hãy quay lại lớp để kiểm tra lượt làm bài."
+          backTo={entry.backTo}
+        />
+      );
+    }
+  } else if (attempt) {
     content = (
       <ExamRunner
         key={attempt.id}

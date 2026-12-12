@@ -2,8 +2,8 @@ import { httpClient } from "@/services/http";
 import type { UserRole } from "@/modules/auth";
 import type { TimeRange } from "../components/ui/timeRange";
 import type {
+  AssignableUserStatus,
   CreateUserPayload,
-  ManagedUserStatus,
   UpdateUserPayload,
   UserListFilters,
 } from "../types/user-management.types";
@@ -13,6 +13,7 @@ import {
   managedUserSchema,
   pageSchema,
   parseResponse,
+  resendActivationResponseSchema,
   userStatisticsSchema,
 } from "./schemas";
 
@@ -65,11 +66,17 @@ export const usersApi = {
       (await httpClient.put(`${base}/${id}/role`, { role })).data,
       "PUT admin/users/{id}/role",
     ),
-  changeStatus: async (id: string, status: Exclude<ManagedUserStatus, "Inactive">) =>
+  changeStatus: async (id: string, status: AssignableUserStatus) =>
     parseResponse(
       managedUserDetailSchema,
       (await httpClient.put(`${base}/${id}/status`, { status })).data,
       "PUT admin/users/{id}/status",
+    ),
+  resendActivation: async (id: string) =>
+    parseResponse(
+      resendActivationResponseSchema,
+      (await httpClient.post(`${base}/${id}/resend-activation`)).data,
+      "POST admin/users/{id}/resend-activation",
     ),
   revokeSessions: async (id: string) => {
     await httpClient.post(`${base}/${id}/sessions/revoke`);

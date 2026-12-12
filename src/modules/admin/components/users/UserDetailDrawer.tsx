@@ -1,12 +1,14 @@
 import { useState } from "react";
-import { Lock, LogOut, Pencil, RotateCcw, Trash2, Unlock } from "lucide-react";
+import { Lock, LogOut, Mail, Pencil, RotateCcw, Trash2, Unlock } from "lucide-react";
 
 import { useCurrentUser, type UserRole } from "@/modules/auth";
 import { Select } from "@/shared/components/Select";
+import { toast } from "@/shared/components/ui/Toast/toast-store";
 import {
   useChangeUserRole,
   useChangeUserStatus,
   useDeleteUser,
+  useResendActivation,
   useRestoreUser,
   useRevokeUserSessions,
   useUpdateUser,
@@ -19,10 +21,12 @@ import {
   formatRelative,
   GENDER_LABELS,
   LEVEL_LABELS,
+  resendActivationErrorMessage,
   ROLE_LABELS,
   userErrorMessage,
 } from "../../utils/userManagement";
 import { Button, ConfirmDialog, Drawer, DrawerSection, EmptyState, Facts, Highlights } from "../ui";
+import uiStyles from "../ui/ui.module.css";
 import { RoleBadge, StatusBadge, UserAvatar } from "./UserBadges";
 import { UserFormDialog } from "./UserFormDialog";
 import styles from "./users.module.css";
@@ -90,11 +94,16 @@ function UserDetailContent({ user }: { user: ManagedUserDetail }) {
   const isSelf = currentUser?.id === user.id;
   const isDeleted = Boolean(user.deletedAt);
   const isVerified = Boolean(user.emailVerifiedAt);
+  const isPendingActivation = user.status === "PendingActivation";
   const locked = isSelf || isDeleted;
 
   const [editing, setEditing] = useState(false);
   const [pending, setPending] = useState<PendingAction>(null);
   const [nextRole, setNextRole] = useState<UserRole>(user.role);
+  const [resendFeedback, setResendFeedback] = useState<{
+    tone: "success" | "error";
+    text: string;
+  } | null>(null);
 
   const updateUser = useUpdateUser(user.id);
   const changeRole = useChangeUserRole(user.id);
@@ -102,6 +111,7 @@ function UserDetailContent({ user }: { user: ManagedUserDetail }) {
   const revokeSessions = useRevokeUserSessions(user.id);
   const deleteUser = useDeleteUser(user.id);
   const restoreUser = useRestoreUser();
+  const resendActivation = useResendActivation(user.id);
 
   const open = (action: PendingAction) => {
     [changeRole, changeStatus, revokeSessions, deleteUser, restoreUser].forEach((mutation) =>
@@ -111,6 +121,30 @@ function UserDetailContent({ user }: { user: ManagedUserDetail }) {
   };
   const close = () => setPending(null);
   const errorOf = (error: unknown) => (error ? userErrorMessage(error) : null);
+
+  const handleResendActivation = () => {
+    if (resendActivation.isPending) return;
+    setResendFeedback(null);
+    resendActivation.mutate(undefined, {
+      onSuccess: ({ activationEmailSent }) => {
+        if (activationEmailSent) {
+          const text = "Đã cấp lại mật khẩu tạm và gửi email đến người dùng.";
+          setResendFeedback({ tone: "success", text });
+          toast.success(text);
+        } else {
+          const text =
+            "Đã tạo mật khẩu tạm mới nhưng gửi email thất bại. Vui lòng thử cấp lại sau.";
+          setResendFeedback({ tone: "error", text });
+          toast.error("Gửi email mật khẩu tạm thất bại.");
+        }
+      },
+      onError: (failure) => {
+        const text = resendActivationErrorMessage(failure);
+        setResendFeedback({ tone: "error", text });
+        toast.error(text);
+      },
+    });
+  };
 
   const profile = [
     { label: "Ngày sinh", value: user.dateOfBirth && formatDate(user.dateOfBirth) },
@@ -124,6 +158,12 @@ function UserDetailContent({ user }: { user: ManagedUserDetail }) {
     <>
       {isSelf && <p className={styles.notice}>Đây là tài khoản của bạn.</p>}
       {isDeleted && <p className={styles.notice}>Đang ở thùng rác. Khôi phục để chỉnh sửa.</p>}
+      {!isDeleted && isPendingActivation && (
+        <p className={styles.notice}>
+          Tài khoản đang chờ người dùng đăng nhập lần đầu bằng mật khẩu tạm (hiệu lực 24 giờ) để đặt
+          mật khẩu mới.
+        </p>
+      )}
 
       <Highlights
         items={[
@@ -151,8 +191,12 @@ function UserDetailContent({ user }: { user: ManagedUserDetail }) {
             { label: "Email", value: user.email },
             { label: "Số điện thoại", value: user.phone ?? "—" },
             {
-              label: "Xác thực email",
-              value: isVerified ? formatDateTime(user.emailVerifiedAt) : "Chưa xác thực",
+              label: "Kích hoạt / Email",
+              value: isVerified
+                ? formatDateTime(user.emailVerifiedAt)
+                : isPendingActivation
+                  ? "Chờ kích hoạt"
+                  : "Chưa xác thực",
             },
             { label: "Ngày tạo", value: formatDateTime(user.createdAt) },
             ...(isDeleted ? [{ label: "Ngày xoá", value: formatDateTime(user.deletedAt) }] : []),
@@ -198,6 +242,16 @@ function UserDetailContent({ user }: { user: ManagedUserDetail }) {
             </Button>
           ) : (
             <>
+              {isPendingActivation && (
+                <Button
+                  variant="primary"
+                  icon={<Mail size={16} />}
+                  disabled={resendActivation.isPending}
+                  onClick={handleResendActivation}
+                >
+                  {resendActivation.isPending ? "Đang cấp lại..." : "Cấp lại mật khẩu tạm"}
+                </Button>
+              )}
               <Button
                 icon={<Pencil size={16} />}
                 onClick={() => {
@@ -215,23 +269,24 @@ function UserDetailContent({ user }: { user: ManagedUserDetail }) {
               >
                 Đăng xuất thiết bị
               </Button>
-              {user.status === "Suspended" ? (
+              {user.status === "Suspended" || user.status === "Inactive" ? (
                 <Button
                   icon={<Unlock size={16} />}
-                  disabled={isSelf}
+                  disabled={isSelf || !isVerified}
+                  title={isVerified ? undefined : "Tài khoản chưa kích hoạt"}
                   onClick={() => open("activate")}
                 >
-                  Mở khoá
+                  {user.status === "Suspended" ? "Mở khóa" : "Kích hoạt lại"}
                 </Button>
               ) : (
                 <Button
                   variant="danger-outline"
                   icon={<Lock size={16} />}
                   disabled={isSelf || !isVerified}
-                  title={isVerified ? undefined : "Tài khoản chưa xác thực email"}
+                  title={isVerified ? undefined : "Tài khoản chưa kích hoạt"}
                   onClick={() => open("suspend")}
                 >
-                  Khoá
+                  Khóa
                 </Button>
               )}
               <Button
@@ -245,6 +300,15 @@ function UserDetailContent({ user }: { user: ManagedUserDetail }) {
             </>
           )}
         </div>
+        {resendFeedback && (
+          <p
+            className={resendFeedback.tone === "success" ? styles.notice : uiStyles.formError}
+            role={resendFeedback.tone === "success" ? "status" : "alert"}
+            style={{ marginTop: 10 }}
+          >
+            {resendFeedback.text}
+          </p>
+        )}
       </DrawerSection>
 
       {editing && (
@@ -282,10 +346,10 @@ function UserDetailContent({ user }: { user: ManagedUserDetail }) {
       />
       <ConfirmDialog
         open={pending === "suspend"}
-        title="Khoá tài khoản"
+        title="Khóa tài khoản"
         tone="danger"
-        description="Người dùng bị đăng xuất và không đăng nhập được cho tới khi mở khoá."
-        confirmLabel="Khoá"
+        description="Người dùng bị đăng xuất và không đăng nhập được cho tới khi mở khóa."
+        confirmLabel="Khóa"
         pending={changeStatus.isPending}
         error={errorOf(changeStatus.error)}
         onClose={close}
@@ -293,9 +357,9 @@ function UserDetailContent({ user }: { user: ManagedUserDetail }) {
       />
       <ConfirmDialog
         open={pending === "activate"}
-        title="Mở khoá tài khoản"
+        title="Kích hoạt lại tài khoản"
         description="Người dùng đăng nhập lại được bằng mật khẩu hiện tại."
-        confirmLabel="Mở khoá"
+        confirmLabel="Xác nhận"
         pending={changeStatus.isPending}
         error={errorOf(changeStatus.error)}
         onClose={close}

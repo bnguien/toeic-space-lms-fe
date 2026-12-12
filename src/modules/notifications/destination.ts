@@ -1,3 +1,39 @@
+const SAFE_PARAMS = new Set(["assignmentId", "tab", "session", "view", "meetingId"]);
+
+/** An in-app learner path from the Backend, restricted to the class workspace and safe query keys. */
+function learnerPath(path: string | null): string | null {
+  if (!path || !path.startsWith("/") || path.startsWith("//") || /[\\%\s]/.test(path)) return null;
+  let url: URL;
+  try {
+    url = new URL(path, "https://lms.invalid");
+  } catch {
+    return null;
+  }
+  if (!/^\/my-classes(?:\/[\w-]+(?:\/assignments\/[\w-]+)?)?$/.test(url.pathname)) return null;
+  const params = new URLSearchParams();
+  for (const [key, value] of url.searchParams) {
+    if (!SAFE_PARAMS.has(key) || !/^[\w-]+$/.test(value)) return null;
+    params.set(key, value);
+  }
+  if (params.has("assignmentId") && !params.has("tab")) params.set("tab", "assignments");
+  if (/^\/my-classes\/[\w-]+$/.test(url.pathname) && params.has("assignmentId"))
+    return `${url.pathname}/assignments/${params.get("assignmentId")}`;
+  const query = params.toString();
+  return `${url.pathname}${query ? `?${query}` : ""}`;
+}
+
+/** An assignment notice always lands on the class assignment tab, even if the Backend sent another tab. */
+function assignmentTab(path: string): string {
+  const url = new URL(path, "https://lms.invalid");
+  url.searchParams.set("tab", "assignments");
+  return `${url.pathname}?${url.searchParams.toString()}`;
+}
+
+export function meetingClass(type: string, path: string | null) {
+  if (type !== "InstantMeetingStarted" && type !== "InstantMeetingEnded") return null;
+  return learnerPath(path)?.match(/^\/my-classes\/([\w-]+)(?:\?|$)/)?.[1] ?? null;
+}
+
 // Only authenticated LMS screens appropriate for this recipient can be opened from a notice.
 export function destination(
   type: string,
@@ -9,6 +45,8 @@ export function destination(
   const student = role === "User";
   const teacher = role === "Teacher";
   const classes = student ? "/my-classes" : teacher ? "/teacher/classes" : null;
+  const classId = meetingClass(type, path);
+  if (classId && student && id) return `/my-classes/${classId}?tab=learn&meetingId=${id}`;
   switch (type) {
     case "StudentWithdrawn":
     case "TeacherUnassigned":
@@ -30,7 +68,17 @@ export function destination(
       if (teacher && id) return `/teacher/schedule?session=${id}`;
       return student ? "/my-classes?tab=calendar" : teacher ? "/teacher/schedule" : null;
     case "AssignmentPublished":
-      return student && id ? `/my-classes/${id}?tab=assignments` : classes;
+      if (student) {
+        const linked = learnerPath(path);
+        if (linked) return assignmentTab(linked);
+        return id ? `/my-classes/${id}?tab=assignments` : classes;
+      }
+      if (teacher && id) return `${classes}?class=${id}&view=assignments`;
+      if (role === "Admin" && id) return `/admin/classes/list/${id}`;
+      return classes;
+    case "AssignmentFilesSubmitted":
+      if (teacher && id) return `${classes}?class=${id}&view=assignments`;
+      return teacher ? classes : null;
     case "ScheduleCreated":
       return student ? "/my-classes?tab=calendar" : teacher ? "/teacher/schedule" : null;
     case "AttendanceAbsent":
@@ -38,6 +86,13 @@ export function destination(
       return student ? "/my-classes?tab=attendance" : null;
     case "GradePublished":
     case "GradeUnpublished":
+    case "AssignmentFeedbackPublished":
+      if (!student) return null;
+      {
+        const linked = learnerPath(path);
+        if (linked) return linked;
+        return id ? `/my-classes/${id}?tab=results` : "/my-classes";
+      }
     case "AssignmentOverdue":
       if (!student) return null;
       return id ? `/my-classes/${id}?tab=results` : "/my-classes";
@@ -48,12 +103,6 @@ export function destination(
     case "PasswordChanged":
     case "RoleChanged":
       return teacher ? "/teacher/settings" : "/profile";
-    case "TuitionCreated":
-    case "TuitionPaymentRecorded":
-    case "TuitionWaived":
-      return student && id ? `/tuition/${id}` : null;
-    case "ReconciliationRequired":
-      return role === "Admin" ? "/admin/tuition/statements" : null;
   }
   if (
     type !== "ExamAttemptScored" ||

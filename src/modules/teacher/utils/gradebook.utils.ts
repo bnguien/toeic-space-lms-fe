@@ -1,10 +1,5 @@
 import { isAxiosError } from "axios";
-import type {
-  AssignmentKind,
-  CellStatus,
-  GradebookCell,
-  GradebookClassStatus,
-} from "../types/gradebook.types";
+import type { AssignmentKind, CellStatus, GradebookClassStatus } from "../types/gradebook.types";
 
 export type GradebookBadgeTone = "theme" | "blue" | "rose" | "green" | "pearl" | "neutral";
 
@@ -19,6 +14,15 @@ export const classStatusLabels: Record<GradebookClassStatus, string> = {
 export const assignmentKindLabels: Record<AssignmentKind, string> = {
   Test: "Đề thi",
   PracticeSet: "Bộ luyện tập",
+  FileAssignment: "Bài tập bằng file",
+};
+
+export const gradingStatusLabels: Record<string, string> = {
+  Ungraded: "Chờ chấm",
+  GradedNotSelected: "Đã chấm · chưa chọn",
+  GradedUnpublished: "Đã chấm · chưa công bố",
+  Published: "Đã công bố",
+  AwaitingResult: "Chờ kết quả",
 };
 
 export function formatPercent(value: number | null | undefined): string {
@@ -69,6 +73,8 @@ export function cellStatusLabel(status: CellStatus): string {
       return "Quá hạn";
     case "Pending":
       return "Chờ công bố";
+    case "Submitted":
+      return "Đã nộp";
     default:
       return "Chưa làm";
   }
@@ -84,14 +90,22 @@ export function cellStatusTone(status: CellStatus): GradebookBadgeTone {
       return "rose";
     case "Pending":
       return "blue";
+    case "Submitted":
+      return "blue";
     default:
       return "neutral";
   }
 }
 
-export function formatCellDetail(
-  cell: Pick<GradebookCell, "rawScore" | "correct" | "total">,
-): string | null {
+export function formatCellDetail(cell: {
+  rawScore: number | null;
+  correct: number | null;
+  total: number | null;
+  manualScore?: number | null;
+  maxScore?: number | null;
+}): string | null {
+  if (cell.manualScore != null)
+    return `${cell.manualScore.toLocaleString("vi-VN", { maximumFractionDigits: 2 })}/${cell.maxScore ?? 100}`;
   if (cell.rawScore != null) return `${cell.rawScore}/990`;
   if (cell.correct != null && cell.total != null && cell.total > 0) {
     return `${cell.correct}/${cell.total} câu`;

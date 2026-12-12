@@ -100,24 +100,6 @@ export const IconCourses = ({ size = 20, className, ...props }: IconProps) => (
   </svg>
 );
 
-export const IconRevenue = ({ size = 20, className, ...props }: IconProps) => (
-  <svg
-    width={size}
-    height={size}
-    viewBox="0 0 24 24"
-    fill="none"
-    stroke="currentColor"
-    strokeWidth="1.8"
-    strokeLinecap="round"
-    strokeLinejoin="round"
-    className={className}
-    {...props}
-  >
-    <rect x="2" y="5" width="20" height="14" rx="2" />
-    <line x1="2" y1="10" x2="22" y2="10" />
-  </svg>
-);
-
 export const IconAnalytics = ({ size = 20, className, ...props }: IconProps) => (
   <svg
     width={size}

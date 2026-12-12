@@ -4,20 +4,16 @@ import { env } from "@/config/env";
 import { httpClient } from "@/services/http";
 
 import type {
+  ActivateAccountPayload,
   AuthResponse,
   ChangePasswordPayload,
   LoginPayload,
+  LoginResponse,
   NewPasswordPayload,
   PasswordResetRequest,
   PasswordResetResponse,
   PasswordResetVerification,
   PasswordResetVerificationResponse,
-  RegisterPayload,
-  RegisterResponse,
-  ResendVerificationPayload,
-  ResendVerificationResponse,
-  VerifyEmailPayload,
-  VerifyEmailResponse,
 } from "../types/auth.types";
 
 const AUTH_BASE = "/identity/api/auth";
@@ -69,17 +65,11 @@ export const authApi = {
   },
 
   login: async (payload: LoginPayload) =>
-    (await authClient.post<AuthResponse>(`${AUTH_BASE}/login`, payload)).data,
+    (await authClient.post<LoginResponse>(`${AUTH_BASE}/login`, payload)).data,
 
-  register: async (payload: RegisterPayload) =>
-    (await authClient.post<RegisterResponse>(`${AUTH_BASE}/register`, payload)).data,
-
-  verifyEmail: async (payload: VerifyEmailPayload) =>
-    (await authClient.post<VerifyEmailResponse>(`${AUTH_BASE}/verify-email`, payload)).data,
-
-  resendVerification: async (payload: ResendVerificationPayload) =>
-    (await authClient.post<ResendVerificationResponse>(`${AUTH_BASE}/resend-verification`, payload))
-      .data,
+  activateAccount: async (payload: ActivateAccountPayload) => {
+    await authClient.post(`${AUTH_BASE}/activate-account`, payload);
+  },
 
   refresh: async () =>
     (await authClient.post<AuthResponse>(`${AUTH_BASE}/refresh`, null, { headers: CSRF_HEADERS }))

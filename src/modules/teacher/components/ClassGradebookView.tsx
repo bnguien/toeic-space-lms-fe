@@ -17,6 +17,7 @@ import {
   formatDate,
   formatPercent,
   gradebookErrorMessage,
+  gradingStatusLabels,
   triggerBlobDownload,
 } from "../utils/gradebook.utils";
 import { StudentProgressDrawer } from "./StudentProgressDrawer";
@@ -323,10 +324,20 @@ export function ClassGradebookView({
                       <div className={styles.assignmentHead}>
                         <span className={styles.assignmentTitle}>{assignment.title}</span>
                         <span className={styles.assignmentMeta}>
-                          Hạn: {formatDate(assignment.dueAt)} · TB:{" "}
-                          {formatPercent(assignment.averagePercent)}
+                          Hạn: {formatDate(assignment.dueAt)} ·{" "}
+                          {assignment.kind === "FileAssignment"
+                            ? `Tối đa: ${(assignment.maxScore ?? 100).toLocaleString("vi-VN")}`
+                            : `TB: ${formatPercent(assignment.averagePercent)}`}
                         </span>
                         <div className={styles.assignmentActions}>
+                          {assignment.kind === "FileAssignment" && !readOnly && (
+                            <ButtonLink
+                              size="sm"
+                              to={`/teacher/classes?class=${classId}&view=assignments&assignment=${assignment.id}&grade=1`}
+                            >
+                              Chấm bài
+                            </ButtonLink>
+                          )}
                           {assignment.requiresPublication ? (
                             <>
                               <Badge tone={assignment.isPublished ? "green" : "pearl"}>
@@ -416,15 +427,40 @@ export function ClassGradebookView({
                           {cell.scorePercent != null ? (
                             <div className={styles.scoreCell}>
                               <span className={styles.scoreValue}>
-                                {formatPercent(cell.scorePercent)}
+                                {assignment.kind === "FileAssignment" && cell.manualScore != null
+                                  ? `${cell.manualScore.toLocaleString("vi-VN")} / ${cell.maxScore ?? assignment.maxScore ?? 100}`
+                                  : formatPercent(cell.scorePercent)}
                               </span>
-                              {detail && <span className={styles.scoreSub}>{detail}</span>}
+                              {detail && assignment.kind !== "FileAssignment" && (
+                                <span className={styles.scoreSub}>{detail}</span>
+                              )}
+                              {assignment.kind === "FileAssignment" &&
+                                cell.gradingStatus &&
+                                cell.gradingStatus !== "Published" && (
+                                  <span className={styles.scoreSub}>
+                                    {gradingStatusLabels[cell.gradingStatus] ?? cell.gradingStatus}
+                                  </span>
+                                )}
                               {cell.status === "Late" && <Badge tone="pearl">Nộp muộn</Badge>}
                             </div>
                           ) : (
-                            <Badge tone={cellStatusTone(cell.status)}>
-                              {cellStatusLabel(cell.status)}
-                            </Badge>
+                            <div className={styles.scoreCell}>
+                              <Badge tone={cellStatusTone(cell.status)}>
+                                {cellStatusLabel(cell.status)}
+                              </Badge>
+                              {assignment.kind === "FileAssignment" && cell.gradingStatus && (
+                                <span className={styles.scoreSub}>
+                                  {gradingStatusLabels[cell.gradingStatus] ?? cell.gradingStatus}
+                                </span>
+                              )}
+                              {assignment.kind === "FileAssignment" &&
+                                cell.submissionCount != null && (
+                                  <span className={styles.scoreSub}>
+                                    {cell.submissionCount} lượt nộp
+                                    {cell.isLate ? " · muộn" : ""}
+                                  </span>
+                                )}
+                            </div>
                           )}
                         </td>
                       );

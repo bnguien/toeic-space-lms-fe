@@ -1,18 +1,29 @@
 import { useMemo, useState } from "react";
-import { Button, DataTable, Modal, type Column } from "./ui";
+import { Badge, Button, DataTable, Modal, type Column } from "./ui";
 import type { StudentConflictPreview } from "@/shared/types/student-conflicts.types";
 import {
   isStudentConflictPreviewError,
   previewStudentConflictsBeforeSave,
 } from "@/shared/utils/student-conflicts";
 import { StudentConflictWarningDialog } from "@/shared/components/ui";
+import { StatusBadge } from "./users/UserBadges";
 import { useEligibleStudents } from "../hooks/useClassEnrollments";
 import type { BulkEnrollmentResult, StudentOption } from "../types/enrollment.types";
+import type { ManagedUserStatus } from "../types/user-management.types";
 import { enrollmentErrorMessage, enrollmentRowErrorMessage } from "../utils/enrollmentError";
+import { STATUS_LABELS } from "../utils/userManagement";
 import styles from "./classEnrollments.module.css";
 
 const PAGE_SIZE = 20;
 const MAX_SELECTED = 1000;
+
+function renderCandidateStatus(status?: string | null) {
+  if (!status) return <span className={styles.muted}>—</span>;
+  if (status in STATUS_LABELS) {
+    return <StatusBadge status={status as ManagedUserStatus} />;
+  }
+  return <Badge>{status}</Badge>;
+}
 
 export function StudentEnrollmentDialog({
   pending,
@@ -33,6 +44,7 @@ export function StudentEnrollmentDialog({
   const [search, setSearch] = useState("");
   const [page, setPage] = useState(1);
   const [selected, setSelected] = useState<StudentOption[]>([]);
+  const [knownStudents, setKnownStudents] = useState<Record<string, StudentOption>>({});
   const [selectionError, setSelectionError] = useState("");
   const [result, setResult] = useState<BulkEnrollmentResult | null>(null);
   const [previewing, setPreviewing] = useState(false);
@@ -49,6 +61,16 @@ export function StudentEnrollmentDialog({
     visible.length > 0 && visible.every((student) => selectedIds.has(student.id));
   const busy = pending || previewing || proceeding;
 
+  const rememberStudents = (items: StudentOption[]) => {
+    setKnownStudents((prev) => {
+      const next = { ...prev };
+      for (const item of items) {
+        next[item.id] = item;
+      }
+      return next;
+    });
+  };
+
   const toggleStudent = (student: StudentOption) => {
     if (busy || students.isFetching) return;
     setSelectionError("");
@@ -59,6 +81,7 @@ export function StudentEnrollmentDialog({
     } else if (selected.length >= MAX_SELECTED) {
       setSelectionError("Chỉ được chọn tối đa 1.000 học viên mỗi lần.");
     } else {
+      rememberStudents([student]);
       setSelected((current) => [...current, student]);
     }
   };
@@ -74,6 +97,7 @@ export function StudentEnrollmentDialog({
         setSelectionError("Chỉ được chọn tối đa 1.000 học viên mỗi lần.");
         return;
       }
+      rememberStudents(additional);
       setSelected((current) => [...current, ...additional]);
     }
     setSelectionError("");
@@ -99,6 +123,12 @@ export function StudentEnrollmentDialog({
     },
     { key: "name", header: "Học viên", render: (row) => row.fullName || "Chưa có tên" },
     { key: "email", header: "Email", render: (row) => row.email || "Chưa có email" },
+    {
+      key: "status",
+      header: "Trạng thái tài khoản",
+      nowrap: true,
+      render: (row) => renderCandidateStatus(row.status),
+    },
   ];
 
   const submit = async () => {
@@ -156,6 +186,15 @@ export function StudentEnrollmentDialog({
       setProceeding(false);
     }
   };
+
+  const studentLabel = (studentId: string) => {
+    const student = knownStudents[studentId] ?? selected.find((item) => item.id === studentId);
+    if (!student) return `Mã học viên: ${studentId}`;
+    return student.email ? `${student.fullName} (${student.email})` : student.fullName;
+  };
+
+  const succeededItems = result?.items.filter((item) => Boolean(item.enrollmentId)) ?? [];
+  const failedItems = result?.items.filter((item) => !item.enrollmentId) ?? [];
 
   return (
     <Modal
@@ -227,7 +266,7 @@ export function StudentEnrollmentDialog({
         error={students.isError ? enrollmentErrorMessage(students.error) : undefined}
         onRetry={() => void students.refetch()}
         emptyTitle="Không tìm thấy học viên phù hợp"
-        emptyDescription="Thử tìm bằng tên hoặc email khác. Chỉ học viên đủ điều kiện mới được hiển thị."
+        emptyDescription="Thử tìm bằng tên hoặc email khác. Học viên đang hoạt động hoặc chờ kích hoạt đều có thể được chọn."
         pagination={
           students.data && {
             page,
@@ -262,19 +301,28 @@ export function StudentEnrollmentDialog({
             Đã thêm {result.enrolledCount}/{result.totalCount} học viên; {result.failedCount} không
             thành công.
           </p>
-          {result.failedCount > 0 && (
+          {succeededItems.length > 0 && (
             <div className={styles.importFailures}>
-              <strong>Học viên chưa ghi danh:</strong>
+              <strong>Đã thêm thành công ({succeededItems.length}):</strong>
               <ul>
-                {result.items
-                  .filter((item) => item.code)
-                  .map((item) => (
-                    <li key={item.index}>
-                      {selected.find((student) => student.id === item.studentId)?.fullName ||
-                        `Mã học viên: ${item.studentId}`}
-                      : {enrollmentRowErrorMessage(item.code)}
-                    </li>
-                  ))}
+                {succeededItems.map((item) => (
+                  <li key={`ok-${item.index}-${item.studentId}`}>{studentLabel(item.studentId)}</li>
+                ))}
+              </ul>
+            </div>
+          )}
+          {failedItems.length > 0 && (
+            <div className={styles.importFailures}>
+              <strong>
+                Học viên chưa ghi danh ({failedItems.length} — đã giữ lại để thử lại):
+              </strong>
+              <ul>
+                {failedItems.map((item) => (
+                  <li key={`fail-${item.index}-${item.studentId}`}>
+                    {studentLabel(item.studentId)}:{" "}
+                    {enrollmentRowErrorMessage(item.code, item.message)}
+                  </li>
+                ))}
               </ul>
             </div>
           )}

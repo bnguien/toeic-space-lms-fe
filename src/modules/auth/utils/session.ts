@@ -7,7 +7,14 @@ import { repairVietnameseText } from "@/shared/utils/text";
 
 import { authApi } from "../api/auth.api";
 import { useAuthStore } from "../store/auth.store";
-import type { AuthResponse, AuthUser, LoginPayload } from "../types/auth.types";
+import type {
+  AuthResponse,
+  AuthUser,
+  FirstLoginResponse,
+  LoginPayload,
+  LoginResponse,
+  SignInResult,
+} from "../types/auth.types";
 
 const REFRESH_LOCK = "toeicspace-auth-refresh";
 const SESSION_CHANNEL = "toeicspace-auth";
@@ -177,8 +184,24 @@ export async function restoreSession(force = false) {
   }
 }
 
-export async function signIn(payload: LoginPayload): Promise<AuthUser> {
+function isFirstLoginResponse(response: LoginResponse): response is FirstLoginResponse {
+  return (
+    "requiresPasswordChange" in response &&
+    response.requiresPasswordChange === true &&
+    typeof response.activationToken === "string" &&
+    response.activationToken.length > 0
+  );
+}
+
+export async function signIn(payload: LoginPayload): Promise<SignInResult> {
   const response = await withRefreshLock(() => authApi.login(payload));
+
+  if (isFirstLoginResponse(response)) {
+    return {
+      kind: "requiresPasswordChange",
+      activationToken: response.activationToken,
+    };
+  }
 
   // Never show data cached for a previous account.
   queryClient?.clear();
@@ -198,7 +221,7 @@ export async function signIn(payload: LoginPayload): Promise<AuthUser> {
   // Fetch full user profile immediately in background to sync latest avatar & info
   void syncUserProfile(response.user.id);
 
-  return userWithAvatar;
+  return { kind: "signedIn", user: userWithAvatar };
 }
 
 export async function signOut() {

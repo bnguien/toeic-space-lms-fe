@@ -13,6 +13,9 @@ const todayLabel = (at: number) => {
 };
 const dueOf = (item: ClassAssignment) =>
   item.dueAt ? Date.parse(item.dueAt) : Number.POSITIVE_INFINITY;
+/** Submitted work counts even before a manual score or publication. */
+const isDone = (status: string) =>
+  status === "Completed" || status === "Late" || status === "Submitted" || status === "Pending";
 
 /**
  * Assignments of the selected period, by due date, with a "today" line between past and upcoming deadlines.
@@ -47,7 +50,13 @@ export function AssignmentTable({
       render: (item) => (
         <span className={styles.cellMain}>
           <strong>{item.title}</strong>
-          <small>{item.kind === "Test" ? "Đề thi" : "Bộ luyện tập"}</small>
+          <small>
+            {item.kind === "Test"
+              ? "Đề thi"
+              : item.kind === "PracticeSet"
+                ? "Bộ luyện tập"
+                : "Bài tập bằng file"}
+          </small>
         </span>
       ),
     },
@@ -178,7 +187,7 @@ export function StudentTable({
       align: "right",
       render: (row) => {
         const cells = inPeriod(row);
-        const done = cells.filter((cell) => cell.scorePercent !== null).length;
+        const done = cells.filter((cell) => isDone(cell.status)).length;
         return (
           <span className={done < cells.length ? styles.cellDue : undefined}>
             {done}/{cells.length}
@@ -219,8 +228,8 @@ export function StudentTable({
   ];
   const rows = [...(gradebook?.rows ?? [])].sort(
     (a, b) =>
-      inPeriod(b).filter((cell) => cell.scorePercent === null).length -
-        inPeriod(a).filter((cell) => cell.scorePercent === null).length ||
+      inPeriod(b).filter((cell) => !isDone(cell.status)).length -
+        inPeriod(a).filter((cell) => !isDone(cell.status)).length ||
       a.name.localeCompare(b.name, "vi"),
   );
   return (

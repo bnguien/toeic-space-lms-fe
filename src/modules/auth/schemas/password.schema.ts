@@ -1,6 +1,6 @@
 import { z } from "zod";
 
-import { SPECIAL_CHAR_REGEX } from "./register.schema";
+export const SPECIAL_CHAR_REGEX = /[^\p{L}\p{N}\s]/u;
 
 export const passwordResetRequestSchema = z.object({
   email: z

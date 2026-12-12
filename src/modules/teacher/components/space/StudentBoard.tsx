@@ -2,7 +2,7 @@ import type { ReactNode } from "react";
 import { X } from "lucide-react";
 import { spaceStyles as styles } from "@/shared/components/Space";
 import { attendanceStatusLabels, type AttendanceRosterEntry } from "../../api/attendance.api";
-import type { Gradebook, GradebookRow } from "../../types/teacher-space.types";
+import type { Gradebook, GradebookCell, GradebookRow } from "../../types/teacher-space.types";
 
 interface Line {
   id: string;
@@ -13,6 +13,30 @@ interface Line {
 }
 
 const percent = (value: number | null) => (value === null ? "–" : `${Math.round(value)}%`);
+// Submission and grading are separate: an ungraded file submission still counts as submitted.
+const hasSubmitted = (cell: GradebookCell | undefined) =>
+  Boolean(
+    cell &&
+    (cell.submissionCount ||
+      cell.latestSubmissionId ||
+      cell.submittedAt ||
+      cell.scorePercent != null ||
+      ["Submitted", "Pending", "Completed", "Late"].includes(cell.status)),
+  );
+const resultLabel = (cell: GradebookCell) =>
+  cell.scorePercent != null
+    ? percent(cell.scorePercent)
+    : cell.manualScore != null
+      ? `${cell.manualScore}/${cell.maxScore ?? 100}`
+      : cell.status === "Pending"
+        ? "Chờ công bố"
+        : "Chờ chấm";
+const resultNote = (cell: GradebookCell) =>
+  cell.submissionCount
+    ? `${cell.submissionCount} lượt nộp${cell.isLate ? " · Nộp trễ" : ""}`
+    : cell.status === "Pending"
+      ? "Chờ công bố"
+      : `${cell.correct ?? "–"}/${cell.total ?? "–"} câu${cell.status === "Late" ? " · Nộp trễ" : ""}`;
 
 /**
  * Left column for a class, an assignment or a session: students who still owe work first,
@@ -29,6 +53,8 @@ export function StudentBoard({
   roster,
   onClose,
   footer,
+  onSelectStudent,
+  selectedStudentId,
 }: {
   eyebrow: string;
   title: string;
@@ -44,6 +70,8 @@ export function StudentBoard({
   roster?: AttendanceRosterEntry[];
   onClose?: () => void;
   footer?: ReactNode;
+  onSelectStudent?: (studentId: string) => void;
+  selectedStudentId?: string | null;
 }) {
   const attendance = new Map(roster?.map((entry) => [entry.studentId, entry.status]));
   const presence = (row: GradebookRow) => {
@@ -63,7 +91,7 @@ export function StudentBoard({
         titles.has(cell.assignmentId) && (!assignmentIds || assignmentIds.has(cell.assignmentId)),
     );
     pending = cells
-      .filter((cell) => cell.scorePercent === null)
+      .filter((cell) => !hasSubmitted(cell))
       .sort((a, b) => Number(b.status === "Overdue") - Number(a.status === "Overdue"))
       .map((cell) => ({
         id: cell.assignmentId,
@@ -73,12 +101,12 @@ export function StudentBoard({
         tone: "pink",
       }));
     done = cells
-      .filter((cell) => cell.scorePercent !== null)
+      .filter((cell) => hasSubmitted(cell))
       .map((cell) => ({
         id: cell.assignmentId,
         name: titles.get(cell.assignmentId)!,
-        note: `${cell.correct ?? "–"}/${cell.total ?? "–"} câu${cell.status === "Late" ? " · Nộp trễ" : ""}`,
-        value: percent(cell.scorePercent),
+        note: resultNote(cell),
+        value: resultLabel(cell),
       }));
   } else if (assignmentId) {
     const withCell = rows.map((row) => ({
@@ -86,7 +114,7 @@ export function StudentBoard({
       cell: row.cells.find((cell) => cell.assignmentId === assignmentId),
     }));
     pending = withCell
-      .filter(({ cell }) => !cell || cell.scorePercent === null)
+      .filter(({ cell }) => !hasSubmitted(cell))
       .sort((a, b) => Number(b.cell?.status === "Overdue") - Number(a.cell?.status === "Overdue"))
       .map(({ row, cell }) => ({
         id: row.studentId,
@@ -96,13 +124,13 @@ export function StudentBoard({
         tone: "pink",
       }));
     done = withCell
-      .filter(({ cell }) => cell && cell.scorePercent !== null)
+      .filter(({ cell }) => hasSubmitted(cell))
       .sort((a, b) => (b.cell!.scorePercent ?? 0) - (a.cell!.scorePercent ?? 0))
       .map(({ row, cell }) => ({
         id: row.studentId,
         name: row.name,
-        note: `${cell!.correct ?? "–"}/${cell!.total ?? "–"} câu${cell!.status === "Late" ? " · Nộp trễ" : ""}`,
-        value: percent(cell!.scorePercent),
+        note: resultNote(cell!),
+        value: resultLabel(cell!),
       }));
   } else {
     pending = rows
@@ -136,12 +164,30 @@ export function StudentBoard({
       ) : (
         <ul className={styles.rows}>
           {lines.map((line) => (
-            <li key={line.id} className={styles.row} data-tone={line.tone}>
-              <span>
-                <strong>{line.name}</strong>
-                <small>{line.note}</small>
-              </span>
-              {line.tone ? <em>{line.value}</em> : <b>{line.value}</b>}
+            <li key={line.id}>
+              {onSelectStudent ? (
+                <button
+                  type="button"
+                  className={styles.row}
+                  data-tone={line.tone}
+                  aria-pressed={line.id === selectedStudentId}
+                  onClick={() => onSelectStudent(line.id)}
+                >
+                  <span>
+                    <strong>{line.name}</strong>
+                    <small>{line.note}</small>
+                  </span>
+                  {line.tone ? <em>{line.value}</em> : <b>{line.value}</b>}
+                </button>
+              ) : (
+                <div className={styles.row} data-tone={line.tone}>
+                  <span>
+                    <strong>{line.name}</strong>
+                    <small>{line.note}</small>
+                  </span>
+                  {line.tone ? <em>{line.value}</em> : <b>{line.value}</b>}
+                </div>
+              )}
             </li>
           ))}
         </ul>
@@ -165,7 +211,11 @@ export function StudentBoard({
         </div>
         <p className={styles.total}>
           <b>{pending.length}</b>
-          {student ? "bài chưa làm" : assignmentId ? "em chưa nộp" : "em chưa làm xong bài"}
+          {student
+            ? "bài chưa làm"
+            : assignmentId
+              ? "học sinh chưa nộp"
+              : "học sinh chưa làm xong bài"}
         </p>
         {gradebook?.isSample && <span className={styles.sample}>Dữ liệu mẫu</span>}
         {loading ? (
