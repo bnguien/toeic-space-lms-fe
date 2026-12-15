@@ -1404,6 +1404,19 @@ button.taskCta:hover {
   .head h1 span {
     display: none;
   }
+  /* The view switch and its actions scroll inside the header instead of widening the page: a wider page moves
+     every position: fixed element (the teacher assistant button) off a phone's screen. */
+  .headEnd {
+    flex: 1 1 100%;
+    min-width: 0;
+    max-width: 100%;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+  .headEnd button {
+    flex: none;
+    white-space: nowrap;
+  }
   .body {
     order: 2;
     overflow: visible;
