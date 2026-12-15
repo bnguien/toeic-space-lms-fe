@@ -1,4 +1,5 @@
 import { useAuthStore } from "@/modules/auth";
+import { onTeacherDataChanged } from "@/shared/utils/teacherDataChanged";
 import { messagingApi } from "../api/messaging.api";
 import { MessagingHubClient, createMessagingHub } from "../api/messagingHub";
 import { createMessagingStore } from "./messagingStore";
@@ -27,4 +28,11 @@ useAuthStore.subscribe(() => {
   if (user === lastUser) return;
   lastUser = user;
   messagingStore.getState().stop();
+});
+
+// The teacher assistant sent messages on the teacher's behalf: refresh the list and the navbar badge.
+onTeacherDataChanged(({ entities }) => {
+  if (!entities.includes("message") || signedInUser() === null) return;
+  void messagingStore.getState().loadConversations();
+  void messagingStore.getState().refreshUnread();
 });
