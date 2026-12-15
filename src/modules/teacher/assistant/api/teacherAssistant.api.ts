@@ -4,6 +4,7 @@ import { z } from "zod";
 import type {
   AssistantReply,
   AssistantTaskState,
+  ChatTurn,
   TeacherAssistantPort,
 } from "../utils/assistantSession";
 import { readApprovals, type TeacherPageContext } from "../utils/teacherBlocks";
@@ -66,10 +67,14 @@ function parse<S extends z.ZodTypeAny>(schema: S, data: unknown): z.output<S> {
 
 export function createTeacherAssistantApi(http: HttpLike): TeacherAssistantPort {
   return {
-    ask: async (text: string, context: TeacherPageContext): Promise<AssistantReply> =>
+    ask: async (
+      text: string,
+      context: TeacherPageContext,
+      history: ChatTurn[] = [],
+    ): Promise<AssistantReply> =>
       parse(
         replySchema,
-        (await http.post(`${TEACHER_ASSISTANT_BASE}/messages`, { text, context })).data,
+        (await http.post(`${TEACHER_ASSISTANT_BASE}/messages`, { text, context, history })).data,
       ),
     task: async (taskId: string): Promise<AssistantTaskState> =>
       parse(

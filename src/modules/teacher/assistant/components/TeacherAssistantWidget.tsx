@@ -114,6 +114,10 @@ export function TeacherAssistantWidget({
     [messages],
   );
   const looseApprovals = approvals.filter((approval) => !inlineIds.has(approval.id));
+  // A decided card stays visible ("Đã xác nhận") but is no longer listed under "Chờ xác nhận".
+  const stillWaiting = looseApprovals.some(
+    (approval) => approval.state !== "approved" && approval.state !== "rejected",
+  );
   const waitingTask = messages.some((m) => m.status === "pending" && m.taskId);
 
   const renderMessage = (message: ChatMessage) => {
@@ -223,8 +227,11 @@ export function TeacherAssistantWidget({
             )}
             {messages.map(renderMessage)}
             {looseApprovals.length > 0 && (
-              <section className={styles.pendingList} aria-label="Thao tác chờ xác nhận">
-                <h3>Chờ xác nhận</h3>
+              <section
+                className={styles.pendingList}
+                aria-label={stillWaiting ? "Thao tác chờ xác nhận" : "Thao tác đã quyết định"}
+              >
+                <h3>{stillWaiting ? "Chờ xác nhận" : "Đã quyết định"}</h3>
                 {looseApprovals.map((approval) => (
                   <ApprovalCard
                     key={approval.id}
