@@ -106,6 +106,18 @@
 .tab:hover {
   background: #3a4360;
 }
+.tabBadge {
+  min-width: 20px;
+  padding: 0 6px;
+  border: 2px solid var(--ink);
+  border-radius: 999px;
+  background: var(--pink);
+  color: #fff;
+  font-size: 11.5px;
+  font-weight: 800;
+  line-height: 16px;
+  text-align: center;
+}
 .tab.tabActive {
   border-color: var(--blue);
   background: var(--blue);
@@ -1435,6 +1447,23 @@ button.taskCta:hover {
   }
   .chip span {
     display: none;
+  }
+}
+/* Điện thoại: tab không đang mở chỉ còn icon (tên vẫn đọc được cho trình đọc màn hình), để cả 4 tab và badge
+   tin nhắn luôn nằm trong màn hình thay vì bị đẩy khuất sang phải. */
+@media (max-width: 560px) {
+  .tab:not(.tabActive) {
+    position: relative;
+    gap: 4px;
+    padding: 0 12px;
+  }
+  .tab:not(.tabActive) .tabLabel {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
   }
 }
 @media (max-width: 460px) {
