@@ -3,6 +3,7 @@
  * send a message, follow the task with backoff, surface pending confirmations, decide them and keep following.
  * The React hook (useTeacherAssistant) only subscribes to it.
  */
+import type { DecisionBody } from "./approvalModel.ts";
 import {
   changesOf,
   type ApprovalView,
@@ -36,7 +37,12 @@ export interface TeacherAssistantPort {
   ask: (text: string, context: TeacherPageContext, history?: ChatTurn[]) => Promise<AssistantReply>;
   task: (taskId: string) => Promise<AssistantTaskState>;
   approvals: () => Promise<ApprovalView[]>;
-  decide: (approvalId: string, decision: "approve" | "reject") => Promise<void>;
+  /** `extra` carries the teacher's edits and unticked actions (only with "approve"; left out when empty). */
+  decide: (
+    approvalId: string,
+    decision: "approve" | "reject",
+    extra?: Omit<DecisionBody, "decision">,
+  ) => Promise<void>;
 }
 
 export type MessageStatus =
@@ -49,14 +55,19 @@ export interface ChatMessage {
   status: MessageStatus;
   options?: string[];
   taskId?: string;
+  /** When the turn was sent / answered (epoch ms), shown faintly on hover. */
+  at?: number;
 }
 
-export type ApprovalState = "pending" | "deciding" | "approved" | "rejected" | "error";
+/** "gone": the server answered that it was already decided (elsewhere, or by an earlier click). */
+export type ApprovalState = "pending" | "deciding" | "approved" | "rejected" | "error" | "gone";
 
 export interface ApprovalItem extends ApprovalView {
   id: string;
   state: ApprovalState;
   error?: string;
+  /** Action keys the teacher unticked when confirming (for the collapsed "Đã gửi 4 tin nhắn" line). */
+  skipped?: string[];
 }
 
 export interface SessionState {
@@ -95,14 +106,17 @@ export const MESSAGES = {
   noAnswer: "Trợ lý chưa trả lời được yêu cầu này. Thầy/cô thử nói lại theo cách khác nhé.",
   timeout: "Yêu cầu này đang lâu hơn bình thường. Thầy/cô có thể kiểm tra lại sau ít phút.",
   cancelled: "Đã dừng chờ kết quả. Trợ lý có thể vẫn đang xử lý ở phía sau.",
-  waiting: "Trợ lý đã soạn xong, đang chờ thầy/cô xác nhận bên dưới.",
+  waiting: "Đã soạn xong. Thầy/cô xem lại rồi xác nhận bên dưới nhé.",
   approved: "Đã xác nhận. Trợ lý đang thực hiện…",
   rejected: "Đã huỷ thao tác.",
+  settled: "Thao tác này đã được xử lý trước đó. Trợ lý đang cập nhật kết quả…",
 } as const;
 
 export interface SessionDeps {
   api: TeacherAssistantPort;
   describeError: (error: unknown) => string;
+  /** True for the server's "already decided" answer (409): the card folds instead of offering a retry. */
+  isDecidedError?: (error: unknown) => boolean;
   timing?: Partial<SessionTiming>;
   now?: () => number;
   setTimer?: (callback: () => void, ms: number) => unknown;
@@ -236,8 +250,8 @@ export class AssistantSession {
       busy: true,
       messages: [
         ...this.state.messages,
-        { id: nextId(), role: "user", text, status: "done" },
-        { id: answerId, role: "assistant", text: "", status: "pending" },
+        { id: nextId(), role: "user", text, status: "done", at: this.now() },
+        { id: answerId, role: "assistant", text: "", status: "pending", at: this.now() },
       ],
     });
     try {
@@ -268,7 +282,7 @@ export class AssistantSession {
   private finish(messageId: string, update: Partial<ChatMessage>) {
     this.stopTimer();
     if (this.active?.messageId === messageId) this.active = null;
-    this.patchMessage(messageId, update);
+    this.patchMessage(messageId, { at: this.now(), ...update });
     this.set({ busy: false });
     const changes = update.text ? changesOf(update.text) : [];
     if (changes.length) {
@@ -352,7 +366,11 @@ export class AssistantSession {
   }
 
   /** Xác nhận / Huỷ on a card, then keep following the task. */
-  async decide(approvalId: string, decision: "approve" | "reject") {
+  async decide(
+    approvalId: string,
+    decision: "approve" | "reject",
+    extra: Omit<DecisionBody, "decision"> = {},
+  ) {
     const approval = this.state.approvals.find((a) => a.id === approvalId);
     if (
       !approval ||
@@ -362,13 +380,29 @@ export class AssistantSession {
     )
       return;
     this.setApproval(approvalId, { state: "deciding", error: undefined });
+    const send =
+      decision === "approve"
+        ? {
+            ...(extra.edits && Object.keys(extra.edits).length ? { edits: extra.edits } : {}),
+            ...(extra.skip?.length ? { skip: extra.skip } : {}),
+          }
+        : {};
     try {
-      await this.deps.api.decide(approvalId, decision);
+      if (Object.keys(send).length) await this.deps.api.decide(approvalId, decision, send);
+      else await this.deps.api.decide(approvalId, decision);
     } catch (error) {
+      if (this.deps.isDecidedError?.(error)) {
+        this.setApproval(approvalId, { state: "gone", error: undefined });
+        this.resumeAfterDecision(true);
+        return;
+      }
       this.setApproval(approvalId, { state: "error", error: this.deps.describeError(error) });
       return;
     }
-    this.setApproval(approvalId, { state: decision === "approve" ? "approved" : "rejected" });
+    this.setApproval(approvalId, {
+      state: decision === "approve" ? "approved" : "rejected",
+      skipped: send.skip,
+    });
     this.resumeAfterDecision();
   }
 
@@ -378,7 +412,7 @@ export class AssistantSession {
     });
   }
 
-  private resumeAfterDecision() {
+  private resumeAfterDecision(settled = false) {
     const active = this.active;
     // Another card of the same task still waits; an awaiting task with unlinked cards pauses again on the next tick.
     if (
@@ -391,7 +425,11 @@ export class AssistantSession {
       .at(-1);
     this.patchMessage(active.messageId, {
       status: "pending",
-      text: last?.state === "rejected" ? MESSAGES.rejected : MESSAGES.approved,
+      text: settled
+        ? MESSAGES.settled
+        : last?.state === "rejected"
+          ? MESSAGES.rejected
+          : MESSAGES.approved,
     });
     this.resume();
   }

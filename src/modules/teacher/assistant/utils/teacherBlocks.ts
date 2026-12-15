@@ -9,8 +9,11 @@
  *       action = "Nhắn tin" | {"label": "Nhắn tin", "message"?: "Nhắn tin cho Nam"}  (message defaults to label)
  *   [[options:{"question"?, "options": ["Lớp 600", {"label": "Lớp 750", "message"?: "…"}]}]]
  *   [[link:{"label": "Mở sổ điểm", "href": "/teacher/classes/<id>/gradebook"}]]     (only /teacher/… paths)
- *   [[approval:{"id"?, "title", "summary", "rows"?: [...], "fields"?: [...], "draft"?: true}]]
- *   [[changes:{"changes": [{"entity", "action", "id"?, "classId"?, "link"?: "/teacher/…"}]}]]
+ *   [[approval:{"id"?, "title", "summary", "rows"?: [...], "fields"?: [...], "draft"?: true, "actions"?: [...]}]]
+ *       "actions" / "editable": the structured shape of the UX contract §1 (see approvalModel.ts)
+ *   [[changes:{"changes": [{"entity", "action", "id"?, "classId"?, "link"?: "/teacher/…"}], "items"?: [item…]}]]
+ *       item = {"kind": "assignment", "id", "classId", "title", "questionCount"} | {"kind": "message", "studentId", "name"}
+ *              (UX contract §3: what was created, for "Xem câu hỏi" / "Mở hội thoại")
  *       appended by SeasonedAgents after an executed write; rendered as "Đã thực hiện" and used to refresh the views
  *       entity = assignment | assignment_status | post | submission_grade | feedback | attendance | meeting |
  *                gradebook_publication | session | material | message | practice_set
@@ -19,6 +22,8 @@
  * One reader per block (readTable, readOptions, readLink, readApproval, readChanges) so the format is easy to adjust.
  * No app imports: the unit tests load this file directly under node.
  */
+
+import { readActions as readApprovalActions, type ApprovalAction } from "./approvalModel.ts";
 
 export const JOIN = "\u2060";
 export const VN_TIME_ZONE = "Asia/Ho_Chi_Minh";
@@ -219,6 +224,10 @@ export interface ApprovalView {
   draft: boolean;
   taskId: string | null;
   createdAt: string;
+  /** Structured actions (contract §1); [] for approvals in the older shape. */
+  actions: ApprovalAction[];
+  /** False when nothing in the approval may be edited. */
+  editable: boolean;
 }
 
 function readAction(raw: unknown): BlockAction | null {
@@ -324,8 +333,21 @@ export interface TeacherChange {
   link: string | null;
 }
 
+/** Something an executed write created, with what the quick links need (contract §3). */
+export type ChangeItem =
+  | {
+      kind: "assignment";
+      id: string;
+      classId: string | null;
+      title: string;
+      questionCount: number | null;
+    }
+  | { kind: "message"; studentId: string; name: string }
+  | { kind: "other"; label: string };
+
 export interface ChangesBlock {
   changes: TeacherChange[];
+  items: ChangeItem[];
 }
 
 const ENTITY_SET = new Set<string>(CHANGE_ENTITIES);
@@ -357,6 +379,29 @@ export function readChange(raw: unknown): TeacherChange | null {
   };
 }
 
+export function readChangeItem(raw: unknown): ChangeItem | null {
+  if (!isRecord(raw)) return null;
+  const kind = word(raw.kind ?? raw.entity);
+  if (kind === "assignment") {
+    const id = cleanId(typeof raw.id === "string" ? raw.id : undefined);
+    if (!id || !GUID.test(id)) return null;
+    const classId = cleanId(typeof raw.classId === "string" ? raw.classId : undefined) ?? null;
+    const count =
+      typeof raw.questionCount === "number" && raw.questionCount > 0 ? raw.questionCount : null;
+    return { kind, id, classId, title: text(raw.title, 160) || "Bài tập", questionCount: count };
+  }
+  if (kind === "message") {
+    const studentId = cleanId(
+      typeof (raw.studentId ?? raw.userId) === "string"
+        ? String(raw.studentId ?? raw.userId)
+        : undefined,
+    );
+    if (!studentId || !GUID.test(studentId)) return null;
+    return { kind, studentId, name: text(raw.name, 120) || "học sinh" };
+  }
+  return null;
+}
+
 export function readChanges(raw: unknown): ChangesBlock | null {
   const list = Array.isArray(raw) ? raw : isRecord(raw) ? raw.changes : null;
   if (!Array.isArray(list)) return null;
@@ -364,7 +409,11 @@ export function readChanges(raw: unknown): ChangesBlock | null {
     .map(readChange)
     .filter((change): change is TeacherChange => Boolean(change))
     .slice(0, MAX_CHANGES);
-  return changes.length ? { changes } : null;
+  const items = (isRecord(raw) && Array.isArray(raw.items) ? raw.items : [])
+    .map(readChangeItem)
+    .filter((item): item is ChangeItem => Boolean(item))
+    .slice(0, MAX_CHANGES);
+  return changes.length || items.length ? { changes, items } : null;
 }
 
 function readFields(raw: unknown): ApprovalField[] {
@@ -431,7 +480,8 @@ export function readApproval(raw: unknown): ApprovalView | null {
   );
   const fields = readFields(firstOf(merged, ["fields", "details", "params"]));
   const rows = readRows(firstOf(merged, ["rows", "items", "lines"]));
-  if (!title && !summary && !rows.length && !fields.length) return null;
+  const actions = readApprovalActions(raw.actions, raw.targets);
+  if (!title && !summary && !rows.length && !fields.length && !actions.length) return null;
   const draft = DRAFT_KEYS.some((key) => merged[key] === true) || merged.source === "assistant";
   const task = firstOf(raw, ["taskId", "task_id"]);
   const created = firstOf(raw, ["createdAt", "created_at", "requestedAt"]);
@@ -444,6 +494,11 @@ export function readApproval(raw: unknown): ApprovalView | null {
     draft,
     taskId: typeof task === "string" || typeof task === "number" ? String(task) : null,
     createdAt: typeof created === "string" ? formatVnDateTime(created) : "",
+    actions,
+    editable:
+      actions.length > 0 &&
+      raw.editable !== false &&
+      actions.some((a) => a.fields.some((f) => f.editable)),
   };
 }
 
@@ -487,7 +542,7 @@ export type TeacherSegment =
   | { kind: "options"; options: OptionsBlock }
   | { kind: "link"; link: LinkBlock }
   | { kind: "approval"; approval: ApprovalView }
-  | { kind: "changes"; changes: TeacherChange[] };
+  | { kind: "changes"; changes: TeacherChange[]; items: ChangeItem[] };
 
 type TeacherTokenKind = "table" | "options" | "link" | "approval" | "changes";
 
@@ -512,7 +567,7 @@ const BLOCK_READERS: Record<TeacherTokenKind, (raw: unknown) => TeacherSegment |
   },
   changes: (raw) => {
     const block = readChanges(raw);
-    return block && { kind: "changes", changes: block.changes };
+    return block && { kind: "changes", changes: block.changes, items: block.items };
   },
 };
 

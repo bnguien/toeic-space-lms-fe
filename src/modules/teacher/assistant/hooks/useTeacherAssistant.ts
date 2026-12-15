@@ -4,7 +4,11 @@ import { useQueryClient } from "@tanstack/react-query";
 import { httpClient } from "@/services/http";
 import { emitTeacherDataChanged } from "@/shared/utils/teacherDataChanged";
 
-import { createTeacherAssistantApi, teacherAssistantError } from "../api/teacherAssistant.api";
+import {
+  createTeacherAssistantApi,
+  isAlreadyDecided,
+  teacherAssistantError,
+} from "../api/teacherAssistant.api";
 import {
   AssistantSession,
   type SessionTiming,
@@ -22,6 +26,7 @@ export function useTeacherAssistant(api?: TeacherAssistantPort, timing?: Partial
       new AssistantSession({
         api: api ?? createTeacherAssistantApi(httpClient),
         describeError: teacherAssistantError,
+        isDecidedError: isAlreadyDecided,
         timing,
         // What the assistant just did shows up at once in the open views (no reload).
         onChanges: (changes) => void applyTeacherChanges(client, changes, emitTeacherDataChanged),

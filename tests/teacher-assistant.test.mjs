@@ -462,7 +462,9 @@ test("TeacherAnswer renders stat, table actions, router links, option chips and 
     assert.match(html, new RegExp(`href="/teacher/classes/${CLASS}/gradebook"`));
     assert.match(html, />Giao bài bổ trợ</);
     assert.match(html, /Nháp do trợ lý soạn/);
-    assert.match(html, /Hạn 20\/12\/2026 21:00/);
+    // Dates are wrapped in a highlight span; the text itself is unchanged.
+    assert.match(html.replace(/<[^>]+>/g, ""), /Hạn 20\/12\/2026 21:00/);
+    assert.match(html, /class="[^"]*hlDate[^"]*">20\/12\/2026 21:00</);
     assert.match(html, />Xác nhận</);
     assert.match(html, />Huỷ</);
     assert.doesNotMatch(html, /\[\[/);
@@ -591,7 +593,7 @@ test("widget: sends page context, option chips and table actions send messages, 
     assert.equal(asked[2].text, "Giao bài bổ trợ cho Nam");
     await waitFor(() => button("Xác nhận"), "approval card");
     assert.match(body(), /Nháp do trợ lý soạn/);
-    assert.match(body(), /chờ thầy\/cô xác nhận/);
+    assert.match(body(), /xác nhận bên dưới/);
 
     await act(async () => button("Xác nhận").click());
     await waitFor(() => /Đã giao bài cho Nam/.test(body()), "the task result after the decision");

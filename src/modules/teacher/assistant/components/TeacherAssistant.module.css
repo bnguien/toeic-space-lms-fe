@@ -1,59 +1,105 @@
-/* Teacher assistant: floating button, right-side panel (full screen on phones), answers and confirmation cards.
-   Pink = AI accent, as in the admin "Hỏi AI" panel. */
+/* Teacher assistant: floating button, right-side panel (resizable; full screen on phones), answers and
+   confirmation cards. The seashell mascot is the assistant's face; pink is the AI accent (dates, focus). */
 
+/* ── Mascot avatar ── */
+.avatar {
+  flex: none;
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  border-radius: 50%;
+  background: #fff;
+  box-shadow: 0 0 0 1px var(--ui-pink-line);
+}
+.avatar img {
+  width: 118%;
+  height: 118%;
+  object-fit: cover;
+  object-position: 50% 42%;
+  pointer-events: none;
+  user-select: none;
+}
+.avatar[data-size="sm"] {
+  width: 28px;
+  height: 28px;
+}
+.avatar[data-size="md"] {
+  width: 38px;
+  height: 38px;
+}
+.avatar[data-size="lg"] {
+  width: 72px;
+  height: 72px;
+  box-shadow:
+    0 0 0 1px var(--ui-pink-line),
+    0 10px 24px -14px rgb(168 69 111 / 0.55);
+}
+.avatar[data-size="fab"] {
+  width: 40px;
+  height: 40px;
+  box-shadow: 0 0 0 2px rgb(255 255 255 / 0.9);
+}
+
+/* ── Floating button ── */
 .fab {
   position: fixed;
   right: max(20px, env(safe-area-inset-right));
   bottom: max(20px, env(safe-area-inset-bottom));
   z-index: 40;
-  height: 48px;
-  padding: 0 18px 0 14px;
-  border-radius: var(--radius-full);
-  border: 1px solid var(--ui-pink-line);
-  background: var(--ui-surface);
-  color: var(--ui-pink-strong);
-  box-shadow: var(--ui-shadow-raised);
+  height: 52px;
+  padding: 0 18px 0 6px;
+  border-radius: var(--radius-full, 999px);
+  border: 0;
+  background: var(--ui-ink, #252c3f);
+  color: #fff;
+  box-shadow:
+    0 10px 24px -10px rgb(37 44 63 / 0.6),
+    0 0 0 3px rgb(255 255 255 / 0.85);
   display: inline-flex;
   align-items: center;
-  gap: 8px;
+  gap: 10px;
   font-family: inherit;
   font-size: 15px;
-  font-weight: 700;
+  font-weight: 800;
+  letter-spacing: 0.01em;
   cursor: pointer;
-  transition: background 0.15s ease;
+  transition:
+    transform 0.15s ease,
+    box-shadow 0.15s ease;
 }
-.fab svg {
-  color: var(--ui-pink);
+.fab[data-raised] {
+  bottom: calc(max(20px, env(safe-area-inset-bottom)) + 76px);
 }
 .fab:hover {
-  background: var(--ui-pink-soft);
+  transform: translateY(-1px);
+  box-shadow:
+    0 14px 28px -10px rgb(37 44 63 / 0.65),
+    0 0 0 3px var(--ui-pink-line);
 }
-.fab:focus-visible,
-.chip:focus-visible,
-.rowAction:focus-visible,
-.linkChip:focus-visible,
-.changeOpen:focus-visible,
-.iconButton:focus-visible,
-.sendButton:focus-visible,
-.confirmButton:focus-visible,
-.cancelButton:focus-visible,
-.textButton:focus-visible,
-.stopButton:focus-visible {
-  outline: 2px solid var(--ui-focus, var(--ui-pink));
-  outline-offset: 2px;
-}
-.fabDot {
-  width: 9px;
-  height: 9px;
-  border-radius: 50%;
-  background: var(--ui-wrong);
+.fabBadge {
+  min-width: 20px;
+  height: 20px;
+  padding: 0 6px;
+  margin-left: -2px;
+  border-radius: 999px;
+  background: var(--ui-pink-fill, var(--ui-pink));
+  color: #fff;
+  font-size: 12px;
+  font-weight: 800;
+  line-height: 20px;
+  text-align: center;
 }
 @media (prefers-reduced-motion: no-preference) {
-  .fab[data-busy] svg {
-    animation: ai-busy 1s ease-in-out infinite;
+  .fab[data-busy] .avatar {
+    animation: ai-ring 1.4s ease-in-out infinite;
   }
   .spin {
     animation: spin 0.9s linear infinite;
+  }
+}
+@keyframes ai-ring {
+  50% {
+    box-shadow: 0 0 0 4px var(--ui-pink-line);
   }
 }
 @keyframes ai-busy {
@@ -67,54 +113,77 @@
   }
 }
 
+.fab:focus-visible,
+.chip:focus-visible,
+.rowAction:focus-visible,
+.linkChip:focus-visible,
+.changeOpen:focus-visible,
+.iconButton:focus-visible,
+.sendButton:focus-visible,
+.textButton:focus-visible,
+.stopButton:focus-visible,
+.inlineLink:focus-visible,
+.recipientToggle:focus-visible,
+.recipientCheck:focus-visible {
+  outline: 2px solid var(--ui-pink);
+  outline-offset: 2px;
+}
+
+/* ── Panel ── */
 .panel {
   position: fixed;
   top: 0;
   right: 0;
   bottom: 0;
   z-index: 45;
-  width: min(440px, 100vw);
+  width: min(var(--panel-w, 440px), 100vw);
   display: flex;
   flex-direction: column;
   background: var(--ui-canvas, var(--ui-surface));
   border-left: 1px solid var(--ui-line);
-  box-shadow: var(--ui-shadow-raised);
+  box-shadow: -18px 0 40px -28px rgb(37 44 63 / 0.45);
   color: var(--ui-text);
+}
+.panel[data-dragging] {
+  user-select: none;
 }
 @media (max-width: 640px) {
   .panel {
     width: 100vw;
     border-left: 0;
   }
-  .fab span:not(.fabDot) {
+  .resizeHandle {
+    display: none;
+  }
+  .fabLabel {
     display: none;
   }
   .fab {
-    width: 52px;
-    height: 52px;
+    width: 56px;
+    height: 56px;
     padding: 0;
     justify-content: center;
+  }
+  .fab .avatar[data-size="fab"] {
+    width: 48px;
+    height: 48px;
+  }
+  .fabBadge {
+    position: absolute;
+    top: -4px;
+    right: -4px;
+    margin: 0;
   }
 }
 
 .panelHeader {
   display: flex;
-  align-items: flex-start;
+  align-items: center;
   gap: 10px;
-  padding: 14px 14px 12px;
+  padding: 10px 10px 10px 14px;
+  padding-top: max(10px, env(safe-area-inset-top));
   border-bottom: 1px solid var(--ui-line);
   background: var(--ui-surface);
-  padding-top: max(14px, env(safe-area-inset-top));
-}
-.badge {
-  width: 36px;
-  height: 36px;
-  flex-shrink: 0;
-  border-radius: 10px;
-  display: grid;
-  place-items: center;
-  background: var(--ui-pink-soft);
-  color: var(--ui-pink-strong);
 }
 .panelTitle {
   flex: 1;
@@ -122,14 +191,16 @@
 }
 .panelTitle h2 {
   margin: 0;
-  font-family: var(--font-display);
-  font-size: 18px;
+  font-family: var(--font-display, inherit);
+  font-size: 16px;
+  font-weight: 800;
+  line-height: 1.25;
   color: var(--ui-ink, var(--ui-text));
 }
 .panelTitle p {
-  margin: 2px 0 0;
-  font-size: 12.5px;
-  color: var(--ui-muted);
+  margin: 0;
+  font-size: 12px;
+  color: var(--ui-subtle, var(--ui-muted));
 }
 .iconButton {
   width: 34px;
@@ -148,69 +219,140 @@
   color: var(--ui-text);
 }
 .iconButton:disabled {
-  opacity: 0.4;
+  opacity: 0.35;
   cursor: default;
 }
 
+/* ── Conversation ── */
 .thread {
   flex: 1;
   overflow-y: auto;
-  padding: 14px;
+  padding: 18px 16px 12px;
   display: flex;
   flex-direction: column;
-  gap: 12px;
+  gap: 18px;
 }
 .empty {
   margin: auto 0;
+  padding: 0 8px;
   text-align: center;
-  color: var(--ui-muted);
   display: flex;
   flex-direction: column;
   align-items: center;
   gap: 8px;
 }
-.empty > svg {
-  color: var(--ui-pink);
-}
-.empty p {
-  margin: 0;
-  font-weight: 600;
+.emptyTitle {
+  margin: 6px 0 0;
+  font-size: 16px;
+  font-weight: 800;
   color: var(--ui-text);
 }
+.emptyHint {
+  margin: 0 0 8px;
+  max-width: 320px;
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--ui-muted);
+}
+
+.turnTime {
+  font-size: 11px;
+  color: var(--ui-subtle, var(--ui-muted));
+  opacity: 0;
+  transition: opacity 0.15s ease;
+}
+.userTurn:hover .turnTime,
+.assistantTurn:hover .turnTime,
+.userTurn:focus-within .turnTime,
+.assistantTurn:focus-within .turnTime {
+  opacity: 1;
+}
+
 .userTurn {
   align-self: flex-end;
-  max-width: 85%;
-  padding: 9px 13px;
-  border-radius: 14px 14px 4px 14px;
-  background: var(--ui-pink-soft);
-  border: 1px solid var(--ui-pink-line);
+  max-width: 82%;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 3px;
 }
-.userTurn p {
+.userBubble {
   margin: 0;
+  padding: 9px 14px;
+  border-radius: 16px 16px 4px 16px;
+  background: var(--ui-accent-fill, var(--ui-blue));
+  color: var(--ui-on-accent, #fff);
+  font-size: 14px;
+  line-height: 1.5;
   white-space: pre-wrap;
   overflow-wrap: anywhere;
 }
+
 .assistantTurn {
   display: flex;
-  flex-direction: column;
-  gap: 8px;
+  align-items: flex-start;
+  gap: 10px;
   min-width: 0;
+}
+.assistantTurn > .avatar {
+  margin-top: 2px;
+}
+.assistantBody {
+  --bubble-bg: var(--ui-surface);
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 10px;
+}
+.assistantBody > * {
+  max-width: 100%;
 }
 .answer {
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: 10px;
   min-width: 0;
+  max-width: 100%;
+}
+/* Answer bubbles (admin AnswerView): roomier paragraphs and lists. */
+.answer section {
+  font-size: 14px;
+  line-height: 1.65;
+  gap: 10px;
+}
+.answer section ul,
+.answer section ol {
+  gap: 4px;
+}
+
+.hlDate {
+  color: var(--ui-pink-strong);
+  font-weight: 700;
+  white-space: nowrap;
+}
+.hlCount {
+  font-weight: 700;
+  color: var(--ui-text);
+}
+.muted {
+  color: var(--ui-muted);
+  font-weight: 500;
+}
+.followNote {
+  color: var(--ui-muted);
+  font-size: 12.5px;
+  font-weight: 500;
 }
 
 .typing {
   display: inline-flex;
   gap: 4px;
-  padding: 10px 12px;
-  border-radius: 12px;
+  padding: 11px 13px;
+  border-radius: 4px 14px 14px 14px;
   background: var(--ui-surface);
   border: 1px solid var(--ui-line);
-  align-self: flex-start;
 }
 .typing span {
   width: 6px;
@@ -244,11 +386,11 @@
   justify-content: flex-start;
 }
 .chip {
-  padding: 6px 12px;
-  border-radius: var(--radius-full);
-  border: 1px solid var(--ui-pink-line);
+  padding: 7px 13px;
+  border-radius: var(--radius-full, 999px);
+  border: 1px solid var(--ui-line);
   background: var(--ui-surface);
-  color: var(--ui-pink-strong);
+  color: var(--ui-text);
   font-family: inherit;
   font-size: 13px;
   font-weight: 600;
@@ -256,7 +398,9 @@
   text-align: left;
 }
 .chip:hover:not(:disabled) {
+  border-color: var(--ui-pink-line);
   background: var(--ui-pink-soft);
+  color: var(--ui-pink-strong);
 }
 .chip:disabled,
 .rowAction:disabled {
@@ -265,6 +409,7 @@
 }
 
 .tableBlock {
+  width: 100%;
   border: 1px solid var(--ui-line);
   border-radius: 12px;
   background: var(--ui-surface);
@@ -272,8 +417,9 @@
 }
 .tableBlock h4 {
   margin: 0;
-  padding: 10px 12px 0;
-  font-size: 14px;
+  padding: 11px 12px 2px;
+  font-size: 13.5px;
+  font-weight: 800;
 }
 .tableScroll {
   overflow-x: auto;
@@ -282,17 +428,19 @@
   width: 100%;
   border-collapse: collapse;
   font-size: 13px;
+  font-variant-numeric: tabular-nums;
 }
 .tableBlock th,
 .tableBlock td {
   padding: 8px 12px;
   text-align: left;
-  border-bottom: 1px solid var(--ui-divider, var(--ui-line));
+  border-bottom: 1px solid var(--ui-line);
   vertical-align: top;
 }
 .tableBlock th {
   color: var(--ui-muted);
-  font-weight: 600;
+  font-size: 12px;
+  font-weight: 700;
   white-space: nowrap;
 }
 .tableBlock tr:last-child td {
@@ -333,32 +481,27 @@
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  padding: 7px 12px;
-  border-radius: 10px;
+  padding: 6px 12px;
+  border-radius: 999px;
   border: 1px solid var(--ui-blue-line);
-  background: var(--ui-blue-soft);
+  background: var(--ui-surface);
   color: var(--ui-blue-strong);
   font-size: 13px;
-  font-weight: 600;
+  font-weight: 700;
   text-decoration: none;
 }
 .linkChip:hover {
-  border-color: var(--ui-blue);
+  background: var(--ui-blue-soft);
 }
 
+/* "Đã thực hiện": what the assistant just did, each with its quick link. */
 .changes {
-  border: 1px solid var(--ui-correct-line);
-  border-radius: 12px;
+  width: 100%;
+  border: 1px solid var(--ui-line);
+  border-left: 3px solid var(--ui-correct);
+  border-radius: 10px;
   background: var(--ui-surface);
-  padding: 10px 12px;
-}
-.changes h4 {
-  margin: 0 0 6px;
-  font-size: 12px;
-  font-weight: 700;
-  color: var(--ui-correct);
-  text-transform: uppercase;
-  letter-spacing: 0.02em;
+  padding: 6px 10px;
 }
 .changes ul {
   margin: 0;
@@ -366,15 +509,17 @@
   list-style: none;
   display: flex;
   flex-direction: column;
-  gap: 4px;
 }
 .changes li {
   display: flex;
   align-items: center;
   gap: 8px;
-  min-height: 28px;
-  font-size: 13px;
+  min-height: 34px;
+  font-size: 13.5px;
   color: var(--ui-text);
+}
+.changes li + li {
+  border-top: 1px solid var(--ui-line);
 }
 .changeIcon {
   flex: none;
@@ -383,20 +528,23 @@
 .changeLabel {
   flex: 1;
   min-width: 0;
+  font-weight: 600;
 }
 .changeOpen {
   flex: none;
-  padding: 3px 10px;
+  padding: 4px 10px;
   border-radius: 8px;
   border: 1px solid var(--ui-blue-line);
-  background: var(--ui-blue-soft);
+  background: var(--ui-surface);
   color: var(--ui-blue-strong);
-  font-size: 12px;
-  font-weight: 600;
+  font-family: inherit;
+  font-size: 12.5px;
+  font-weight: 700;
   text-decoration: none;
+  cursor: pointer;
 }
 .changeOpen:hover {
-  border-color: var(--ui-blue);
+  background: var(--ui-blue-soft);
 }
 .changeHere {
   flex: none;
@@ -404,142 +552,349 @@
   color: var(--ui-muted);
 }
 
+/* ── Confirmation card ── */
 .approval {
-  border: 1px solid var(--ui-pink-line);
-  border-radius: 12px;
+  width: 100%;
+  border: 1px solid var(--ui-line);
+  border-radius: 14px;
   background: var(--ui-surface);
-  padding: 12px;
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
+  box-shadow: 0 10px 24px -20px rgb(37 44 63 / 0.5);
+  overflow: hidden;
 }
-.approval[data-state="approved"] {
-  border-color: var(--ui-correct-line);
+.approval[data-state="pending"],
+.approval[data-state="error"],
+.approval[data-state="deciding"] {
+  border-color: var(--ui-pink-line);
 }
+.approval[data-state="approved"],
 .approval[data-state="rejected"] {
-  opacity: 0.75;
+  box-shadow: none;
+  background: transparent;
+  border-style: dashed;
 }
 .approvalHead {
   display: flex;
   align-items: center;
   flex-wrap: wrap;
-  gap: 6px;
-}
-.approvalHead svg {
-  color: var(--ui-pink);
-}
-.draftBadge {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  padding: 2px 8px;
-  border-radius: var(--radius-full);
-  background: var(--ui-mark, var(--ui-pink-soft));
-  color: var(--ui-on-mark, var(--ui-text));
-  font-size: 11.5px;
-  font-weight: 700;
-}
-.approvalSummary {
-  margin: 0;
-  white-space: pre-wrap;
-}
-.approvalFields {
-  margin: 0;
-  display: grid;
-  gap: 4px;
-}
-.approvalFields div {
-  display: grid;
-  grid-template-columns: minmax(90px, 35%) 1fr;
   gap: 8px;
-  font-size: 13px;
+  padding: 11px 14px;
+  border-bottom: 1px solid var(--ui-line);
+  background: var(--ui-pink-soft);
+  font-size: 14.5px;
+  color: var(--ui-ink, var(--ui-text));
 }
-.approvalFields dt {
-  color: var(--ui-muted);
+.approvalHead strong {
+  font-weight: 800;
 }
-.approvalFields dd {
-  margin: 0;
-  font-weight: 600;
-  overflow-wrap: anywhere;
-}
-.approvalRows {
-  margin: 0;
-  padding-left: 18px;
-  font-size: 13px;
-  max-height: 220px;
-  overflow-y: auto;
-}
-.approvalMeta {
-  margin: 0;
-  font-size: 12px;
-  color: var(--ui-muted);
-}
-.approvalError {
-  margin: 0;
-  font-size: 13px;
-  color: var(--ui-wrong);
-}
-.approvalDone {
-  margin: 0;
-  font-size: 13px;
-  font-weight: 700;
-  color: var(--ui-muted);
-}
-.approval[data-state="approved"] .approvalDone {
-  color: var(--ui-correct);
-}
-.approvalActions {
+.approvalBody {
   display: flex;
-  gap: 8px;
+  flex-direction: column;
 }
-.confirmButton,
-.cancelButton {
-  height: 36px;
-  padding: 0 14px;
-  border-radius: 10px;
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  font-family: inherit;
-  font-size: 14px;
-  font-weight: 700;
-  cursor: pointer;
+.approvalLead {
+  margin: 0;
+  padding: 10px 14px 0;
+  font-size: 13.5px;
 }
-.confirmButton {
-  border: 1px solid transparent;
-  background: var(--ui-accent-fill);
-  color: var(--ui-on-accent);
-}
-.confirmButton:hover:not(:disabled) {
-  background: var(--ui-accent-fill-hover);
-}
-.cancelButton {
-  border: 1px solid var(--ui-line);
-  background: var(--ui-surface);
-  color: var(--ui-text);
-}
-.cancelButton:hover:not(:disabled) {
-  background: var(--ui-hover);
-}
-.confirmButton:disabled,
-.cancelButton:disabled {
-  opacity: 0.6;
-  cursor: default;
-}
-
-.pendingList {
+.actionSection {
   display: flex;
   flex-direction: column;
   gap: 8px;
+  padding: 12px 14px;
 }
-.pendingList h3 {
-  margin: 0;
-  font-size: 13px;
+.actionSection + .actionSection {
+  border-top: 1px solid var(--ui-line);
+}
+.actionSection[data-off] .actionTitle,
+.actionSection[data-off] .targetChip {
+  opacity: 0.5;
+  text-decoration: line-through;
+}
+.actionHead {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  min-width: 0;
+}
+.actionIcon {
+  flex: none;
+  width: 26px;
+  height: 26px;
+  display: grid;
+  place-items: center;
+  border-radius: 8px;
+  background: var(--ui-blue-soft);
+  color: var(--ui-blue-strong);
+}
+.actionIcon[data-kind="message"] {
+  background: var(--ui-pink-soft);
+  color: var(--ui-pink-strong);
+}
+.actionIcon[data-kind="attendance"],
+.actionIcon[data-kind="grade"] {
+  background: var(--ui-correct-soft);
+  color: var(--ui-correct);
+}
+.actionIcon[data-kind="generic"] {
+  background: var(--ui-hover);
   color: var(--ui-muted);
-  text-transform: uppercase;
-  letter-spacing: 0.04em;
+}
+.actionTitle {
+  min-width: 0;
+  font-size: 14px;
+  font-weight: 800;
+  overflow-wrap: anywhere;
+}
+.targetChip {
+  max-width: 100%;
 }
 
+.fieldGrid {
+  margin: 0;
+  display: grid;
+  grid-template-columns: minmax(84px, max-content) minmax(0, 1fr);
+  column-gap: 14px;
+  row-gap: 2px;
+  font-size: 13.5px;
+}
+.fieldRow {
+  display: contents;
+}
+.fieldRow dt {
+  padding: 5px 0;
+  color: var(--ui-muted);
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+}
+.fieldRow dd {
+  margin: 0;
+  padding: 5px 0;
+  min-width: 0;
+  font-weight: 600;
+  color: var(--ui-text);
+}
+.fieldRow[data-wide] dt {
+  grid-column: 1 / -1;
+  padding-bottom: 0;
+}
+.fieldRow[data-wide] dd {
+  grid-column: 1 / -1;
+  padding-top: 2px;
+}
+.fieldValue {
+  display: flex;
+  align-items: flex-start;
+  gap: 6px;
+  min-width: 0;
+}
+.fieldText {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.fieldTools {
+  flex: none;
+  display: inline-flex;
+  gap: 2px;
+  margin: -3px -4px -3px 0;
+}
+.editedBadge {
+  flex: none;
+}
+.fieldSelect {
+  width: 100%;
+  min-height: 36px;
+  padding: 0 10px;
+  border-radius: var(--radius-xl, 10px);
+  border: 1px solid var(--ui-divider);
+  background: var(--ui-surface);
+  color: var(--ui-text);
+  font: inherit;
+  font-size: 13.5px;
+}
+.fieldSelect:focus-visible {
+  outline: none;
+  box-shadow: var(--ui-focus);
+}
+.longValue {
+  display: block;
+  white-space: pre-wrap;
+  font-weight: 500;
+  line-height: 1.55;
+  overflow-wrap: anywhere;
+}
+.fieldEditor {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.fieldEditorFoot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 12px;
+}
+.fieldProblem {
+  color: var(--ui-wrong);
+  font-size: 12px;
+  font-weight: 600;
+}
+.inlineLink {
+  align-self: flex-start;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--ui-blue-strong);
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+/* Recipients of several messages */
+.recipients {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  border: 1px solid var(--ui-line);
+  border-radius: 10px;
+  overflow: hidden;
+}
+.recipient + .recipient {
+  border-top: 1px solid var(--ui-line);
+}
+.recipient[data-off] .recipientName,
+.recipient[data-off] .recipientPreview {
+  opacity: 0.45;
+  text-decoration: line-through;
+}
+.recipient[data-open] {
+  background: var(--ui-canvas);
+}
+.recipientRow {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding-left: 10px;
+}
+.recipientCheck {
+  flex: none;
+  width: 16px;
+  height: 16px;
+  margin: 0;
+  accent-color: var(--ui-pink);
+  cursor: pointer;
+}
+.recipientToggle {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 9px 10px 9px 4px;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  font-size: 13.5px;
+  text-align: left;
+  cursor: pointer;
+}
+.recipientName {
+  flex: none;
+  max-width: 45%;
+  overflow: hidden;
+  font-weight: 700;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.recipientPreview {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  color: var(--ui-muted);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.chevron {
+  flex: none;
+  margin-left: auto;
+  color: var(--ui-subtle, var(--ui-muted));
+  transition: transform 0.15s ease;
+}
+.recipient[data-open] .chevron {
+  transform: rotate(180deg);
+}
+.recipientBody {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 0 12px 12px 34px;
+  font-size: 13.5px;
+}
+.recipientTools {
+  display: flex;
+  justify-content: flex-end;
+  gap: 6px;
+}
+
+/* Folded card */
+.decidedLine {
+  margin: 0;
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  padding: 9px 12px;
+  font-size: 13.5px;
+  color: var(--ui-muted);
+}
+.decidedLine[data-state="approved"] {
+  color: var(--ui-text);
+}
+.decidedIcon {
+  flex: none;
+  margin-top: 2px;
+}
+.decidedLine .inlineLink {
+  flex: none;
+  margin-left: auto;
+}
+.decidedLine[data-state="approved"] .decidedIcon {
+  color: var(--ui-correct);
+}
+.decidedText {
+  flex: 1;
+  min-width: 0;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.approvalError {
+  margin: 0;
+  padding: 0 14px 10px;
+  font-size: 13px;
+  color: var(--ui-wrong);
+}
+.approvalActions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 11px 14px;
+  border-top: 1px solid var(--ui-line);
+  background: var(--ui-canvas);
+}
+.editedNote {
+  margin-left: auto;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--ui-muted);
+}
 .textButton {
   align-self: flex-start;
   display: inline-flex;
@@ -555,6 +910,7 @@
   cursor: pointer;
 }
 
+/* ── Composer ── */
 .composer {
   border-top: 1px solid var(--ui-line);
   background: var(--ui-surface);
@@ -570,7 +926,7 @@
   align-items: center;
   gap: 6px;
   padding: 4px 12px;
-  border-radius: var(--radius-full);
+  border-radius: 999px;
   border: 1px solid var(--ui-line);
   background: var(--ui-surface);
   color: var(--ui-text);
@@ -587,19 +943,21 @@
 .inputRow textarea {
   flex: 1;
   min-height: 44px;
-  max-height: 140px;
-  resize: vertical;
-  padding: 10px 12px;
+  max-height: 160px;
+  resize: none;
+  padding: 11px 13px;
   border-radius: 12px;
   border: 1px solid var(--ui-line);
   background: var(--ui-canvas, var(--ui-surface));
   color: var(--ui-text);
   font-family: inherit;
   font-size: 14px;
+  line-height: 1.45;
 }
 .inputRow textarea:focus {
   outline: 2px solid var(--ui-pink);
-  outline-offset: 1px;
+  outline-offset: 0;
+  border-color: transparent;
 }
 .sendButton {
   width: 44px;
@@ -614,6 +972,6 @@
   cursor: pointer;
 }
 .sendButton:disabled {
-  opacity: 0.45;
+  opacity: 0.4;
   cursor: default;
 }

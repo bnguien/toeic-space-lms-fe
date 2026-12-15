@@ -1,20 +1,27 @@
 import { useMemo } from "react";
-import { ArrowRight, Check } from "lucide-react";
+import { ArrowRight, BookOpenCheck, Check, MessageCircle } from "lucide-react";
 import { Link, useLocation } from "react-router-dom";
 
 import { AnswerView } from "@/modules/admin";
 
+import type { DecisionBody } from "../utils/approvalModel";
 import type { ApprovalItem } from "../utils/assistantSession";
 import {
   splitTeacherAnswer,
+  type ChangeItem,
   type LinkBlock,
   type OptionsBlock,
   type TableBlock,
   type TeacherChange,
 } from "../utils/teacherBlocks";
 import { changeLabel, changeTarget } from "../utils/teacherChanges";
+import { tidyAnswer } from "../utils/teacherText";
 import { ApprovalCard } from "./ApprovalCard";
+import { useAssistantLinks } from "./assistantLinks";
+import { Highlighted } from "./Highlighted";
 import styles from "./TeacherAssistant.module.css";
+
+const highlight = (text: string) => <Highlighted text={text} />;
 
 export function OptionChips({
   options,
@@ -82,7 +89,9 @@ function TableView({
             {table.rows.map((row, r) => (
               <tr key={r}>
                 {table.columns.map((_, c) => (
-                  <td key={c}>{row.cells[c] ?? ""}</td>
+                  <td key={c}>
+                    <Highlighted text={row.cells[c] ?? ""} />
+                  </td>
                 ))}
                 {withActions && (
                   <td className={styles.rowActions}>
@@ -123,17 +132,64 @@ function LinkChip({ link, onNavigate }: { link: LinkBlock; onNavigate?: () => vo
  */
 export function ChangesList({
   changes,
+  items = [],
   onNavigate,
 }: {
   changes: TeacherChange[];
+  items?: ChangeItem[];
   onNavigate?: () => void;
 }) {
   const location = useLocation();
+  const links = useAssistantLinks();
+  // With items (contract §3) each created thing gets its own row and quick link; the generic rows of the same
+  // entity would only repeat them.
+  const covered = new Set(items.map((item) => item.kind));
+  const rest = changes.filter((change) => !covered.has(change.entity as ChangeItem["kind"]));
   return (
     <section className={styles.changes} aria-label="Đã thực hiện">
-      <h4>Đã thực hiện</h4>
       <ul>
-        {changes.map((change, index) => {
+        {items.map((item, index) =>
+          item.kind === "assignment" ? (
+            <li key={`a-${item.id}-${index}`}>
+              <BookOpenCheck size={14} aria-hidden="true" className={styles.changeIcon} />
+              <span className={styles.changeLabel}>
+                Đã giao «{item.title}»
+                {item.questionCount ? (
+                  <span className={styles.muted}> · {item.questionCount} câu</span>
+                ) : null}
+              </span>
+              {links && item.classId && (
+                <button
+                  type="button"
+                  className={styles.changeOpen}
+                  onClick={() =>
+                    links.showQuestions({
+                      kind: "assignment",
+                      classId: item.classId!,
+                      assignmentId: item.id,
+                      title: item.title,
+                    })
+                  }
+                >
+                  Xem câu hỏi
+                </button>
+              )}
+            </li>
+          ) : item.kind === "message" ? (
+            <li key={`m-${item.studentId}-${index}`}>
+              <MessageCircle size={14} aria-hidden="true" className={styles.changeIcon} />
+              <span className={styles.changeLabel}>Đã nhắn {item.name}</span>
+              <Link
+                className={styles.changeOpen}
+                to={`/teacher/messages?with=${encodeURIComponent(item.studentId)}`}
+                onClick={onNavigate}
+              >
+                Mở hội thoại
+              </Link>
+            </li>
+          ) : null,
+        )}
+        {rest.map((change, index) => {
           const target = changeTarget(change, location);
           return (
             <li key={`${change.entity}-${change.id ?? index}-${index}`}>
@@ -165,23 +221,36 @@ export function TeacherAnswer({
   onSend,
   onDecide,
   onNavigate,
+  items,
 }: {
   text: string;
   tone?: "error";
   busy: boolean;
   approvals: ApprovalItem[];
   onSend: (message: string) => void;
-  onDecide: (approvalId: string, decision: "approve" | "reject") => void;
+  onDecide: (
+    approvalId: string,
+    decision: "approve" | "reject",
+    extra?: Omit<DecisionBody, "decision">,
+  ) => void;
   onNavigate?: () => void;
+  /** Everything executed writes created so far (folded cards link to them). */
+  items?: ChangeItem[];
 }) {
-  const segments = useMemo(() => splitTeacherAnswer(text), [text]);
+  const segments = useMemo(() => splitTeacherAnswer(tidyAnswer(text)), [text]);
   return (
     <div className={styles.answer}>
       {segments.map((segment, index) => {
         switch (segment.kind) {
           case "markup":
             return (
-              <AnswerView key={index} text={segment.text} tone={tone} onNavigate={onNavigate} />
+              <AnswerView
+                key={index}
+                text={segment.text}
+                tone={tone}
+                onNavigate={onNavigate}
+                decorate={tone === "error" ? undefined : highlight}
+              />
             );
           case "table":
             return <TableView key={index} table={segment.table} disabled={busy} onSend={onSend} />;
@@ -202,7 +271,14 @@ export function TeacherAnswer({
               </div>
             );
           case "changes":
-            return <ChangesList key={index} changes={segment.changes} onNavigate={onNavigate} />;
+            return (
+              <ChangesList
+                key={index}
+                changes={segment.changes}
+                items={segment.items}
+                onNavigate={onNavigate}
+              />
+            );
           case "approval": {
             const item = segment.approval.id
               ? approvals.find((approval) => approval.id === segment.approval.id)
@@ -213,7 +289,10 @@ export function TeacherAnswer({
                 approval={item ?? segment.approval}
                 state={item?.state}
                 error={item?.error}
-                onDecide={item ? (decision) => onDecide(item.id, decision) : undefined}
+                items={items}
+                onDecide={
+                  item ? (decision, extra) => onDecide(item.id, decision, extra) : undefined
+                }
               />
             );
           }
