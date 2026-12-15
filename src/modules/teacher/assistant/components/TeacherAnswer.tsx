@@ -1,6 +1,6 @@
 import { useMemo } from "react";
-import { ArrowRight } from "lucide-react";
-import { Link } from "react-router-dom";
+import { ArrowRight, Check } from "lucide-react";
+import { Link, useLocation } from "react-router-dom";
 
 import { AnswerView } from "@/modules/admin";
 
@@ -10,7 +10,9 @@ import {
   type LinkBlock,
   type OptionsBlock,
   type TableBlock,
+  type TeacherChange,
 } from "../utils/teacherBlocks";
+import { changeLabel, changeTarget } from "../utils/teacherChanges";
 import { ApprovalCard } from "./ApprovalCard";
 import styles from "./TeacherAssistant.module.css";
 
@@ -116,8 +118,44 @@ function LinkChip({ link, onNavigate }: { link: LinkBlock; onNavigate?: () => vo
 }
 
 /**
+ * "Đã thực hiện": what the assistant changed. The views were refreshed already; a change shown on the current page
+ * gets no button, one on another page gets "Mở" (never an automatic navigation away from the teacher's work).
+ */
+export function ChangesList({
+  changes,
+  onNavigate,
+}: {
+  changes: TeacherChange[];
+  onNavigate?: () => void;
+}) {
+  const location = useLocation();
+  return (
+    <section className={styles.changes} aria-label="Đã thực hiện">
+      <h4>Đã thực hiện</h4>
+      <ul>
+        {changes.map((change, index) => {
+          const target = changeTarget(change, location);
+          return (
+            <li key={`${change.entity}-${change.id ?? index}-${index}`}>
+              <Check size={14} aria-hidden="true" className={styles.changeIcon} />
+              <span className={styles.changeLabel}>{changeLabel(change)}</span>
+              {target === "open" && change.link && (
+                <Link className={styles.changeOpen} to={change.link} onClick={onNavigate}>
+                  Mở
+                </Link>
+              )}
+              {target === "current" && <span className={styles.changeHere}>Trang này</span>}
+            </li>
+          );
+        })}
+      </ul>
+    </section>
+  );
+}
+
+/**
  * One teacher-assistant answer: admin markup (text, lists, tables, [[chart:]], [[stat:]]) plus the teacher blocks
- * [[table:]], [[options:]], [[link:]] and [[approval:]]. No raw HTML is rendered.
+ * [[table:]], [[options:]], [[link:]], [[approval:]] and [[changes:]]. No raw HTML is rendered.
  */
 export function TeacherAnswer({
   text,
@@ -163,6 +201,8 @@ export function TeacherAnswer({
                 <LinkChip link={segment.link} onNavigate={onNavigate} />
               </div>
             );
+          case "changes":
+            return <ChangesList key={index} changes={segment.changes} onNavigate={onNavigate} />;
           case "approval": {
             const item = segment.approval.id
               ? approvals.find((approval) => approval.id === segment.approval.id)

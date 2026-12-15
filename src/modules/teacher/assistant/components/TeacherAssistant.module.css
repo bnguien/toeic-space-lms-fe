@@ -32,6 +32,7 @@
 .chip:focus-visible,
 .rowAction:focus-visible,
 .linkChip:focus-visible,
+.changeOpen:focus-visible,
 .iconButton:focus-visible,
 .sendButton:focus-visible,
 .confirmButton:focus-visible,
@@ -343,6 +344,64 @@
 }
 .linkChip:hover {
   border-color: var(--ui-blue);
+}
+
+.changes {
+  border: 1px solid var(--ui-correct-line);
+  border-radius: 12px;
+  background: var(--ui-surface);
+  padding: 10px 12px;
+}
+.changes h4 {
+  margin: 0 0 6px;
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--ui-correct);
+  text-transform: uppercase;
+  letter-spacing: 0.02em;
+}
+.changes ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.changes li {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 28px;
+  font-size: 13px;
+  color: var(--ui-text);
+}
+.changeIcon {
+  flex: none;
+  color: var(--ui-correct);
+}
+.changeLabel {
+  flex: 1;
+  min-width: 0;
+}
+.changeOpen {
+  flex: none;
+  padding: 3px 10px;
+  border-radius: 8px;
+  border: 1px solid var(--ui-blue-line);
+  background: var(--ui-blue-soft);
+  color: var(--ui-blue-strong);
+  font-size: 12px;
+  font-weight: 600;
+  text-decoration: none;
+}
+.changeOpen:hover {
+  border-color: var(--ui-blue);
+}
+.changeHere {
+  flex: none;
+  font-size: 12px;
+  color: var(--ui-muted);
 }
 
 .approval {
