@@ -43,3 +43,4 @@ export type {
   MeetLinkView,
 } from "./types/schedule.types";
 export { MarkdownPreview } from "./components/MarkdownPreview";
+export { AnswerView } from "./assistant/components/AnswerView";
