@@ -1,11 +1,7 @@
-const dateTime = new Intl.DateTimeFormat("vi-VN", {
-  day: "2-digit",
-  month: "2-digit",
-  hour: "2-digit",
-  minute: "2-digit",
-});
+import { dateTimeText, dueText } from "@/shared/utils/datetime";
 
-export const formatDateTime = (value: string) => dateTime.format(new Date(value));
+/** 21:00 · T6 18/12 (shared date/time vocabulary, spec §4). */
+export const formatDateTime = (value: string) => dateTimeText(value);
 
-export const formatDueAt = (dueAt: string | null) =>
-  dueAt ? `Hạn ${formatDateTime(dueAt)}` : "Không giới hạn";
+/** Hạn 21:00 · T6 18/12, or "Không hạn". */
+export const formatDueAt = (dueAt: string | null) => dueText(dueAt);

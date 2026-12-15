@@ -15,8 +15,8 @@
   background: transparent;
 }
 .scopeFilter {
-  border: 1.5px solid #c7cfe0;
-  box-shadow: 0 2px 0 rgba(37, 44, 63, 0.12);
+  border: 1px solid #c7cfe0;
+  box-shadow: none;
 }
 .heading,
 .scopeTabs,

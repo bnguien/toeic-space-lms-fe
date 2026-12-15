@@ -1,8 +1,9 @@
-import { Navigate, Link, useParams } from "react-router-dom";
+import { Navigate, useParams } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import { sessionsApi, classErrorMessage } from "@/modules/admin";
-import styles from "./StudentClassesPage.module.css";
+import { ButtonLink, EmptyState } from "@/shared/components/ui";
 
+/** Notification links to a session: resolve its class, then open that class's learning room. */
 export function StudentSessionLinkPage() {
   const { sessionId } = useParams();
   const detail = useQuery({
@@ -13,13 +14,12 @@ export function StudentSessionLinkPage() {
   if (detail.data)
     return <Navigate replace to={`/my-classes/${detail.data.classId}?session=${detail.data.id}`} />;
   return (
-    <main className={styles.page}>
-      {detail.isError ? (
-        <p role="alert">{classErrorMessage(detail.error)}</p>
-      ) : (
-        <p role="status">Đang mở buổi học…</p>
-      )}
-      <Link to="/my-classes">Lớp học của tôi</Link>
+    <main style={{ padding: "48px 16px" }}>
+      <EmptyState
+        title={detail.isError ? "Không mở được buổi học" : "Đang mở buổi học…"}
+        description={detail.isError ? classErrorMessage(detail.error) : undefined}
+        action={<ButtonLink to="/my-classes">Lớp học của tôi</ButtonLink>}
+      />
     </main>
   );
 }
