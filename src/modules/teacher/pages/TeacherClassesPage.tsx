@@ -6,9 +6,8 @@
  */
 import { useMemo, useState, type ReactNode } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { Link, useSearchParams } from "react-router-dom";
+import { useSearchParams } from "react-router-dom";
 import {
-  ArrowLeft,
   ClipboardCheck,
   ClipboardList,
   Eye,
@@ -27,8 +26,15 @@ import {
   type ClassAssignment,
 } from "@/modules/assignments";
 import { ClassroomMaterials, ClassroomPosts } from "@/modules/classroom";
-import { SpaceGrid, dayKey, spaceStyles as styles } from "@/shared/components/Space";
-import { Menu, type MenuItem } from "@/shared/components/ui";
+import {
+  BarActions,
+  BarTabs,
+  BarTitle,
+  SpaceGrid,
+  dayKey,
+  spaceStyles as styles,
+} from "@/shared/components/Space";
+import { Button, ButtonLink, EmptyState, Menu, type MenuItem } from "@/shared/components/ui";
 import { toast } from "@/shared/components/ui/Toast/toast-store";
 import { teacherClassesApi } from "../api/teacher-classes.api";
 import { ClassCards } from "../components/space/ClassCards";
@@ -197,9 +203,10 @@ export function TeacherClassesPage() {
       <>
         <SpaceGrid
           head={
-            <h1>
-              Lớp học<span>{summaries.data ? `${summaries.data.length} lớp` : ""}</span>
-            </h1>
+            <BarTitle
+              title="Lớp học"
+              context={summaries.data ? `${summaries.data.length} lớp` : undefined}
+            />
           }
           left={
             <DaySessions
@@ -218,12 +225,20 @@ export function TeacherClassesPage() {
             ) : summaries.isError ? (
               <p className={styles.status}>Không tải được lớp học.</p>
             ) : classList.length === 0 ? (
-              <p className={styles.status}>Bạn chưa được phân công lớp nào.</p>
+              <EmptyState
+                size="sm"
+                title="Bạn chưa được phân công lớp nào"
+                description="Khi quản trị viên phân công, lớp sẽ hiện ở đây."
+              />
             ) : (
               <ClassCards
                 classes={classList}
                 weekWork={weekWork}
                 onOpen={(item) => update({ class: item.classId, view: "assignments" })}
+                onAssign={(item) => {
+                  update({ class: item.classId, view: "assignments" });
+                  setEditing("new");
+                }}
                 onEdit={setEditingClass}
                 onTogglePause={(item) =>
                   item.status === "Paused" ? pause.mutate(item) : setPausing(item)
@@ -274,12 +289,20 @@ export function TeacherClassesPage() {
       assignmentIds={periodIds}
       onClose={() => update({ student: null })}
     />
-  ) : view === "materials" || view === "room" || view === "posts" ? null : (
-    <p className={styles.leftHint}>
-      {view === "assignments"
-        ? "Bấm một bài tập để xem học sinh nào chưa làm, học sinh nào đã làm."
-        : "Bấm một học sinh để xem bài đã làm và chưa làm."}
-    </p>
+  ) : (
+    // Nothing picked: answer "ai chưa nộp?" right away for the whole class; a row narrows it.
+    <StudentBoard
+      eyebrow={
+        view === "assignments"
+          ? "Cả lớp · bấm một bài để xem riêng"
+          : view === "students"
+            ? "Cả lớp · bấm một học sinh để xem riêng"
+            : "Cả lớp"
+      }
+      title="Ai còn nợ bài"
+      gradebook={gradebook.data}
+      loading={gradebook.isPending}
+    />
   );
   const focus = assignment && (
     <section className={styles.box} data-tone="blue" aria-labelledby="assignment-title">
@@ -316,73 +339,48 @@ export function TeacherClassesPage() {
       <SpaceGrid
         head={
           <>
-            <button
-              type="button"
-              className={styles.back}
-              aria-label="Về danh sách lớp"
-              onClick={() => setParams({}, { replace: true })}
-            >
-              <ArrowLeft size={17} />
-            </button>
-            <h1>
-              {current?.name}
-              <span>{current?.status === "Paused" ? "Tạm ngưng" : current?.code}</span>
-            </h1>
-            <div className={styles.headEnd}>
-              <div className={styles.switch} role="group" aria-label="Nội dung lớp">
-                <button
-                  type="button"
-                  aria-pressed={view === "room"}
-                  onClick={() =>
-                    update({ view: "room", assignment: null, student: null, grade: null })
-                  }
-                >
-                  Phòng học
-                </button>
-                <button
-                  type="button"
-                  aria-pressed={view === "posts"}
-                  onClick={() =>
-                    update({ view: "posts", assignment: null, student: null, grade: null })
-                  }
-                >
-                  Bài đăng
-                </button>
-                <button
-                  type="button"
-                  aria-pressed={view === "assignments"}
-                  onClick={() => update({ view: "assignments", student: null })}
-                >
-                  Bài tập
-                </button>
-                <button
-                  type="button"
-                  aria-pressed={view === "students"}
-                  onClick={() => update({ view: "students", assignment: null })}
-                >
-                  Danh sách học sinh
-                </button>
-                <button
-                  type="button"
-                  aria-pressed={view === "materials"}
-                  onClick={() => update({ view: "materials", assignment: null, student: null })}
-                >
-                  Tài liệu
-                </button>
-              </div>
-              {view === "assignments" && canManage && (
-                <button
-                  type="button"
-                  className={styles.headButton}
+            <BarTitle
+              title={current?.name}
+              context={current?.status === "Paused" ? "Tạm ngưng" : current?.code}
+              back={{ label: "Về danh sách lớp", onClick: () => setParams({}, { replace: true }) }}
+            />
+            <BarActions>
+              <BarTabs
+                label="Nội dung lớp"
+                value={view}
+                onChange={(next) =>
+                  update(
+                    next === "assignments"
+                      ? { view: next, student: null }
+                      : next === "students"
+                        ? { view: next, assignment: null }
+                        : { view: next, assignment: null, student: null, grade: null },
+                  )
+                }
+                tabs={[
+                  { value: "room", label: "Phòng học" },
+                  { value: "posts", label: "Bài đăng" },
+                  { value: "assignments", label: "Bài tập" },
+                  { value: "students", label: "Danh sách học sinh" },
+                  { value: "materials", label: "Tài liệu" },
+                ]}
+              />
+              <ButtonLink
+                to={`/teacher/classes/${classId}/gradebook`}
+                icon={<ClipboardList size={16} />}
+              >
+                Sổ điểm
+              </ButtonLink>
+              {canManage && (
+                <Button
+                  variant="primary"
+                  icon={<Plus size={16} />}
                   onClick={() => setEditing("new")}
                 >
-                  <Plus size={15} /> Giao bài
-                </button>
+                  Giao bài
+                </Button>
               )}
-              <Link to={`/teacher/classes/${classId}/gradebook`} className={styles.headButton}>
-                <ClipboardList size={15} /> Sổ điểm
-              </Link>
-            </div>
+            </BarActions>
           </>
         }
         flush={grading}
@@ -419,6 +417,17 @@ export function TeacherClassesPage() {
                 selectedId={assignmentId}
                 onSelect={(item) => update({ assignment: item.id, student: null })}
                 actions={assignmentMenu}
+                emptyAction={
+                  canManage ? (
+                    <Button
+                      variant="primary"
+                      icon={<Plus size={16} />}
+                      onClick={() => setEditing("new")}
+                    >
+                      Giao bài
+                    </Button>
+                  ) : undefined
+                }
               />
             )
           ) : view === "students" ? (
@@ -454,6 +463,8 @@ export function TeacherClassesPage() {
           onSaved={(status) => {
             const created = editing === "new";
             setEditing(null);
+            // A new assignment shows in the assignments table, whichever tab it was given from.
+            if (created) update({ view: "assignments", assignment: null, student: null });
             void refreshSpace();
             toast.success(created && status === "Published" ? "Đã giao bài." : "Đã lưu bài tập.");
           }}

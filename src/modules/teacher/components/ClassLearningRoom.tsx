@@ -2,7 +2,8 @@ import { useQuery } from "@tanstack/react-query";
 import { useState, useRef } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { Video, Copy } from "lucide-react";
-import { Button, ButtonLink, ConfirmDialog, sessionsApi } from "@/modules/admin";
+import { ConfirmDialog, sessionsApi } from "@/modules/admin";
+import { Button, ButtonLink } from "@/shared/components/ui";
 import { useCurrentUser } from "@/modules/auth";
 import { toast } from "@/shared/components/ui/Toast/toast-store";
 import {
@@ -172,12 +173,7 @@ function MeetingHeader({
           )}
           {teacher && room.canEnd && (
             <>
-              <Button
-                size="sm"
-                variant="danger-outline"
-                disabled={busy}
-                onClick={() => setEnding(room.id)}
-              >
+              <Button size="sm" variant="danger" disabled={busy} onClick={() => setEnding(room.id)}>
                 Kết thúc cuộc họp
               </Button>
               <ConfirmDialog

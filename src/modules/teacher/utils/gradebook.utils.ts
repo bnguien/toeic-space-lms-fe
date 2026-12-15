@@ -1,7 +1,7 @@
 import { isAxiosError } from "axios";
 import type { AssignmentKind, CellStatus, GradebookClassStatus } from "../types/gradebook.types";
 
-export type GradebookBadgeTone = "theme" | "blue" | "rose" | "green" | "pearl" | "neutral";
+export type GradebookBadgeTone = "blue" | "red" | "green" | "pearl" | "neutral";
 
 export const classStatusLabels: Record<GradebookClassStatus, string> = {
   Draft: "Bản nháp",
@@ -87,7 +87,7 @@ export function cellStatusTone(status: CellStatus): GradebookBadgeTone {
     case "Late":
       return "pearl";
     case "Overdue":
-      return "rose";
+      return "red";
     case "Pending":
       return "blue";
     case "Submitted":

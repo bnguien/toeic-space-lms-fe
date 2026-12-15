@@ -1,31 +1,64 @@
-import { BookOpen, CalendarDays, MoreVertical, Pause, Pencil, Play, UserPlus } from "lucide-react";
-import { Menu, type MenuItem } from "@/shared/components/ui";
-import { spaceStyles as styles } from "@/shared/components/Space";
+import { useMemo } from "react";
+import {
+  CalendarDays,
+  GraduationCap,
+  MoreVertical,
+  Pause,
+  Pencil,
+  Play,
+  Plus,
+  UserPlus,
+} from "lucide-react";
+import {
+  MediaCard,
+  MediaCardGrid,
+  MediaCardItem,
+  Menu,
+  cardArt,
+  type MenuItem,
+} from "@/shared/components/ui";
 import type { WeekWork } from "../../hooks/useTeacherSpace";
 import type { TeacherClassSummary } from "../../types/teacher-space.types";
 import { nextSessionText } from "../../utils/classDisplay";
 
-/** Class tiles with weekly workload, upcoming sessions, and management actions. */
+/** Classes teaching soonest first (today's on top), classes without a next session after, paused last. */
+const byNextSession = (a: TeacherClassSummary, b: TeacherClassSummary) => {
+  const paused = Number(a.status === "Paused") - Number(b.status === "Paused");
+  if (paused) return paused;
+  const at = (item: TeacherClassSummary) =>
+    item.nextSessionAt ? Date.parse(item.nextSessionAt) : Number.POSITIVE_INFINITY;
+  return at(a) - at(b) || a.name.localeCompare(b.name, "vi");
+};
+
+/** Class cards: the shared MediaCard (same size as the bank's cards), class art, workload chips. */
 export function ClassCards({
   classes,
   weekWork,
   onOpen,
+  onAssign,
   onEdit,
   onTogglePause,
 }: {
   classes: TeacherClassSummary[];
   weekWork: Map<string, WeekWork>;
   onOpen: (item: TeacherClassSummary) => void;
+  /** Opens the class with the "Giao bài" form. */
+  onAssign: (item: TeacherClassSummary) => void;
   onEdit: (item: TeacherClassSummary) => void;
   onTogglePause: (item: TeacherClassSummary) => void;
 }) {
+  const sorted = useMemo(() => [...classes].sort(byNextSession), [classes]);
   return (
-    <ul className={styles.classRows}>
-      {classes.map((item) => {
+    <MediaCardGrid label="Lớp học">
+      {sorted.map((item, index) => {
         const work = weekWork.get(item.classId);
         const next = nextSessionText(item.nextSessionAt);
         const paused = item.status === "Paused";
+        const canAssign = item.status === "Active" || item.status === "Draft";
         const items: MenuItem[] = [
+          ...(canAssign
+            ? [{ label: "Giao bài", icon: <Plus size={15} />, onSelect: () => onAssign(item) }]
+            : []),
           { label: "Chỉnh sửa", icon: <Pencil size={15} />, onSelect: () => onEdit(item) },
           ...(item.status === "Active" || paused
             ? [
@@ -45,42 +78,49 @@ export function ClassCards({
           },
         ];
         return (
-          <li key={item.classId} className={styles.classRow} data-paused={paused || undefined}>
-            <button type="button" className={styles.classMain} onClick={() => onOpen(item)}>
-              <span className={styles.classCardHeading}>
-                <span className={styles.classCardIcon} aria-hidden="true">
-                  <BookOpen size={24} />
+          <MediaCardItem key={item.classId}>
+            <MediaCard
+              title={item.name}
+              subtitle={paused ? `Tạm ngưng · ${item.code}` : item.code}
+              art={cardArt("class", index)}
+              icon={<GraduationCap />}
+              muted={paused}
+              onOpen={() => onOpen(item)}
+              corner={
+                <Menu
+                  portal
+                  label={`Thao tác lớp ${item.name}`}
+                  items={items}
+                  icon={<MoreVertical size={16} />}
+                  variant="secondary"
+                  size="sm"
+                />
+              }
+              chips={[
+                <>
+                  <b>{item.studentCount}</b> học viên
+                </>,
+                <>
+                  <b>{work?.count ?? "–"}</b> bài tuần này
+                  {work && work.count > 0 && !work.allDone ? " · chưa xong" : ""}
+                </>,
+                <>
+                  <b>
+                    {item.sessionsTaught}/{item.sessionsPlanned}
+                  </b>{" "}
+                  buổi đã dạy
+                </>,
+              ]}
+              footer={
+                <span data-tone={next.today ? "today" : undefined}>
+                  <CalendarDays size={15} aria-hidden="true" /> {next.text}
                 </span>
-                <span className={styles.className}>
-                  <strong>{item.name}</strong>
-                  <small>{paused ? "Tạm ngưng" : item.code}</small>
-                </span>
-              </span>
-              <span className={styles.classFact}>
-                <b>{item.studentCount}</b> học viên
-              </span>
-              <span
-                className={styles.classFact}
-                data-tone={work && work.count > 0 ? (work.allDone ? "done" : "due") : undefined}
-              >
-                <b>{work?.count ?? "–"}</b> bài tập tuần này
-              </span>
-              <span className={styles.classNext} data-today={next.today || undefined}>
-                <CalendarDays size={15} aria-hidden="true" />
-                {next.text}
-              </span>
-            </button>
-            <Menu
-              portal
-              className={styles.classCardMenu}
-              label={`Thao tác lớp ${item.name}`}
-              items={items}
-              icon={<MoreVertical size={16} />}
-              variant="outline"
+              }
+              action="Mở lớp"
             />
-          </li>
+          </MediaCardItem>
         );
       })}
-    </ul>
+    </MediaCardGrid>
   );
 }
