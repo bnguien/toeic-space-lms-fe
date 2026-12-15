@@ -1,0 +1,809 @@
+{
+  "actions": {
+    "W1": {
+      "route": "POST api/v1/classes/{classId:guid}/assignments",
+      "response": "ClassAssignmentDto",
+      "nullable": false
+    },
+    "W2": {
+      "route": "PUT api/v1/classes/{classId:guid}/assignments/{assignmentId:guid}",
+      "response": "ClassAssignmentDto",
+      "nullable": false
+    },
+    "W3": {
+      "route": "PATCH api/v1/classes/{classId:guid}/assignments/{assignmentId:guid}/status",
+      "response": "ClassAssignmentDto",
+      "nullable": false
+    },
+    "W4": {
+      "route": "POST api/v1/classes/{classId:guid}/posts",
+      "response": "PostCreatedResponse",
+      "nullable": false
+    },
+    "W5": {
+      "route": "PUT api/v1/classes/{classId:guid}/assignments/{assignmentId:guid}/submissions/{studentId:guid}/versions/{submissionId:guid}/grade",
+      "response": "SavedAssignmentGradeDto",
+      "nullable": false
+    },
+    "W6": {
+      "route": "PUT api/v1/classes/{classId:guid}/assignments/{assignmentId:guid}/students/{studentId:guid}/feedback",
+      "response": "AssignmentFeedbackDto",
+      "nullable": true
+    },
+    "W7": {
+      "route": "PUT api/v1/class-sessions/{sessionId:guid}/attendance/{studentId:guid}",
+      "response": "204",
+      "nullable": false
+    },
+    "W8": {
+      "route": "POST api/v1/classes/{classId:guid}/meetings/instant",
+      "response": "InstantMeetingDto",
+      "nullable": false
+    },
+    "W9": {
+      "route": "PUT api/v1/classes/{classId:guid}/gradebook/assignments/{assignmentId:guid}/publication",
+      "response": "204",
+      "nullable": false
+    },
+    "W10": {
+      "route": "POST api/v1/class-sessions",
+      "response": "SessionView",
+      "nullable": false
+    },
+    "W11": {
+      "route": "POST api/v1/class-sessions/{id:guid}/cancel",
+      "response": "SessionView",
+      "nullable": false
+    },
+    "W12": {
+      "route": "POST api/v1/classes/{classId:guid}/materials",
+      "response": "ClassroomMaterialView",
+      "nullable": false
+    },
+    "W13": {
+      "route": "POST api/v1/class-sessions/{id:guid}/complete",
+      "response": "SessionView",
+      "nullable": false
+    },
+    "W15": {
+      "route": "POST api/v1/practice-sets",
+      "response": "PracticeSetDetailDto",
+      "nullable": false
+    }
+  },
+  "dtos": {
+    "AssignmentFeedbackDto": [
+      {
+        "name": "text",
+        "type": "string",
+        "nullable": false,
+        "optional": false
+      },
+      {
+        "name": "authorId",
+        "type": "string",
+        "nullable": false,
+        "optional": false
+      },
+      {
+        "name": "updatedAt",
+        "type": "string",
+        "nullable": false,
+        "optional": false
+      }
+    ],
+    "AssignmentFileDto": [
+      {
+        "name": "id",
+        "type": "string",
+        "nullable": false,
+        "optional": false
+      },
+      {
+        "name": "fileName",
+        "type": "string",
+        "nullable": false,
+        "optional": false
+      },
+      {
+        "name": "contentType",
+        "type": "string",
+        "nullable": false,
+        "optional": false
+      },
+      {
+        "name": "sizeBytes",
+        "type": "number",
+        "nullable": false,
+        "optional": false
+      }
+    ],
+    "AssignmentSubmissionDto": [
+      {
+        "name": "id",
+        "type": "string",
+        "nullable": false,
+        "optional": false
+      },
+      {
+        "name": "version",
+        "type": "number",
+        "nullable": false,
+        "optional": false
+      },
+      {
+        "name": "submittedAt",
+        "type": "string",
+        "nullable": false,
+        "optional": false
+      },
+      {
+        "name": "status",
+        "type": "string",
+        "nullable": false,
+        "optional": false
+      },
+      {
+        "name": "files",
+        "type": "array:object:AssignmentFileDto",
+        "nullable": false,
+        "optional": false
+      },
+      {
+        "name": "grade",
+        "type": "object:AssignmentSubmissionGradeDto",
+        "nullable": true,
+        "optional": false
+      }
+    ],
+    "AssignmentSubmissionGradeDto": [
+      {
+        "name": "score",
+        "type": "number",
+        "nullable": false,
+        "optional": false
+      },
+      {
+        "name": "gradedBy",
+        "type": "string",
+        "nullable": false,
+        "optional": false
+      },
+      {
+        "name": "gradedAt",
+        "type": "string",
+        "nullable": false,
+        "optional": false
+      },
+      {
+        "name": "feedback",
+        "type": "object:AssignmentFeedbackDto",
+        "nullable": true,
+        "optional": false
+      }
+    ],
+    "AttendanceRecordDto": [
+      {
+        "name": "id",
+        "type": "string",
+        "nullable": false,
+        "optional": false
+      },
+      {
+        "name": "classSessionId",
+        "type": "string",
+        "nullable": false,
+        "optional": false
+      },
+      {
+        "name": "studentId",
+        "type": "string",
+        "nullable": false,
+        "optional": false
+      },
+      {
+        "name": "status",
+        "type": "enum:AttendanceStatus",
+        "nullable": false,
+        "optional": false
+      },
+      {
+        "name": "note",
+        "type": "string",
+        "nullable": true,
+        "optional": false
+      },
+      {
+        "name": "recordedBy",
+        "type": "string",
+        "nullable": false,
+        "optional": false
+      },
+      {
+        "name": "recordedAt",
+        "type": "string",
+        "nullable": false,
+        "optional": false
+      },
+      {
+        "name": "updatedAt",
+        "type": "string",
+        "nullable": false,
+        "optional": false
+      }
+    ],
+    "ClassAssignmentDto": [
+      {
+        "name": "id",
+        "type": "string",
+        "nullable": false,
+        "optional": false
+      },
+      {
+        "name": "classId",
+        "type": "string",
+        "nullable": false,
+        "optional": false
+      },
+      {
+        "name": "title",
+        "type": "string",
+        "nullable": false,
+        "optional": false
+      },
+      {
+        "name": "instructions",
+        "type": "string",
+        "nullable": true,
+        "optional": false
+      },
+      {
+        "name": "kind",
+        "type": "enum:AssignmentKind",
+        "nullable": false,
+        "optional": false
+      },
+      {
+        "name": "sourceId",
+        "type": "string",
+        "nullable": true,
+        "optional": false
+      },
+      {
+        "name": "sourceTitle",
+        "type": "string",
+        "nullable": false,
+        "optional": false
+      },
+      {
+        "name": "questionCount",
+        "type": "number",
+        "nullable": false,
+        "optional": false
+      },
+      {
+        "name": "durationMinutes",
+        "type": "number",
+        "nullable": false,
+        "optional": false
+      },
+      {
+        "name": "availableFrom",
+        "type": "string",
+        "nullable": false,
+        "optional": false
+      },
+      {
+        "name": "dueAt",
+        "type": "string",
+        "nullable": true,
+        "optional": false
+      },
+      {
+        "name": "status",
+        "type": "enum:AssignmentStatus",
+        "nullable": false,
+        "optional": false
+      },
+      {
+        "name": "publishedAt",
+        "type": "string",
+        "nullable": true,
+        "optional": false
+      },
+      {
+        "name": "createdAt",
+        "type": "string",
+        "nullable": false,
+        "optional": false
+      },
+      {
+        "name": "updatedAt",
+        "type": "string",
+        "nullable": false,
+        "optional": false
+      },
+      {
+        "name": "maxAttempts",
+        "type": "number",
+        "nullable": true,
+        "optional": false
+      },
+      {
+        "name": "closeAt",
+        "type": "string",
+        "nullable": true,
+        "optional": false
+      },
+      {
+        "name": "maxScore",
+        "type": "number",
+        "nullable": true,
+        "optional": false
+      }
+    ],
+    "ClassroomMaterialView": [
+      {
+        "name": "id",
+        "type": "string",
+        "nullable": false,
+        "optional": false
+      },
+      {
+        "name": "classId",
+        "type": "string",
+        "nullable": false,
+        "optional": false
+      },
+      {
+        "name": "classSessionId",
+        "type": "string",
+        "nullable": true,
+        "optional": false
+      },
+      {
+        "name": "title",
+        "type": "string",
+        "nullable": false,
+        "optional": false
+      },
+      {
+        "name": "description",
+        "type": "string",
+        "nullable": true,
+        "optional": false
+      },
+      {
+        "name": "kind",
+        "type": "string",
+        "nullable": false,
+        "optional": false
+      },
+      {
+        "name": "fileName",
+        "type": "string",
+        "nullable": true,
+        "optional": false
+      },
+      {
+        "name": "contentType",
+        "type": "string",
+        "nullable": true,
+        "optional": false
+      },
+      {
+        "name": "sizeBytes",
+        "type": "number",
+        "nullable": true,
+        "optional": false
+      },
+      {
+        "name": "externalUrl",
+        "type": "string",
+        "nullable": true,
+        "optional": false
+      },
+      {
+        "name": "status",
+        "type": "string",
+        "nullable": false,
+        "optional": false
+      },
+      {
+        "name": "createdAt",
+        "type": "string",
+        "nullable": false,
+        "optional": false
+      },
+      {
+        "name": "updatedAt",
+        "type": "string",
+        "nullable": false,
+        "optional": false
+      },
+      {
+        "name": "accessUrl",
+        "type": "string",
+        "nullable": true,
+        "optional": false
+      }
+    ],
+    "InstantMeetingDto": [
+      {
+        "name": "id",
+        "type": "string",
+        "nullable": false,
+        "optional": false
+      },
+      {
+        "name": "classId",
+        "type": "string",
+        "nullable": false,
+        "optional": false
+      },
+      {
+        "name": "teacherId",
+        "type": "string",
+        "nullable": false,
+        "optional": false
+      },
+      {
+        "name": "status",
+        "type": "string",
+        "nullable": false,
+        "optional": false
+      },
+      {
+        "name": "meetingUrl",
+        "type": "string",
+        "nullable": true,
+        "optional": false
+      },
+      {
+        "name": "createdAt",
+        "type": "string",
+        "nullable": false,
+        "optional": false
+      },
+      {
+        "name": "endedAt",
+        "type": "string",
+        "nullable": true,
+        "optional": false
+      },
+      {
+        "name": "canEnd",
+        "type": "boolean",
+        "nullable": false,
+        "optional": false
+      },
+      {
+        "name": "conferenceEndConfirmed",
+        "type": "boolean",
+        "nullable": false,
+        "optional": false
+      }
+    ],
+    "PostCreatedResponse": [
+      {
+        "name": "id",
+        "type": "string",
+        "nullable": false,
+        "optional": false
+      }
+    ],
+    "PracticeSetDetailDto": [
+      {
+        "name": "id",
+        "type": "string",
+        "nullable": false,
+        "optional": false
+      },
+      {
+        "name": "code",
+        "type": "string",
+        "nullable": false,
+        "optional": false
+      },
+      {
+        "name": "title",
+        "type": "string",
+        "nullable": false,
+        "optional": false
+      },
+      {
+        "name": "description",
+        "type": "string",
+        "nullable": true,
+        "optional": false
+      },
+      {
+        "name": "kind",
+        "type": "enum:PracticeSetKind",
+        "nullable": false,
+        "optional": false
+      },
+      {
+        "name": "part",
+        "type": "enum:ToeicPart",
+        "nullable": false,
+        "optional": false
+      },
+      {
+        "name": "level",
+        "type": "number",
+        "nullable": true,
+        "optional": false
+      },
+      {
+        "name": "targetScore",
+        "type": "number",
+        "nullable": true,
+        "optional": false
+      },
+      {
+        "name": "durationMinutes",
+        "type": "number",
+        "nullable": false,
+        "optional": false
+      },
+      {
+        "name": "status",
+        "type": "enum:ContentStatus",
+        "nullable": false,
+        "optional": false
+      },
+      {
+        "name": "orderIndex",
+        "type": "number",
+        "nullable": false,
+        "optional": false
+      },
+      {
+        "name": "items",
+        "type": "array:object:PracticeSetItemDto",
+        "nullable": false,
+        "optional": false
+      },
+      {
+        "name": "createdAt",
+        "type": "string",
+        "nullable": false,
+        "optional": false
+      },
+      {
+        "name": "updatedAt",
+        "type": "string",
+        "nullable": true,
+        "optional": false
+      },
+      {
+        "name": "createdByUserId",
+        "type": "string",
+        "nullable": true,
+        "optional": true
+      }
+    ],
+    "PracticeSetItemDto": [
+      {
+        "name": "questionId",
+        "type": "string",
+        "nullable": false,
+        "optional": false
+      },
+      {
+        "name": "orderIndex",
+        "type": "number",
+        "nullable": false,
+        "optional": false
+      }
+    ],
+    "SavedAssignmentGradeDto": [
+      {
+        "name": "submission",
+        "type": "object:AssignmentSubmissionDto",
+        "nullable": false,
+        "optional": false
+      },
+      {
+        "name": "effectiveSubmissionId",
+        "type": "string",
+        "nullable": true,
+        "optional": false
+      },
+      {
+        "name": "maxScore",
+        "type": "number",
+        "nullable": false,
+        "optional": false
+      },
+      {
+        "name": "isGradePublished",
+        "type": "boolean",
+        "nullable": false,
+        "optional": false
+      }
+    ],
+    "SessionView": [
+      {
+        "name": "id",
+        "type": "string",
+        "nullable": false,
+        "optional": false
+      },
+      {
+        "name": "classId",
+        "type": "string",
+        "nullable": false,
+        "optional": false
+      },
+      {
+        "name": "classScheduleId",
+        "type": "string",
+        "nullable": true,
+        "optional": false
+      },
+      {
+        "name": "originalLocalDate",
+        "type": "string",
+        "nullable": true,
+        "optional": false
+      },
+      {
+        "name": "teacherId",
+        "type": "string",
+        "nullable": false,
+        "optional": false
+      },
+      {
+        "name": "title",
+        "type": "string",
+        "nullable": false,
+        "optional": false
+      },
+      {
+        "name": "description",
+        "type": "string",
+        "nullable": true,
+        "optional": false
+      },
+      {
+        "name": "sessionType",
+        "type": "enum:SessionType",
+        "nullable": false,
+        "optional": false
+      },
+      {
+        "name": "startAt",
+        "type": "string",
+        "nullable": false,
+        "optional": false
+      },
+      {
+        "name": "endAt",
+        "type": "string",
+        "nullable": false,
+        "optional": false
+      },
+      {
+        "name": "mode",
+        "type": "enum:SessionMode",
+        "nullable": false,
+        "optional": false
+      },
+      {
+        "name": "roomId",
+        "type": "string",
+        "nullable": true,
+        "optional": false
+      },
+      {
+        "name": "roomName",
+        "type": "string",
+        "nullable": true,
+        "optional": false
+      },
+      {
+        "name": "centerId",
+        "type": "string",
+        "nullable": true,
+        "optional": false
+      },
+      {
+        "name": "centerName",
+        "type": "string",
+        "nullable": true,
+        "optional": false
+      },
+      {
+        "name": "centerAddress",
+        "type": "string",
+        "nullable": true,
+        "optional": false
+      },
+      {
+        "name": "timeZoneId",
+        "type": "string",
+        "nullable": true,
+        "optional": false
+      },
+      {
+        "name": "status",
+        "type": "enum:SessionStatus",
+        "nullable": false,
+        "optional": false
+      },
+      {
+        "name": "notes",
+        "type": "string",
+        "nullable": true,
+        "optional": false
+      },
+      {
+        "name": "cancellationReason",
+        "type": "string",
+        "nullable": true,
+        "optional": false
+      },
+      {
+        "name": "completedAt",
+        "type": "string",
+        "nullable": true,
+        "optional": false
+      },
+      {
+        "name": "timeOverridden",
+        "type": "boolean",
+        "nullable": false,
+        "optional": false
+      },
+      {
+        "name": "roomOverridden",
+        "type": "boolean",
+        "nullable": false,
+        "optional": false
+      },
+      {
+        "name": "teacherOverridden",
+        "type": "boolean",
+        "nullable": false,
+        "optional": false
+      },
+      {
+        "name": "modeOverridden",
+        "type": "boolean",
+        "nullable": false,
+        "optional": false
+      },
+      {
+        "name": "createdAt",
+        "type": "string",
+        "nullable": false,
+        "optional": false
+      },
+      {
+        "name": "updatedAt",
+        "type": "string",
+        "nullable": false,
+        "optional": false
+      },
+      {
+        "name": "version",
+        "type": "number",
+        "nullable": false,
+        "optional": false
+      }
+    ]
+  },
+  "enums": {
+    "AssignmentKind": ["Test", "PracticeSet", "FileAssignment"],
+    "AssignmentStatus": ["Draft", "Published"],
+    "AttendanceStatus": ["Present", "Absent", "Late", "Excused"],
+    "ContentStatus": ["Draft", "Active", "Archived"],
+    "PracticeSetKind": ["Level", "Topic", "PartDrill", "Assignment"],
+    "SessionMode": ["Online", "Offline"],
+    "SessionStatus": ["Scheduled", "Completed", "Cancelled"],
+    "SessionType": ["Regular", "Makeup"],
+    "ToeicPart": ["Part1", "Part2", "Part3", "Part4", "Part5", "Part6", "Part7"]
+  }
+}

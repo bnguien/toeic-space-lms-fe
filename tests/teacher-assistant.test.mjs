@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { act, createElement as h } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { MemoryRouter } from "react-router-dom";
@@ -520,13 +521,17 @@ test("widget: sends page context, option chips and table actions send messages, 
     await act(async () =>
       root.render(
         h(
-          MemoryRouter,
-          {
-            initialEntries: [
-              `/teacher/classes/${CLASS}/assignments/${ASSIGNMENT}/grading?student=${STUDENT}`,
-            ],
-          },
-          h(TeacherAssistantWidget, { api, timing: { firstDelayMs: 5, maxDelayMs: 10 } }),
+          QueryClientProvider,
+          { client: new QueryClient() },
+          h(
+            MemoryRouter,
+            {
+              initialEntries: [
+                `/teacher/classes/${CLASS}/assignments/${ASSIGNMENT}/grading?student=${STUDENT}`,
+              ],
+            },
+            h(TeacherAssistantWidget, { api, timing: { firstDelayMs: 5, maxDelayMs: 10 } }),
+          ),
         ),
       ),
     );

@@ -3,7 +3,12 @@
  * send a message, follow the task with backoff, surface pending confirmations, decide them and keep following.
  * The React hook (useTeacherAssistant) only subscribes to it.
  */
-import type { ApprovalView, TeacherPageContext } from "./teacherBlocks";
+import {
+  changesOf,
+  type ApprovalView,
+  type TeacherChange,
+  type TeacherPageContext,
+} from "./teacherBlocks.ts";
 
 export interface AssistantReply {
   taskId: string | null;
@@ -93,6 +98,8 @@ export interface SessionDeps {
   now?: () => number;
   setTimer?: (callback: () => void, ms: number) => unknown;
   clearTimer?: (handle: unknown) => void;
+  /** Called once per answer that reports executed writes ([[changes:]]), to refresh the open views. */
+  onChanges?: (changes: TeacherChange[]) => void;
 }
 
 let counter = 0;
@@ -235,6 +242,14 @@ export class AssistantSession {
     if (this.active?.messageId === messageId) this.active = null;
     this.patchMessage(messageId, update);
     this.set({ busy: false });
+    const changes = update.text ? changesOf(update.text) : [];
+    if (changes.length) {
+      try {
+        this.deps.onChanges?.(changes);
+      } catch {
+        // Refreshing the views is best effort; the answer is already shown.
+      }
+    }
   }
 
   private follow(messageId: string, taskId: string) {

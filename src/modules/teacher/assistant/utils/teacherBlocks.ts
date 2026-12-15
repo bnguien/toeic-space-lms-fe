@@ -10,8 +10,13 @@
  *   [[options:{"question"?, "options": ["Lớp 600", {"label": "Lớp 750", "message"?: "…"}]}]]
  *   [[link:{"label": "Mở sổ điểm", "href": "/teacher/classes/<id>/gradebook"}]]     (only /teacher/… paths)
  *   [[approval:{"id"?, "title", "summary", "rows"?: [...], "fields"?: [...], "draft"?: true}]]
+ *   [[changes:{"changes": [{"entity", "action", "id"?, "classId"?, "link"?: "/teacher/…"}]}]]
+ *       appended by SeasonedAgents after an executed write; rendered as "Đã thực hiện" and used to refresh the views
+ *       entity = assignment | assignment_status | post | submission_grade | feedback | attendance | meeting |
+ *                gradebook_publication | session | material | message | practice_set
+ *       action = created | updated | published | cancelled | completed | sent
  *
- * One reader per block (readTable, readOptions, readLink, readApproval) so the format is easy to adjust.
+ * One reader per block (readTable, readOptions, readLink, readApproval, readChanges) so the format is easy to adjust.
  * No app imports: the unit tests load this file directly under node.
  */
 
@@ -23,6 +28,7 @@ const MAX_COLUMNS = 8;
 const MAX_ACTIONS = 3;
 const MAX_OPTIONS = 8;
 const MAX_APPROVAL_ROWS = 60;
+const MAX_CHANGES = 30;
 
 /* ---------- page context ---------- */
 
@@ -282,6 +288,85 @@ export function readLink(raw: unknown): LinkBlock | null {
   return href ? { href, label: label || "Mở trang" } : null;
 }
 
+/* ---------- changes (what an executed write touched) ---------- */
+
+export const CHANGE_ENTITIES = [
+  "assignment",
+  "assignment_status",
+  "post",
+  "submission_grade",
+  "feedback",
+  "attendance",
+  "meeting",
+  "gradebook_publication",
+  "session",
+  "material",
+  "message",
+  "practice_set",
+] as const;
+export const CHANGE_ACTIONS = [
+  "created",
+  "updated",
+  "published",
+  "cancelled",
+  "completed",
+  "sent",
+] as const;
+export type ChangeEntity = (typeof CHANGE_ENTITIES)[number];
+export type ChangeAction = (typeof CHANGE_ACTIONS)[number];
+
+export interface TeacherChange {
+  entity: ChangeEntity;
+  action: ChangeAction;
+  id: string | null;
+  classId: string | null;
+  /** In-app teacher page showing the change, or null. */
+  link: string | null;
+}
+
+export interface ChangesBlock {
+  changes: TeacherChange[];
+}
+
+const ENTITY_SET = new Set<string>(CHANGE_ENTITIES);
+const ACTION_SET = new Set<string>(CHANGE_ACTIONS);
+const ACTION_ALIASES: Record<string, ChangeAction> = { canceled: "cancelled" };
+
+const word = (value: unknown) =>
+  typeof value === "string"
+    ? value
+        .trim()
+        .toLowerCase()
+        .replace(/[\s-]+/g, "_")
+    : "";
+
+/** One change; unknown entities or actions are dropped (the refresh map would not know them). */
+export function readChange(raw: unknown): TeacherChange | null {
+  if (!isRecord(raw)) return null;
+  const entity = word(firstOf(raw, ["entity", "type", "kind"]));
+  const action = ACTION_ALIASES[word(raw.action)] ?? word(raw.action);
+  if (!ENTITY_SET.has(entity) || !ACTION_SET.has(action)) return null;
+  const id = firstOf(raw, ["id", "entityId"]);
+  const classId = firstOf(raw, ["classId", "class_id"]);
+  return {
+    entity: entity as ChangeEntity,
+    action: action as ChangeAction,
+    id: cleanId(typeof id === "string" ? id : undefined) ?? null,
+    classId: cleanId(typeof classId === "string" ? classId : undefined) ?? null,
+    link: teacherPath(firstOf(raw, ["link", "href", "path"])),
+  };
+}
+
+export function readChanges(raw: unknown): ChangesBlock | null {
+  const list = Array.isArray(raw) ? raw : isRecord(raw) ? raw.changes : null;
+  if (!Array.isArray(list)) return null;
+  const changes = list
+    .map(readChange)
+    .filter((change): change is TeacherChange => Boolean(change))
+    .slice(0, MAX_CHANGES);
+  return changes.length ? { changes } : null;
+}
+
 function readFields(raw: unknown): ApprovalField[] {
   const entries: [unknown, unknown][] = Array.isArray(raw)
     ? raw
@@ -401,11 +486,12 @@ export type TeacherSegment =
   | { kind: "table"; table: TableBlock }
   | { kind: "options"; options: OptionsBlock }
   | { kind: "link"; link: LinkBlock }
-  | { kind: "approval"; approval: ApprovalView };
+  | { kind: "approval"; approval: ApprovalView }
+  | { kind: "changes"; changes: TeacherChange[] };
 
-type TeacherTokenKind = "table" | "options" | "link" | "approval";
+type TeacherTokenKind = "table" | "options" | "link" | "approval" | "changes";
 
-const TEACHER_TOKEN = /^\[\[(table|options|link|approval):\s*/i;
+const TEACHER_TOKEN = /^\[\[(table|options|link|approval|changes):\s*/i;
 
 const BLOCK_READERS: Record<TeacherTokenKind, (raw: unknown) => TeacherSegment | null> = {
   table: (raw) => {
@@ -423,6 +509,10 @@ const BLOCK_READERS: Record<TeacherTokenKind, (raw: unknown) => TeacherSegment |
   approval: (raw) => {
     const approval = readApproval(raw);
     return approval && { kind: "approval", approval };
+  },
+  changes: (raw) => {
+    const block = readChanges(raw);
+    return block && { kind: "changes", changes: block.changes };
   },
 };
 
@@ -475,7 +565,8 @@ export function scanTeacherTokens(line: string): TeacherSegment[] | null {
  */
 export function splitTeacherAnswer(answer: string): TeacherSegment[] {
   const segments: TeacherSegment[] = [];
-  const lines = answer.split(/\r?\n/);
+  // [[changes:]] is appended after the answer; put it on its own line even when no line break precedes it.
+  const lines = answer.replace(/([^\n])[ \t]*(\[\[changes:)/gi, "$1\n$2").split(/\r?\n/);
   let markup: string[] = [];
   const flush = () => {
     if (markup.some((line) => line.trim()))
@@ -499,6 +590,14 @@ export function splitTeacherAnswer(answer: string): TeacherSegment[] {
   }
   flush();
   return segments;
+}
+
+/** Every change an answer reports, in order (several [[changes:]] tokens are merged). */
+export function changesOf(answer: string): TeacherChange[] {
+  if (!/\[\[changes:/i.test(answer)) return [];
+  return splitTeacherAnswer(answer).flatMap((segment) =>
+    segment.kind === "changes" ? segment.changes : [],
+  );
 }
 
 /** Plain text of an answer, for the copy button. */
@@ -529,6 +628,8 @@ export function teacherAnswerToPlainText(answer: string): string {
           return [segment.approval.title, segment.approval.summary, ...segment.approval.rows]
             .filter(Boolean)
             .join("\n");
+        case "changes":
+          return "";
       }
     })
     .filter(Boolean)
