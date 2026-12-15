@@ -1,10 +1,19 @@
 /**
- * Teacher portal shell: one continuous top navbar (Lịch giảng dạy · Lớp học · Ngân hàng đề) over a workspace
+ * Teacher portal shell: one continuous top navbar (Lịch giảng dạy · Lớp học · Ngân hàng đề · Tin nhắn) over a workspace
  * in the StudyChill vocabulary-space style. Profile, password and sign-out sit in the account menu.
  */
-import { CalendarDays, GraduationCap, Library, LogOut, Settings, Shield } from "lucide-react";
+import {
+  CalendarDays,
+  GraduationCap,
+  Library,
+  LogOut,
+  MessageCircle,
+  Settings,
+  Shield,
+} from "lucide-react";
 import { Outlet, useLocation, useNavigate } from "react-router-dom";
 import { useCurrentUser, useLogout } from "@/modules/auth";
+import { useMessagingSession } from "@/modules/messaging";
 import { NotificationBell } from "@/modules/notifications";
 import { normalizeAvatarUrl } from "@/modules/profile";
 import { SpaceAvatar, SpaceShell } from "@/shared/components/Space";
@@ -15,10 +24,12 @@ export function TeacherLayout() {
   // The teacher's own practice sets are part of the bank.
   const inBank =
     pathname.startsWith("/teacher/bank") || pathname.startsWith("/teacher/practice-sets");
+  const unreadMessages = useMessagingSession();
   const tabs = [
     { to: "/teacher/schedule", label: "Lịch giảng dạy", icon: CalendarDays },
     { to: "/teacher/classes", label: "Lớp học", icon: GraduationCap },
     { to: "/teacher/bank", label: "Ngân hàng đề", icon: Library, isActive: () => inBank },
+    { to: "/teacher/messages", label: "Tin nhắn", icon: MessageCircle, badge: unreadMessages },
   ];
   const user = useCurrentUser();
   const logout = useLogout();

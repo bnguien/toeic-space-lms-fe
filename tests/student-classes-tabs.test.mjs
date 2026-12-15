@@ -188,9 +188,10 @@ test("student space: class tabs and standalone assignment page open the exam", a
     const tabs = [...globalThis.document.querySelectorAll('nav[aria-label="Mục chính"] a')];
     assert.deepEqual(
       tabs.map((node) => node.textContent.trim()),
-      ["Trang chủ", "Lớp học", "Thống kê"],
+      ["Trang chủ", "Lớp học", "Thống kê", "Tin nhắn"],
     );
     assert.ok(tabs[0].className.includes("tabActive"), "Trang chủ is the default tab");
+    assert.equal(tabs[3].getAttribute("href"), "/my-classes/messages");
 
     const doc = globalThis.document;
     const openAccount = () =>

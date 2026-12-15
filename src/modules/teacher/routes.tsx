@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 import { Navigate, type RouteObject } from "react-router-dom";
+import { MessagingPage } from "@/modules/messaging";
 import { PracticeSetEditorPage, PracticeSetManagementPage } from "@/modules/practice";
 import { ChangePasswordPage, RequireAuth } from "@/modules/auth";
 import { spaceStyles } from "@/shared/components/Space";
@@ -32,6 +33,7 @@ export const teacherRoutes: RouteObject[] = [
       },
       { path: "classes/:classId/gradebook", element: plain(<TeacherGradebookPage />) },
       { path: "bank", element: <TeacherBankPage /> },
+      { path: "messages", element: <MessagingPage portal="teacher" /> },
       { path: "practice-sets", element: plain(<PracticeSetManagementPage />) },
       { path: "practice-sets/create", element: plain(<PracticeSetEditorPage />) },
       { path: "practice-sets/:id/edit", element: plain(<PracticeSetEditorPage />) },
