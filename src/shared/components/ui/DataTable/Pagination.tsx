@@ -1,6 +1,6 @@
 import { ChevronLeft, ChevronRight } from "lucide-react";
 
-import styles from "./ui.module.css";
+import styles from "./DataTable.module.css";
 
 /** Page numbers around the current page, with gaps marked as null: 1 … 4 5 6 … 20. */
 function pageWindow(page: number, pages: number): (number | null)[] {

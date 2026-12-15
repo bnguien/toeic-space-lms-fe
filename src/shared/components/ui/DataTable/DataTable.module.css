@@ -1,0 +1,273 @@
+/* The one table of the app (spec §11): flat, 1 px lines, a tinted 40 px header, 48 px rows,
+   numbers right-aligned, the empty state and the pagination inside the same frame. */
+
+.tableCard {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  border: 1px solid var(--table-line, var(--ui-line));
+  border-radius: 10px;
+  background: var(--ui-surface);
+}
+
+.tableBar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 44px;
+  padding: 4px 8px 4px 16px;
+  border-bottom: 1px solid var(--table-line, var(--ui-line));
+}
+
+.tableBar > span {
+  color: var(--ui-muted);
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.tableBar strong {
+  color: var(--ui-text);
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+}
+
+.tableScroll {
+  overflow-x: auto;
+  transition: opacity 0.15s ease;
+}
+
+.tableScroll[aria-busy="true"] {
+  opacity: 0.6;
+}
+
+.table {
+  width: 100%;
+  border-collapse: separate;
+  border-spacing: 0;
+  font-size: 14px;
+}
+
+.table th {
+  height: 40px;
+  padding: 0 16px;
+  border-bottom: 1px solid var(--table-line, var(--ui-line));
+  background: var(--table-head, var(--ui-canvas));
+  color: var(--ui-muted);
+  font-size: 12.5px;
+  font-weight: 700;
+  text-align: left;
+  white-space: nowrap;
+}
+
+.table td {
+  height: 48px;
+  padding: 8px 16px;
+  border-bottom: 1px solid var(--table-line, var(--ui-line));
+  vertical-align: middle;
+}
+
+.table tbody tr:last-child td {
+  border-bottom: none;
+}
+
+.table [data-align="right"] {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.table [data-align="center"] {
+  text-align: center;
+}
+
+.table [data-nowrap="true"] {
+  white-space: nowrap;
+}
+
+/* The first column stays visible while a wide table scrolls on small screens. */
+.table th:first-child,
+.table td:first-child {
+  position: sticky;
+  left: 0;
+  z-index: 1;
+  background: inherit;
+}
+
+.table th:first-child {
+  background: var(--table-head, var(--ui-canvas));
+}
+
+.row {
+  background: var(--ui-surface);
+}
+
+.row[data-clickable="true"] {
+  cursor: pointer;
+}
+
+.row[data-clickable="true"]:hover {
+  background: color-mix(in srgb, var(--ui-blue-soft) 60%, var(--ui-surface));
+}
+
+.row[data-clickable="true"]:focus-visible {
+  outline: 2px solid var(--ui-blue);
+  outline-offset: -2px;
+}
+
+.row[aria-selected="true"] {
+  background: var(--ui-blue-soft);
+}
+
+.row[aria-selected="true"] td:first-child {
+  box-shadow: inset 3px 0 0 var(--ui-blue);
+}
+
+.dividerRow td {
+  height: auto;
+  padding: 6px 16px;
+  background: var(--ui-surface);
+}
+
+.skeleton {
+  display: block;
+  width: 70%;
+  height: 12px;
+  border-radius: 6px;
+  background: var(--ui-hover);
+}
+
+.skeletonRow td {
+  padding: 16px;
+}
+
+/* Column menu (a floating layer: the only shadow here). */
+.popoverAnchor {
+  position: relative;
+  display: inline-flex;
+}
+
+.menu {
+  position: absolute;
+  top: calc(100% + 6px);
+  right: 0;
+  z-index: 30;
+  min-width: 220px;
+  max-width: min(320px, calc(100vw - 32px));
+  max-height: min(420px, 70vh);
+  overflow: auto;
+  padding: 6px;
+  border: 1px solid var(--ui-line);
+  border-radius: 10px;
+  background: var(--ui-surface);
+  box-shadow: var(--ui-shadow-raised);
+}
+
+.menuLabel {
+  padding: 6px 10px 4px;
+  color: var(--ui-subtle);
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.menuDivider {
+  height: 1px;
+  margin: 4px 0;
+  background: var(--ui-line);
+}
+
+.checkItem {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 34px;
+  padding: 0 10px;
+  border-radius: 6px;
+  font-size: 14px;
+  cursor: pointer;
+}
+
+.checkItem:hover {
+  background: var(--ui-hover);
+}
+
+.checkItem input {
+  width: 16px;
+  height: 16px;
+  accent-color: var(--ui-blue);
+}
+
+.checkItem[data-locked="true"] {
+  color: var(--ui-subtle);
+  cursor: default;
+}
+
+/* Pagination: a 48 px footer, range left, pages right. */
+.pagination {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 12px;
+  min-height: 48px;
+  padding: 8px 12px 8px 16px;
+  border-top: 1px solid var(--table-line, var(--ui-line));
+  color: var(--ui-muted);
+  font-size: 13px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.pages {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.pageButton {
+  display: inline-grid;
+  place-items: center;
+  min-width: 32px;
+  height: 32px;
+  padding: 0 6px;
+  border: 1px solid transparent;
+  border-radius: 8px;
+  background: none;
+  color: var(--ui-text);
+  font: inherit;
+  font-size: 13px;
+  cursor: pointer;
+}
+
+.pageButton:hover:not(:disabled) {
+  border-color: var(--ui-line);
+  background: var(--ui-hover);
+}
+
+.pageButton:focus-visible {
+  outline: 2px solid var(--ui-blue);
+  outline-offset: 1px;
+}
+
+.pageButton[aria-current="page"] {
+  border-color: var(--ui-blue-line);
+  background: var(--ui-blue-soft);
+  color: var(--ui-blue-strong);
+  font-weight: 800;
+}
+
+.pageButton:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+.pageGap {
+  min-width: 20px;
+  text-align: center;
+}
+
+@media (pointer: coarse) {
+  .pageButton {
+    min-width: 40px;
+    height: 40px;
+  }
+}

@@ -20,12 +20,11 @@ export {
 } from "./Charts";
 export { formatCompact, formatNumber, withUnit } from "./numberFormat";
 export { collectPages, downloadCsv, type CsvColumn } from "./csv";
-export { DataTable, type Column } from "./DataTable";
+export { DataTable, Pagination, type Column } from "@/shared/components/ui";
 export { DataToolbar, Segmented, type FilterField, type ToolbarAction } from "./DataToolbar";
 export { Drawer, DrawerSection, Facts, Highlights } from "./Drawer";
 export { EmptyState } from "./EmptyState";
 export { ConfirmDialog, Modal } from "./Modal";
-export { Pagination } from "./Pagination";
 export { ListHero, OverviewHero, type HeroStat, type SummaryItem } from "./Summaries";
 export {
   DEFAULT_TIME_RANGE,

@@ -7,7 +7,7 @@
   border: 1px solid var(--ui-line);
   border-radius: var(--radius-2xl);
   background: var(--ui-surface);
-  box-shadow: var(--ui-shadow);
+  box-shadow: none;
   color: var(--ui-text);
 }
 
@@ -57,7 +57,7 @@
 
 .card[data-variant="surface"][data-interactive]:hover {
   border-color: var(--ui-blue-line);
-  box-shadow: var(--ui-shadow-raised);
+  box-shadow: none;
 }
 
 .card[data-interactive]:focus-visible {

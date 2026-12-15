@@ -1,4 +1,7 @@
 .layout {
+  /* Admin keeps its blue filled buttons (the teacher and student spaces use the pink primary). */
+  --btn-primary: var(--ui-accent-fill);
+  --btn-primary-hover: var(--ui-accent-fill-hover);
   display: flex;
   min-height: 100vh;
   background-color: var(--bg-app);

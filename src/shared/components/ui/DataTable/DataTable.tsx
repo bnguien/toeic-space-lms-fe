@@ -1,12 +1,13 @@
 import { Fragment, useId, useMemo, type KeyboardEvent, type ReactNode } from "react";
 import { Columns3 } from "lucide-react";
 
-import { Button, IconButton } from "./Button";
-import { EmptyState } from "./EmptyState";
+import emptyImage from "@/assets/mascot/oy2-empty.png";
+import { usePopover } from "@/shared/hooks/usePopover";
+import { Button, IconButton } from "../Button/Button";
+import { EmptyState } from "../StatusView/EmptyState";
 import { Pagination, type PaginationProps } from "./Pagination";
 import { useColumnVisibility } from "./useColumnVisibility";
-import { usePopover } from "./usePopover";
-import styles from "./ui.module.css";
+import styles from "./DataTable.module.css";
 
 export interface Column<T> {
   key: string;
@@ -20,7 +21,7 @@ export interface Column<T> {
   nowrap?: boolean;
 }
 
-interface DataTableProps<T> {
+export interface DataTableProps<T> {
   /** Stable name used to remember the visible columns. */
   id: string;
   label: string;
@@ -35,6 +36,8 @@ interface DataTableProps<T> {
   onRetry?: () => void;
   emptyTitle: string;
   emptyDescription?: ReactNode;
+  /** Button under the empty message (e.g. "Giao bài"). */
+  emptyAction?: ReactNode;
   pagination?: PaginationProps;
   /** Left side of the bar above the table; defaults to the result count. */
   summary?: ReactNode;
@@ -58,6 +61,7 @@ export function DataTable<T>({
   onRetry,
   emptyTitle,
   emptyDescription,
+  emptyAction,
   pagination,
   summary,
   rowDivider,
@@ -95,13 +99,14 @@ export function DataTable<T>({
         <div className={styles.popoverAnchor} ref={anchorRef}>
           <IconButton
             ref={triggerRef}
+            size="sm"
             label="Ẩn / hiện cột"
             aria-haspopup="true"
             aria-expanded={open}
             aria-controls={menuId}
             onClick={toggle}
           >
-            <Columns3 size={17} />
+            <Columns3 size={16} />
           </IconButton>
           {open && (
             <div className={styles.menu} id={menuId} role="group" aria-label="Cột hiển thị">
@@ -132,6 +137,7 @@ export function DataTable<T>({
 
       {error ? (
         <EmptyState
+          size="sm"
           title="Chưa tải được dữ liệu"
           description={error}
           action={
@@ -143,7 +149,13 @@ export function DataTable<T>({
           }
         />
       ) : !loading && rows?.length === 0 ? (
-        <EmptyState title={emptyTitle} description={emptyDescription} />
+        <EmptyState
+          size="sm"
+          image={emptyImage}
+          title={emptyTitle}
+          description={emptyDescription}
+          action={emptyAction}
+        />
       ) : (
         <div className={styles.tableScroll} aria-busy={fetching || loading}>
           <table className={styles.table} aria-label={label}>
