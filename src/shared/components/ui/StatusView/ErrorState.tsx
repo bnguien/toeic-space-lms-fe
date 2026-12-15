@@ -12,6 +12,8 @@ export interface ErrorStateProps {
   retryLabel?: string;
   /** Extra actions next to the retry button. */
   action?: ReactNode;
+  /** "sm": compact, for a table, a list, a side column or a drawer (same as EmptyState). */
+  size?: "sm" | "md";
   className?: string;
 }
 
@@ -21,10 +23,11 @@ export function ErrorState({
   onRetry,
   retryLabel = "Thử lại",
   action,
+  size = "md",
   className,
 }: ErrorStateProps) {
   return (
-    <div className={cx(styles.view, className)} role="alert">
+    <div className={cx(styles.view, className)} data-size={size} role="alert">
       {image && <img className={styles.image} src={image} alt="" />}
       <p className={styles.title}>{title}</p>
       {(onRetry || action) && (

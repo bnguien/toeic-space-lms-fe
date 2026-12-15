@@ -1,4 +1,4 @@
-import type { ReactNode } from "react";
+import { useLayoutEffect, useRef, type ReactNode } from "react";
 import { ArrowLeft } from "lucide-react";
 import { Link } from "react-router-dom";
 import styles from "./Space.module.css";
@@ -6,6 +6,10 @@ import styles from "./Space.module.css";
 /**
  * Workspace: the dark page bar over [left | body] and, when given, a full-height right column.
  * Compose the bar with BarTitle, BarTabs and BarActions (spec §7).
+ *
+ * `pane` makes it a list ↔ detail workspace (Tin nhắn): on narrow screens only that pane shows and fills the screen
+ * under the navbar (the bar is hidden while the detail is open; the detail brings its own back button). Without it the
+ * columns stack on narrow screens.
  */
 export function SpaceGrid({
   head,
@@ -13,22 +17,33 @@ export function SpaceGrid({
   body,
   side,
   flush = false,
+  pane,
+  label,
 }: {
   head: ReactNode;
   left: ReactNode;
   body: ReactNode;
   side?: ReactNode;
   flush?: boolean;
+  pane?: "left" | "body";
+  /** Accessible names of the left column and the body. */
+  label?: { left?: string; body?: string };
 }) {
+  const ref = useFillScreen(pane !== undefined);
   return (
-    <main className={styles.grid} data-two={side === undefined || undefined}>
+    <main
+      ref={ref}
+      className={styles.grid}
+      data-two={side === undefined || undefined}
+      data-pane={pane}
+    >
       <header className={styles.head} data-surface="dark">
         {head}
       </header>
-      <aside className={styles.left} aria-label="Chi tiết">
+      <aside className={styles.left} aria-label={label?.left ?? "Chi tiết"}>
         {left}
       </aside>
-      <section className={styles.body} data-flush={flush || undefined}>
+      <section className={styles.body} data-flush={flush || undefined} aria-label={label?.body}>
         {body}
       </section>
       {side !== undefined && (
@@ -38,6 +53,33 @@ export function SpaceGrid({
       )}
     </main>
   );
+}
+
+/**
+ * Below 900px the navbar wraps to two rows, so its height is no longer --nav-h: measure where the workspace starts
+ * and fill exactly the rest of the screen (otherwise a composer at the bottom falls below the fold).
+ */
+function useFillScreen(enabled: boolean) {
+  const ref = useRef<HTMLElement>(null);
+  useLayoutEffect(() => {
+    const page = ref.current;
+    if (!enabled || !page) return;
+    const narrow = window.matchMedia("(max-width: 900px)");
+    const measure = () => {
+      // The shell zoom is 1 at these widths, so screen px are CSS px.
+      if (narrow.matches)
+        page.style.setProperty(
+          "--grid-top",
+          `${Math.round(page.getBoundingClientRect().top + window.scrollY)}px`,
+        );
+      else page.style.removeProperty("--grid-top");
+    };
+    measure();
+    void document.fonts?.ready.then(measure);
+    window.addEventListener("resize", measure);
+    return () => window.removeEventListener("resize", measure);
+  }, [enabled]);
+  return ref;
 }
 
 /**
