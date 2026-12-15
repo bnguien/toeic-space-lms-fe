@@ -83,13 +83,27 @@ export function createTeacherAssistantApi(http: HttpLike): TeacherAssistantPort 
       ),
     approvals: async () =>
       readApprovals((await http.get(`${TEACHER_ASSISTANT_BASE}/approvals`)).data),
-    decide: async (approvalId, decision) => {
+    decide: async (approvalId, decision, extra) => {
+      // Contract §2: {decision, edits?, skip?}; an approval without changes still posts {decision} only.
+      const body =
+        decision === "approve" && extra
+          ? {
+              decision,
+              ...(extra.edits && Object.keys(extra.edits).length ? { edits: extra.edits } : {}),
+              ...(extra.skip?.length ? { skip: extra.skip } : {}),
+            }
+          : { decision };
       await http.post(
         `${TEACHER_ASSISTANT_BASE}/approvals/${encodeURIComponent(approvalId)}/decide`,
-        { decision },
+        body,
       );
     },
   };
+}
+
+/** The server's "this approval was already decided" answer (409 approval_decided). */
+export function isAlreadyDecided(error: unknown): boolean {
+  return isAxiosError(error) && error.response?.status === 409;
 }
 
 /** A plain Vietnamese sentence for the teacher; never a status code or an internal error name. */
@@ -106,7 +120,19 @@ export function teacherAssistantError(error: unknown): string {
     if (status >= 500 || !error.response)
       return "Trợ lý đang bận hoặc mất kết nối. Thầy/cô thử lại sau ít phút nhé.";
     if (status === 404) return "Không tìm thấy yêu cầu này nữa, có thể nó đã được xử lý.";
-    if (status === 400) return "Nội dung gửi chưa hợp lệ. Thầy/cô kiểm tra lại nhé.";
+    if (status === 400 || status === 422) {
+      // A refused edit comes back as {code: "edit_rejected", message, details: {reason}} with a Vietnamese reason
+      // (contract §2); show that sentence on the card when there is one.
+      const data = error.response?.data as
+        { detail?: unknown; message?: unknown; details?: { reason?: unknown } } | undefined;
+      const reason = typeof data?.details === "object" ? data?.details?.reason : undefined;
+      const said = [reason, data?.detail, data?.message].find(
+        (value): value is string =>
+          typeof value === "string" && value.length > 0 && value.length < 300,
+      );
+      return said ?? "Nội dung gửi chưa hợp lệ. Thầy/cô kiểm tra lại nhé.";
+    }
+    if (status === 409) return "Thao tác này đã được xử lý rồi.";
   }
   return "Đã có lỗi xảy ra. Thầy/cô thử lại nhé.";
 }

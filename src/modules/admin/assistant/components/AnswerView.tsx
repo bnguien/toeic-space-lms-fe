@@ -1,4 +1,4 @@
-import { Fragment, useMemo, type ReactNode } from "react";
+import { Fragment, createContext, useContext, useMemo, type ReactNode } from "react";
 import { Link } from "react-router-dom";
 import { ArrowRight, ClipboardList, ExternalLink, TrendingDown, TrendingUp } from "lucide-react";
 
@@ -14,6 +14,9 @@ import {
 } from "../utils/answerParser";
 import { AnswerChart } from "./AnswerChart";
 import styles from "./assistant.module.css";
+
+/** Optional renderer of plain text runs (the teacher assistant colours dates and counts); never gets HTML. */
+const DecorateText = createContext<((text: string) => ReactNode) | null>(null);
 
 /** Blocks that need the whole width of the thread. */
 const WIDE_BLOCKS = new Set<AnswerBlock["kind"]>(["chart", "stats", "table", "action"]);
@@ -44,6 +47,7 @@ function LinkTo({
 }
 
 function Pieces({ pieces, onNavigate }: { pieces: Inline[]; onNavigate?: () => void }) {
+  const decorate = useContext(DecorateText);
   return (
     <>
       {pieces.map((piece, index) => {
@@ -61,7 +65,7 @@ function Pieces({ pieces, onNavigate }: { pieces: Inline[]; onNavigate?: () => v
             </LinkTo>
           );
         }
-        return <Fragment key={index}>{piece.text}</Fragment>;
+        return <Fragment key={index}>{decorate ? decorate(piece.text) : piece.text}</Fragment>;
       })}
     </>
   );
@@ -230,36 +234,41 @@ export function AnswerView({
   text,
   tone,
   onNavigate,
+  decorate,
 }: {
   text: string;
   tone?: "error";
   /** Called when an in-app link is followed (the drawer closes itself). */
   onNavigate?: () => void;
+  /** Renders each plain text run (React nodes only; the text is never parsed as HTML). */
+  decorate?: (text: string) => ReactNode;
 }) {
   const sections = useMemo(() => parseAnswer(text), [text]);
   return (
-    <div className={styles.bubbles}>
-      {sections.map((section, index) => (
-        <section
-          key={index}
-          className={styles.bubble}
-          data-tone={tone}
-          data-wide={
-            section.blocks.some(
-              (block) =>
-                WIDE_BLOCKS.has(block.kind) ||
-                (block.kind === "media" && block.media !== "audio" && block.media !== "link"),
-            )
-              ? "true"
-              : undefined
-          }
-        >
-          {section.title && <h3 className={styles.partTitle}>{section.title}</h3>}
-          {section.blocks.map((block, b) => (
-            <Block key={b} block={block} onNavigate={onNavigate} />
-          ))}
-        </section>
-      ))}
-    </div>
+    <DecorateText.Provider value={decorate ?? null}>
+      <div className={styles.bubbles}>
+        {sections.map((section, index) => (
+          <section
+            key={index}
+            className={styles.bubble}
+            data-tone={tone}
+            data-wide={
+              section.blocks.some(
+                (block) =>
+                  WIDE_BLOCKS.has(block.kind) ||
+                  (block.kind === "media" && block.media !== "audio" && block.media !== "link"),
+              )
+                ? "true"
+                : undefined
+            }
+          >
+            {section.title && <h3 className={styles.partTitle}>{section.title}</h3>}
+            {section.blocks.map((block, b) => (
+              <Block key={b} block={block} onNavigate={onNavigate} />
+            ))}
+          </section>
+        ))}
+      </div>
+    </DecorateText.Provider>
   );
 }
