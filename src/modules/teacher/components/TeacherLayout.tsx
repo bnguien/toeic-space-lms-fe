@@ -18,6 +18,7 @@ import { NotificationBell } from "@/modules/notifications";
 import { normalizeAvatarUrl } from "@/modules/profile";
 import { SpaceAvatar, SpaceShell } from "@/shared/components/Space";
 import { Menu } from "@/shared/components/ui";
+import { TeacherAssistant } from "../assistant/components/TeacherAssistant";
 
 export function TeacherLayout() {
   const { pathname } = useLocation();
@@ -73,6 +74,7 @@ export function TeacherLayout() {
       }
     >
       <Outlet />
+      <TeacherAssistant />
     </SpaceShell>
   );
 }

@@ -1,0 +1,619 @@
+/* Teacher assistant: floating button, right-side panel (full screen on phones), answers and confirmation cards.
+   Pink = AI accent, as in the admin "Hỏi AI" panel. */
+
+.fab {
+  position: fixed;
+  right: max(20px, env(safe-area-inset-right));
+  bottom: max(20px, env(safe-area-inset-bottom));
+  z-index: 40;
+  height: 48px;
+  padding: 0 18px 0 14px;
+  border-radius: var(--radius-full);
+  border: 1px solid var(--ui-pink-line);
+  background: var(--ui-surface);
+  color: var(--ui-pink-strong);
+  box-shadow: var(--ui-shadow-raised);
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-family: inherit;
+  font-size: 15px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background 0.15s ease;
+}
+.fab svg {
+  color: var(--ui-pink);
+}
+.fab:hover {
+  background: var(--ui-pink-soft);
+}
+.fab:focus-visible,
+.chip:focus-visible,
+.rowAction:focus-visible,
+.linkChip:focus-visible,
+.changeOpen:focus-visible,
+.iconButton:focus-visible,
+.sendButton:focus-visible,
+.confirmButton:focus-visible,
+.cancelButton:focus-visible,
+.textButton:focus-visible,
+.stopButton:focus-visible {
+  outline: 2px solid var(--ui-focus, var(--ui-pink));
+  outline-offset: 2px;
+}
+.fabDot {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: var(--ui-wrong);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .fab[data-busy] svg {
+    animation: ai-busy 1s ease-in-out infinite;
+  }
+  .spin {
+    animation: spin 0.9s linear infinite;
+  }
+}
+@keyframes ai-busy {
+  50% {
+    opacity: 0.35;
+  }
+}
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.panel {
+  position: fixed;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 45;
+  width: min(440px, 100vw);
+  display: flex;
+  flex-direction: column;
+  background: var(--ui-canvas, var(--ui-surface));
+  border-left: 1px solid var(--ui-line);
+  box-shadow: var(--ui-shadow-raised);
+  color: var(--ui-text);
+}
+@media (max-width: 640px) {
+  .panel {
+    width: 100vw;
+    border-left: 0;
+  }
+  .fab span:not(.fabDot) {
+    display: none;
+  }
+  .fab {
+    width: 52px;
+    height: 52px;
+    padding: 0;
+    justify-content: center;
+  }
+}
+
+.panelHeader {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 14px 14px 12px;
+  border-bottom: 1px solid var(--ui-line);
+  background: var(--ui-surface);
+  padding-top: max(14px, env(safe-area-inset-top));
+}
+.badge {
+  width: 36px;
+  height: 36px;
+  flex-shrink: 0;
+  border-radius: 10px;
+  display: grid;
+  place-items: center;
+  background: var(--ui-pink-soft);
+  color: var(--ui-pink-strong);
+}
+.panelTitle {
+  flex: 1;
+  min-width: 0;
+}
+.panelTitle h2 {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: 18px;
+  color: var(--ui-ink, var(--ui-text));
+}
+.panelTitle p {
+  margin: 2px 0 0;
+  font-size: 12.5px;
+  color: var(--ui-muted);
+}
+.iconButton {
+  width: 34px;
+  height: 34px;
+  flex-shrink: 0;
+  border-radius: 9px;
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--ui-muted);
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+}
+.iconButton:hover:not(:disabled) {
+  background: var(--ui-hover);
+  color: var(--ui-text);
+}
+.iconButton:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
+.thread {
+  flex: 1;
+  overflow-y: auto;
+  padding: 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.empty {
+  margin: auto 0;
+  text-align: center;
+  color: var(--ui-muted);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+}
+.empty > svg {
+  color: var(--ui-pink);
+}
+.empty p {
+  margin: 0;
+  font-weight: 600;
+  color: var(--ui-text);
+}
+.userTurn {
+  align-self: flex-end;
+  max-width: 85%;
+  padding: 9px 13px;
+  border-radius: 14px 14px 4px 14px;
+  background: var(--ui-pink-soft);
+  border: 1px solid var(--ui-pink-line);
+}
+.userTurn p {
+  margin: 0;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.assistantTurn {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+}
+.answer {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+}
+
+.typing {
+  display: inline-flex;
+  gap: 4px;
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: var(--ui-surface);
+  border: 1px solid var(--ui-line);
+  align-self: flex-start;
+}
+.typing span {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--ui-muted);
+  opacity: 0.5;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .typing span {
+    animation: ai-busy 1.2s ease-in-out infinite;
+  }
+  .typing span:nth-child(2) {
+    animation-delay: 0.2s;
+  }
+  .typing span:nth-child(3) {
+    animation-delay: 0.4s;
+  }
+}
+
+.optionsBlock p {
+  margin: 0 0 6px;
+}
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  justify-content: center;
+}
+.assistantTurn .chips {
+  justify-content: flex-start;
+}
+.chip {
+  padding: 6px 12px;
+  border-radius: var(--radius-full);
+  border: 1px solid var(--ui-pink-line);
+  background: var(--ui-surface);
+  color: var(--ui-pink-strong);
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  text-align: left;
+}
+.chip:hover:not(:disabled) {
+  background: var(--ui-pink-soft);
+}
+.chip:disabled,
+.rowAction:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+.tableBlock {
+  border: 1px solid var(--ui-line);
+  border-radius: 12px;
+  background: var(--ui-surface);
+  overflow: hidden;
+}
+.tableBlock h4 {
+  margin: 0;
+  padding: 10px 12px 0;
+  font-size: 14px;
+}
+.tableScroll {
+  overflow-x: auto;
+}
+.tableBlock table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13px;
+}
+.tableBlock th,
+.tableBlock td {
+  padding: 8px 12px;
+  text-align: left;
+  border-bottom: 1px solid var(--ui-divider, var(--ui-line));
+  vertical-align: top;
+}
+.tableBlock th {
+  color: var(--ui-muted);
+  font-weight: 600;
+  white-space: nowrap;
+}
+.tableBlock tr:last-child td {
+  border-bottom: 0;
+}
+.rowActions {
+  white-space: nowrap;
+  text-align: right;
+}
+.rowAction {
+  margin-left: 4px;
+  padding: 4px 9px;
+  border-radius: 8px;
+  border: 1px solid var(--ui-line);
+  background: var(--ui-surface);
+  color: var(--ui-text);
+  font-family: inherit;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.rowAction:hover:not(:disabled) {
+  background: var(--ui-hover);
+}
+.visuallyHidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
+.linkRow {
+  display: flex;
+}
+.linkChip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 7px 12px;
+  border-radius: 10px;
+  border: 1px solid var(--ui-blue-line);
+  background: var(--ui-blue-soft);
+  color: var(--ui-blue-strong);
+  font-size: 13px;
+  font-weight: 600;
+  text-decoration: none;
+}
+.linkChip:hover {
+  border-color: var(--ui-blue);
+}
+
+.changes {
+  border: 1px solid var(--ui-correct-line);
+  border-radius: 12px;
+  background: var(--ui-surface);
+  padding: 10px 12px;
+}
+.changes h4 {
+  margin: 0 0 6px;
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--ui-correct);
+  text-transform: uppercase;
+  letter-spacing: 0.02em;
+}
+.changes ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.changes li {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 28px;
+  font-size: 13px;
+  color: var(--ui-text);
+}
+.changeIcon {
+  flex: none;
+  color: var(--ui-correct);
+}
+.changeLabel {
+  flex: 1;
+  min-width: 0;
+}
+.changeOpen {
+  flex: none;
+  padding: 3px 10px;
+  border-radius: 8px;
+  border: 1px solid var(--ui-blue-line);
+  background: var(--ui-blue-soft);
+  color: var(--ui-blue-strong);
+  font-size: 12px;
+  font-weight: 600;
+  text-decoration: none;
+}
+.changeOpen:hover {
+  border-color: var(--ui-blue);
+}
+.changeHere {
+  flex: none;
+  font-size: 12px;
+  color: var(--ui-muted);
+}
+
+.approval {
+  border: 1px solid var(--ui-pink-line);
+  border-radius: 12px;
+  background: var(--ui-surface);
+  padding: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.approval[data-state="approved"] {
+  border-color: var(--ui-correct-line);
+}
+.approval[data-state="rejected"] {
+  opacity: 0.75;
+}
+.approvalHead {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.approvalHead svg {
+  color: var(--ui-pink);
+}
+.draftBadge {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 8px;
+  border-radius: var(--radius-full);
+  background: var(--ui-mark, var(--ui-pink-soft));
+  color: var(--ui-on-mark, var(--ui-text));
+  font-size: 11.5px;
+  font-weight: 700;
+}
+.approvalSummary {
+  margin: 0;
+  white-space: pre-wrap;
+}
+.approvalFields {
+  margin: 0;
+  display: grid;
+  gap: 4px;
+}
+.approvalFields div {
+  display: grid;
+  grid-template-columns: minmax(90px, 35%) 1fr;
+  gap: 8px;
+  font-size: 13px;
+}
+.approvalFields dt {
+  color: var(--ui-muted);
+}
+.approvalFields dd {
+  margin: 0;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+.approvalRows {
+  margin: 0;
+  padding-left: 18px;
+  font-size: 13px;
+  max-height: 220px;
+  overflow-y: auto;
+}
+.approvalMeta {
+  margin: 0;
+  font-size: 12px;
+  color: var(--ui-muted);
+}
+.approvalError {
+  margin: 0;
+  font-size: 13px;
+  color: var(--ui-wrong);
+}
+.approvalDone {
+  margin: 0;
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--ui-muted);
+}
+.approval[data-state="approved"] .approvalDone {
+  color: var(--ui-correct);
+}
+.approvalActions {
+  display: flex;
+  gap: 8px;
+}
+.confirmButton,
+.cancelButton {
+  height: 36px;
+  padding: 0 14px;
+  border-radius: 10px;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-family: inherit;
+  font-size: 14px;
+  font-weight: 700;
+  cursor: pointer;
+}
+.confirmButton {
+  border: 1px solid transparent;
+  background: var(--ui-accent-fill);
+  color: var(--ui-on-accent);
+}
+.confirmButton:hover:not(:disabled) {
+  background: var(--ui-accent-fill-hover);
+}
+.cancelButton {
+  border: 1px solid var(--ui-line);
+  background: var(--ui-surface);
+  color: var(--ui-text);
+}
+.cancelButton:hover:not(:disabled) {
+  background: var(--ui-hover);
+}
+.confirmButton:disabled,
+.cancelButton:disabled {
+  opacity: 0.6;
+  cursor: default;
+}
+
+.pendingList {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.pendingList h3 {
+  margin: 0;
+  font-size: 13px;
+  color: var(--ui-muted);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.textButton {
+  align-self: flex-start;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 0;
+  border: 0;
+  background: none;
+  color: var(--ui-pink-strong);
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.composer {
+  border-top: 1px solid var(--ui-line);
+  background: var(--ui-surface);
+  padding: 10px 12px;
+  padding-bottom: max(10px, env(safe-area-inset-bottom));
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.stopButton {
+  align-self: center;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 12px;
+  border-radius: var(--radius-full);
+  border: 1px solid var(--ui-line);
+  background: var(--ui-surface);
+  color: var(--ui-text);
+  font-family: inherit;
+  font-size: 12.5px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.inputRow {
+  display: flex;
+  align-items: flex-end;
+  gap: 8px;
+}
+.inputRow textarea {
+  flex: 1;
+  min-height: 44px;
+  max-height: 140px;
+  resize: vertical;
+  padding: 10px 12px;
+  border-radius: 12px;
+  border: 1px solid var(--ui-line);
+  background: var(--ui-canvas, var(--ui-surface));
+  color: var(--ui-text);
+  font-family: inherit;
+  font-size: 14px;
+}
+.inputRow textarea:focus {
+  outline: 2px solid var(--ui-pink);
+  outline-offset: 1px;
+}
+.sendButton {
+  width: 44px;
+  height: 44px;
+  flex-shrink: 0;
+  border-radius: 12px;
+  border: 0;
+  background: var(--ui-pink-fill, var(--ui-pink));
+  color: var(--ui-on-fill, #fff);
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+}
+.sendButton:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
