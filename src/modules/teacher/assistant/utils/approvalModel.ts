@@ -5,8 +5,9 @@
  * Approvals in the older shape (title / summary / rows only) are turned into readable lines by `legacySummary`, so a
  * card never shows one blob of "Loại: …; Bốc câu: …; Hạn nộp: …" text.
  *
- * No app imports: the unit tests load this file directly under node.
+ * No app aliases: the unit tests load this file directly under node.
  */
+import { dateTimeText, dayText } from "../../../../shared/utils/datetime.ts";
 
 export const VN_OFFSET = "+07:00";
 const VN_TIME_ZONE = "Asia/Ho_Chi_Minh";
@@ -236,8 +237,6 @@ export function readActions(raw: unknown, targets?: unknown): ApprovalAction[] {
 
 /* ---------- dates ---------- */
 
-const WEEKDAYS = ["Chủ Nhật", "Thứ Hai", "Thứ Ba", "Thứ Tư", "Thứ Năm", "Thứ Sáu", "Thứ Bảy"];
-
 const vnParts = new Intl.DateTimeFormat("en-GB", {
   timeZone: VN_TIME_ZONE,
   year: "numeric",
@@ -246,17 +245,7 @@ const vnParts = new Intl.DateTimeFormat("en-GB", {
   hour: "2-digit",
   minute: "2-digit",
   hourCycle: "h23",
-  weekday: "short",
 });
-const WEEKDAY_INDEX: Record<string, number> = {
-  Sun: 0,
-  Mon: 1,
-  Tue: 2,
-  Wed: 3,
-  Thu: 4,
-  Fri: 5,
-  Sat: 6,
-};
 
 interface VnParts {
   year: number;
@@ -264,7 +253,6 @@ interface VnParts {
   day: number;
   hour: string;
   minute: string;
-  weekday: number;
 }
 
 function vnPartsOf(date: Date): VnParts {
@@ -277,25 +265,28 @@ function vnPartsOf(date: Date): VnParts {
     day: Number(parts.day),
     hour: parts.hour,
     minute: parts.minute,
-    weekday: WEEKDAY_INDEX[parts.weekday] ?? 0,
   };
 }
 
 const pad = (value: number) => String(value).padStart(2, "0");
 
-function friendly(parts: VnParts, now: Date) {
-  const year = parts.year === vnPartsOf(now).year ? "" : `/${parts.year}`;
-  return `${WEEKDAYS[parts.weekday]} ${pad(parts.day)}/${pad(parts.month)}${year} · ${parts.hour}:${parts.minute}`;
+/**
+ * The Vietnam wall clock of an instant as a local Date, so the shared date vocabulary (spec §4, which reads local
+ * fields) shows Vietnam time whatever the browser's zone.
+ */
+function wallClock(date: Date): Date {
+  const p = vnPartsOf(date);
+  return new Date(p.year, p.month - 1, p.day, Number(p.hour), Number(p.minute));
 }
 
-/** "2026-12-18T21:00:00+07:00" → "Thứ Sáu 18/12 · 21:00" (Vietnam time; the year only when not this year). */
+/** "2026-12-18T21:00:00+07:00" → "21:00 · T6 18/12" (Vietnam time; Hôm nay / Ngày mai; the year when not this year). */
 export function formatFriendlyDateTime(value: string, now = new Date()): string {
   const date = new Date(value);
   if (!value || Number.isNaN(date.getTime())) return value;
-  return friendly(vnPartsOf(date), now);
+  return dateTimeText(wallClock(date), wallClock(now));
 }
 
-/** "18/12/2026 21:00" (already Vietnam time) → "Thứ Sáu 18/12 · 21:00"; anything else is returned as is. */
+/** "18/12/2026 21:00" (already Vietnam time) → "21:00 · T6 18/12" ("T6 18/12" without a time); else as is. */
 export function friendlyVnText(value: string, now = new Date()): string {
   const match = /^(\d{1,2})\/(\d{1,2})\/(\d{4})(?:\s+(\d{1,2}):(\d{2}))?$/.exec(value.trim());
   if (!match) return value;
@@ -303,8 +294,9 @@ export function friendlyVnText(value: string, now = new Date()): string {
   const iso = `${y}-${pad(Number(m))}-${pad(Number(d))}T${pad(Number(hh ?? 0))}:${mm ?? "00"}:00${VN_OFFSET}`;
   const date = new Date(iso);
   if (Number.isNaN(date.getTime())) return value;
-  const parts = vnPartsOf(date);
-  return hh ? friendly(parts, now) : friendly(parts, now).replace(/ · .*$/, "");
+  return hh
+    ? dateTimeText(wallClock(date), wallClock(now))
+    : dayText(wallClock(date), wallClock(now));
 }
 
 /** ISO value → the "YYYY-MM-DDTHH:mm" a datetime-local input shows, in Vietnam time whatever the browser zone. */
@@ -403,6 +395,37 @@ export function followedClose(
 export function tagWithCount(tag: string, count: string | number | undefined): string {
   if (count === undefined || String(count).trim() === "") return tag;
   return /^\d+\s+câu/.test(tag) ? tag.replace(/^\d+(?=\s+câu)/, String(count)) : tag;
+}
+
+/**
+ * The read-only "Câu hỏi" tag and the editable "Số câu" of one action, shown as ONE row: "15 câu · Part 5 · Level 1–2
+ * · ngẫu nhiên từ ngân hàng chung", where the count is the editable part. Null when the action lacks either field.
+ */
+export function questionsRow(
+  action: ApprovalAction,
+): { tag: ActionField; count: ActionField } | null {
+  const count = action.fields.find((field) => field.key === "count" && field.type === "number");
+  const tag = action.fields.find(
+    (field) =>
+      field.type === "tag" && (field.key === "questions" || /^câu hỏi$/i.test(field.label)),
+  );
+  return tag && count ? { tag, count } : null;
+}
+
+/**
+ * The two parts of the merged "Câu hỏi" value: "15 câu" (the count, edited or not) and the rest of the tag
+ * ("Part 5 · Level 1–2 · ngẫu nhiên từ ngân hàng chung"; "bốc ngẫu nhiên" is said "ngẫu nhiên").
+ */
+export function questionsParts(
+  tag: string | number | null,
+  count: string | number | null | undefined,
+): { count: string; rest: string } {
+  const text = String(tag ?? "").trim();
+  const lead = /^(\d+)\s+câu\s*(?:·\s*)?/.exec(text);
+  const rest = (lead ? text.slice(lead[0].length) : text).replace(/\bbốc\s+(?=ngẫu nhiên)/giu, "");
+  const n =
+    count === undefined || count === null || String(count).trim() === "" ? lead?.[1] : count;
+  return { count: n === undefined ? "" : `${n} câu`, rest: rest.trim() };
 }
 
 /** Problems of one action keyed by field key, including "Khoá bài" not before "Hạn nộp". */
