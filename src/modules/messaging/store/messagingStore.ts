@@ -57,6 +57,8 @@ export type MessagingActions = {
   discard(conversationId: string, localId: string): void;
   startWith(userId: string): Promise<ConversationDto>;
   loadContacts(): Promise<void>;
+  /** Marks every conversation with unread messages as read ("Đánh dấu đã đọc tất cả"). */
+  markAllRead(): Promise<void>;
   /** Called by the realtime client and by tests. */
   receive(name: MessagingEvent, change: MessagingChange): void;
   /** Re-read REST after a realtime gap. */
@@ -315,6 +317,19 @@ export function createMessagingStore({
           }));
         }
         return conversation;
+      },
+
+      async markAllRead() {
+        const token = session;
+        const unread = get().conversations.filter((c) => c.unreadCount > 0);
+        if (!unread.length) return;
+        setConversations(
+          unread.reduce((list, c) => markReadLocally(list, c.id), get().conversations),
+        );
+        // One PUT per conversation (there is no bulk endpoint); a failure only brings that badge back on reload.
+        const results = await Promise.allSettled(unread.map((c) => api.read(c.id)));
+        if (alive(token) && results.some((result) => result.status === "rejected"))
+          void get().loadConversations();
       },
 
       async loadContacts() {

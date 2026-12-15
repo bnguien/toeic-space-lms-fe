@@ -358,6 +358,84 @@ export function filterContacts<T extends { name: string; role: MessagingRole; cl
   );
 }
 
+// ── Sidebar: every contact, with or without a conversation ─────────────────────────────────────
+
+export type InboxRow = {
+  /** The counterpart's user id. */
+  userId: string;
+  name: string;
+  avatarUrl: string | null;
+  role: MessagingRole;
+  /** Class names shared with this person (from contacts); [] when the relationship ended. */
+  classes: string[];
+  conversation: ConversationDto | null;
+  unread: number;
+};
+
+/**
+ * One row per person: conversations first (newest activity first), then contacts never written to (by name).
+ * A conversation whose person is no longer a contact (the class ended) stays listed, read-only.
+ */
+export function inboxRows(
+  conversations: ConversationDto[],
+  contacts: {
+    id: string;
+    name: string;
+    avatarUrl: string | null;
+    role: MessagingRole;
+    classes: string[];
+    conversationId: string | null;
+  }[],
+): InboxRow[] {
+  const byUser = new Map(contacts.map((c) => [c.id.toLowerCase(), c]));
+  const listed = new Set<string>();
+  const rows: InboxRow[] = sortConversations(conversations).map((conversation) => {
+    const id = conversation.counterpart.id.toLowerCase();
+    listed.add(id);
+    const contact = byUser.get(id);
+    return {
+      userId: conversation.counterpart.id,
+      name: displayName(conversation.counterpart),
+      avatarUrl: conversation.counterpart.avatarUrl ?? contact?.avatarUrl ?? null,
+      role: conversation.counterpart.role,
+      classes: contact?.classes ?? [],
+      conversation,
+      unread: conversation.unreadCount,
+    };
+  });
+  const rest = contacts
+    .filter((c) => !listed.has(c.id.toLowerCase()))
+    .map((contact) => ({
+      userId: contact.id,
+      name: displayName(contact),
+      avatarUrl: contact.avatarUrl,
+      role: contact.role,
+      classes: contact.classes,
+      conversation: null,
+      unread: 0,
+    }))
+    .sort((a, b) => a.name.localeCompare(b.name, "vi"));
+  return [...rows, ...rest];
+}
+
+/** Class names for the sidebar filter, sorted. */
+export function classNamesOf(contacts: { classes: string[] }[]): string[] {
+  return [...new Set(contacts.flatMap((c) => c.classes))].sort((a, b) => a.localeCompare(b, "vi"));
+}
+
+/** Rows of one class ("" = all) matching the search (name, class or last message; accents ignored). */
+export function filterRows(rows: InboxRow[], className: string, query: string): InboxRow[] {
+  const q = fold(query.trim());
+  return rows.filter(
+    (row) =>
+      (!className || row.classes.includes(className)) &&
+      (!q ||
+        fold(row.name).includes(q) ||
+        row.classes.some((name) => fold(name).includes(q)) ||
+        fold(row.conversation?.lastMessage?.content ?? "").includes(q)),
+  );
+}
+
 // ── Errors ──────────────────────────────────────────────────────────────────────────────────────
 
 type ProblemLike = { response?: { status?: number; data?: unknown } };
