@@ -1,11 +1,15 @@
-import { Pagination, type PaginationProps } from "../ui/Pagination";
-import uiStyles from "../ui/ui.module.css";
+import {
+  MediaCardGrid,
+  MediaCardItem,
+  Pagination,
+  Skeleton,
+  type PaginationProps,
+} from "@/shared/components/ui";
 import type { Exam } from "../../types/exam-bank.types";
-import bank from "./bank.module.css";
-import library from "./ExamLibrary.module.css";
 import { ExamLibraryItem } from "./ExamLibraryItem";
+import bank from "./bank.module.css";
 
-/** The exam library cards + pagination of the exam bank list, for pages outside the admin shell. */
+/** The exam cards + pagination of an exam bank list (admin and teacher). */
 export function ExamLibraryGrid({
   exams,
   fetching,
@@ -18,19 +22,21 @@ export function ExamLibraryGrid({
   onOpen: (exam: Exam) => void;
 }) {
   return (
-    <div className={library.library}>
-      <div className={library.results} aria-busy={fetching}>
-        {exams?.map((exam) => <ExamLibraryItem key={exam.id} exam={exam} onOpen={onOpen} />) ??
+    <div aria-busy={fetching}>
+      <MediaCardGrid label="Đề thi">
+        {exams?.map((exam, index) => (
+          <MediaCardItem key={exam.id}>
+            <ExamLibraryItem exam={exam} index={index} onOpen={onOpen} />
+          </MediaCardItem>
+        )) ??
           Array.from({ length: 4 }, (_, index) => (
-            <span
-              key={index}
-              className={uiStyles.skeleton}
-              style={{ width: "100%", height: 260 }}
-            />
+            <MediaCardItem key={index}>
+              <Skeleton shape="block" width="100%" height={248} />
+            </MediaCardItem>
           ))}
-      </div>
+      </MediaCardGrid>
       {pagination && (
-        <div className={`${uiStyles.tableCard} ${bank.cardsPagination}`}>
+        <div className={bank.cardsPagination}>
           <Pagination {...pagination} />
         </div>
       )}
