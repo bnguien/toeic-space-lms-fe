@@ -1,8 +1,10 @@
 import { useMemo, useState, type ReactNode } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { CalendarDays, Clock, MapPin, Monitor, Search } from "lucide-react";
+import { Search } from "lucide-react";
 import { DatePicker } from "@/shared/components/DatePicker";
 import { Select } from "@/shared/components/Select";
+import { Badge, Button, DataTable, type Column, type Tone } from "@/shared/components/ui";
+import { isPast, sessionText } from "@/shared/utils/datetime";
 import {
   sessionsApi,
   classErrorMessage,
@@ -16,23 +18,22 @@ const labels: Record<SessionStatus, string> = {
   Completed: "Đã hoàn thành",
   Cancelled: "Đã hủy",
 };
-const format = (date: string) =>
-  new Intl.DateTimeFormat("vi-VN", {
-    dateStyle: "short",
-    timeStyle: "short",
-  }).format(new Date(date));
-const formatDate = (date: string) =>
-  new Intl.DateTimeFormat("vi-VN", {
-    weekday: "long",
-    day: "2-digit",
-    month: "2-digit",
-    year: "numeric",
-  }).format(new Date(date));
-const formatTime = (date: string) =>
-  new Intl.DateTimeFormat("vi-VN", { hour: "2-digit", minute: "2-digit" }).format(new Date(date));
+const tones: Record<SessionStatus, Tone> = {
+  Scheduled: "blue",
+  Completed: "green",
+  Cancelled: "neutral",
+};
 
 const sessionTypeLabel = (session: SessionView) =>
   session.sessionType === "Makeup" ? "Học bù" : "Chính khóa";
+
+const placeText = (session: SessionView) =>
+  (session.mode === "Online"
+    ? "Trực tuyến"
+    : `Trực tiếp · ${session.roomName ?? "Phòng mặc định"}`) +
+  (session.centerName ? ` · ${session.centerName}` : "");
+
+const PAGE_SIZE = 20;
 
 export function ClassSessionList({
   classId,
@@ -41,7 +42,6 @@ export function ClassSessionList({
   teacherName,
   renderActions,
   onSelect,
-  variant = "table",
   selectedId,
   searchable = false,
   toolbarAction,
@@ -52,7 +52,6 @@ export function ClassSessionList({
   teacherName?: string | null;
   renderActions?: (session: SessionView) => ReactNode;
   onSelect?: (session: SessionView) => void;
-  variant?: "table" | "cards";
   selectedId?: string | null;
   searchable?: boolean;
   toolbarAction?: ReactNode;
@@ -70,7 +69,6 @@ export function ClassSessionList({
   const [status, setStatus] = useState<SessionStatus | "">("");
   const [page, setPage] = useState(1);
   const [query, setQuery] = useState("");
-  const [sort, setSort] = useState<"asc" | "desc">("asc");
   const fromIso = from ? new Date(`${from}T00:00:00`).toISOString() : "";
   const toIso = to ? new Date(`${to}T23:59:59`).toISOString() : "";
   const validRange = Boolean(
@@ -89,7 +87,7 @@ export function ClassSessionList({
           to: toIso,
           status: status || undefined,
           page,
-          pageSize: 20,
+          pageSize: PAGE_SIZE,
         },
         signal,
       ),
@@ -110,15 +108,81 @@ export function ClassSessionList({
               .includes(needle)
           : true,
       )
-      .sort((left, right) =>
-        sort === "asc"
-          ? Date.parse(left.startAt) - Date.parse(right.startAt)
-          : Date.parse(right.startAt) - Date.parse(left.startAt),
-      );
-  }, [query, sessions.data?.items, sort]);
+      .sort((left, right) => {
+        // Upcoming first (soonest on top), then the past ones, most recent first.
+        const leftPast = isPast(left.endAt);
+        const rightPast = isPast(right.endAt);
+        if (leftPast !== rightPast) return leftPast ? 1 : -1;
+        const diff = Date.parse(left.startAt) - Date.parse(right.startAt);
+        return leftPast ? -diff : diff;
+      });
+  }, [query, sessions.data?.items]);
+  const firstPast = items.findIndex((session) => isPast(session.endAt));
+
+  const columns: Column<SessionView>[] = [
+    {
+      key: "title",
+      header: "Buổi học",
+      locked: true,
+      render: (session) => (
+        <span className={styles.titleCell}>
+          <strong title={session.title}>{session.title}</strong>
+          <small>{sessionTypeLabel(session)}</small>
+        </span>
+      ),
+    },
+    {
+      key: "time",
+      header: "Thời gian",
+      nowrap: true,
+      render: (session) => sessionText(session.startAt, session.endAt),
+    },
+    ...(audience === "student"
+      ? [
+          {
+            key: "teacher",
+            header: "Giáo viên",
+            render: (session: SessionView) => teacherLabel(session),
+          },
+        ]
+      : []),
+    { key: "place", header: "Hình thức / Phòng", render: placeText },
+    {
+      key: "status",
+      header: "Trạng thái",
+      nowrap: true,
+      render: (session) => (
+        <Badge tone={tones[session.status]} dot>
+          {labels[session.status]}
+        </Badge>
+      ),
+    },
+    {
+      key: "actions",
+      header: "Thao tác",
+      align: "right",
+      locked: true,
+      render: (session) => (
+        <span className={styles.actions}>
+          <Button
+            size="sm"
+            variant="secondary"
+            aria-label={`Xem chi tiết ${session.title}`}
+            onClick={(event) => {
+              event.stopPropagation();
+              onSelect?.(session);
+            }}
+          >
+            Chi tiết
+          </Button>
+          {renderActions?.(session)}
+        </span>
+      ),
+    },
+  ];
 
   return (
-    <section className={styles.section} data-variant={variant}>
+    <section className={styles.section}>
       <div className={styles.filters}>
         <div className={styles.dateRange} role="group" aria-label="Khoảng ngày">
           <label className={styles.dateField}>
@@ -132,7 +196,6 @@ export function ClassSessionList({
               }}
             />
           </label>
-          <span className={styles.rangeDivider} aria-hidden="true" />
           <label className={styles.dateField}>
             <span className={styles.rangeLabel}>Đến</span>
             <DatePicker
@@ -145,206 +208,70 @@ export function ClassSessionList({
             />
           </label>
         </div>
-        <div className={styles.statusField}>
-          <Select
-            className={styles.statusPicker}
-            value={status}
-            aria-label="Lọc trạng thái buổi học"
-            options={[
-              { value: "", label: "Tất cả trạng thái" },
-              ...Object.entries(labels).map(([value, label]) => ({ value, label })),
-            ]}
-            onChange={(value) => {
-              setStatus(value as SessionStatus | "");
-              setPage(1);
-            }}
-          />
-        </div>
+        <Select
+          className={styles.statusPicker}
+          value={status}
+          aria-label="Lọc trạng thái buổi học"
+          options={[
+            { value: "", label: "Tất cả trạng thái" },
+            ...Object.entries(labels).map(([value, label]) => ({ value, label })),
+          ]}
+          onChange={(value) => {
+            setStatus(value as SessionStatus | "");
+            setPage(1);
+          }}
+        />
         {searchable && (
           <label className={styles.searchField}>
-            <Search size={15} />
+            <Search size={16} aria-hidden="true" />
             <input
+              type="search"
               value={query}
               onChange={(event) => setQuery(event.target.value)}
-              placeholder="Tìm buổi học..."
+              placeholder="Tìm buổi học"
               aria-label="Tìm buổi học"
             />
           </label>
         )}
+        {toolbarAction && <div className={styles.toolbarAction}>{toolbarAction}</div>}
       </div>
-      {toolbarAction && <div className={styles.toolbarRow}>{toolbarAction}</div>}
-      {variant === "cards" && (
-        <div className={styles.listHeader}>
-          <h3>Danh sách buổi học ({items.length} buổi)</h3>
-          <label className={styles.sort}>
-            Sắp xếp:
-            <Select
-              value={sort}
-              aria-label="Sắp xếp buổi học"
-              options={[
-                { value: "asc", label: "Thời gian (sớm nhất)" },
-                { value: "desc", label: "Thời gian (muộn nhất)" },
-              ]}
-              onChange={(value) => setSort(value as "asc" | "desc")}
-            />
-          </label>
-        </div>
-      )}
       {!validRange ? (
-        <p role="alert">Chọn khoảng ngày hợp lệ (tối đa 366 ngày).</p>
-      ) : sessions.isPending ? (
-        <p role="status">Đang tải buổi học…</p>
-      ) : sessions.isError ? (
-        <p role="alert">
-          {classErrorMessage(sessions.error)}{" "}
-          <button type="button" onClick={() => void sessions.refetch()}>
-            Thử lại
-          </button>
+        <p role="alert" className={styles.note}>
+          Chọn khoảng ngày hợp lệ (tối đa 366 ngày).
         </p>
-      ) : !items.length ? (
-        <p>Không có buổi học nào trong khoảng ngày này.</p>
       ) : (
-        <>
-          {variant === "cards" ? (
-            <div className={styles.cards}>
-              {items.map((session) => {
-                const actions = renderActions?.(session);
-                const selected = selectedId === session.id;
-                return (
-                  <article
-                    key={session.id}
-                    className={`${styles.sessionCard} ${selected ? styles.selectedCard : ""}`}
-                    data-session-card
-                    data-status={session.status}
-                  >
-                    <div className={styles.cardMain}>
-                      <div className={styles.cardTitleLine}>
-                        <strong title={session.title}>{session.title}</strong>
-                        <span className={styles.typeBadge} data-type={session.sessionType}>
-                          {sessionTypeLabel(session)}
-                        </span>
-                      </div>
-                      <div className={styles.cardMeta}>
-                        <span>
-                          <CalendarDays size={15} /> {formatDate(session.startAt)}
-                        </span>
-                        <span>
-                          <Clock size={15} /> {formatTime(session.startAt)} –{" "}
-                          {formatTime(session.endAt)}
-                        </span>
-                        <span>
-                          {session.mode === "Online" ? <Monitor size={15} /> : <MapPin size={15} />}
-                          {session.mode === "Online"
-                            ? "Trực tuyến · Google Meet"
-                            : `Trực tiếp · ${session.roomName ?? "Phòng mặc định"}`}
-                          {session.centerName ? ` · ${session.centerName}` : ""}
-                        </span>
-                      </div>
-                    </div>
-                    <div className={styles.cardAside}>
-                      <span className={styles.badge} data-status={session.status}>
-                        {labels[session.status]}
-                      </span>
-                      <div className={styles.actions}>
-                        <button
-                          type="button"
-                          aria-label={`Xem chi tiết ${session.title}`}
-                          onClick={() => onSelect?.(session)}
-                        >
-                          Chi tiết
-                        </button>
-                        {actions ??
-                          (renderActions ? (
-                            <span className={styles.actionSpacer} aria-hidden="true" />
-                          ) : null)}
-                      </div>
-                    </div>
-                  </article>
-                );
-              })}
-            </div>
-          ) : (
-            <div className={styles.scroll}>
-              <table className={styles.table}>
-                <thead>
-                  <tr>
-                    <th>Buổi học</th>
-                    <th>Thời gian</th>
-                    {audience === "student" && <th>Giáo viên</th>}
-                    <th>Hình thức / Phòng</th>
-                    <th>Trạng thái</th>
-                    <th>Thao tác</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {items.map((session) => {
-                    const actions = renderActions?.(session);
-                    return (
-                      <tr key={session.id}>
-                        <td>
-                          <strong title={session.title}>{session.title}</strong>
-                          <small>{sessionTypeLabel(session)}</small>
-                        </td>
-                        <td>
-                          {format(session.startAt)} – {format(session.endAt)}
-                        </td>
-                        {audience === "student" && (
-                          <td>
-                            <span className={styles.teacherName} title={teacherLabel(session)}>
-                              {teacherLabel(session)}
-                            </span>
-                          </td>
-                        )}
-                        <td>
-                          {session.mode === "Online"
-                            ? "Trực tuyến"
-                            : `Trực tiếp · ${session.roomName ?? "Phòng mặc định"}`}
-                          {session.centerName && ` · ${session.centerName}`}
-                        </td>
-                        <td>
-                          <span className={styles.badge} data-status={session.status}>
-                            {labels[session.status]}
-                          </span>
-                        </td>
-                        <td>
-                          <div className={styles.actions}>
-                            <button
-                              type="button"
-                              aria-label={`Xem chi tiết ${session.title}`}
-                              onClick={() => onSelect?.(session)}
-                            >
-                              Chi tiết
-                            </button>
-                            {actions ??
-                              (renderActions ? (
-                                <span className={styles.actionSpacer} aria-hidden="true" />
-                              ) : null)}
-                          </div>
-                        </td>
-                      </tr>
-                    );
-                  })}
-                </tbody>
-              </table>
-            </div>
-          )}
-          {sessions.data.totalCount > 20 && (
-            <nav className={styles.pagination} aria-label="Phân trang buổi học">
-              <button disabled={page === 1} onClick={() => setPage(page - 1)}>
-                Trước
-              </button>
-              <span>
-                Trang {page} / {Math.ceil(sessions.data.totalCount / 20)}
-              </span>
-              <button
-                disabled={page * 20 >= sessions.data.totalCount}
-                onClick={() => setPage(page + 1)}
-              >
-                Sau
-              </button>
-            </nav>
-          )}
-        </>
+        <DataTable
+          id={`class-sessions-${audience}`}
+          label="Buổi học"
+          columns={columns}
+          rows={sessions.data ? items : undefined}
+          getRowId={(session) => session.id}
+          onRowClick={onSelect}
+          activeRowId={selectedId}
+          loading={sessions.isPending}
+          fetching={sessions.isFetching}
+          error={sessions.isError ? classErrorMessage(sessions.error) : undefined}
+          onRetry={() => void sessions.refetch()}
+          emptyTitle="Không có buổi học nào trong khoảng ngày này"
+          emptyDescription="Đổi khoảng ngày hoặc bỏ lọc trạng thái."
+          summary={
+            <span>
+              <b>{items.length}</b> buổi · sắp tới lên đầu
+            </span>
+          }
+          rowDivider={(_, index) => (index === firstPast && index > 0 ? "Đã qua" : null)}
+          pagination={
+            sessions.data && sessions.data.totalCount > PAGE_SIZE
+              ? {
+                  page,
+                  pages: Math.ceil(sessions.data.totalCount / PAGE_SIZE),
+                  total: sessions.data.totalCount,
+                  pageSize: PAGE_SIZE,
+                  onChange: setPage,
+                }
+              : undefined
+          }
+        />
       )}
     </section>
   );

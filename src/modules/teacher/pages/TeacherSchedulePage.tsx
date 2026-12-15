@@ -9,7 +9,15 @@ import { useSearchParams } from "react-router-dom";
 import { ClipboardCheck } from "lucide-react";
 import { sessionsApi, type SessionView } from "@/modules/admin";
 import { useCurrentUser } from "@/modules/auth";
-import { MonthCalendar, SpaceGrid, dayKey, spaceStyles as styles } from "@/shared/components/Space";
+import {
+  BarActions,
+  BarTitle,
+  MonthCalendar,
+  SpaceGrid,
+  dayKey,
+  spaceStyles as styles,
+} from "@/shared/components/Space";
+import { Button } from "@/shared/components/ui";
 import { attendanceApi } from "../api/attendance.api";
 import { DaySessions } from "../components/space/DaySessions";
 import { SessionBox } from "../components/space/SessionBox";
@@ -83,11 +91,11 @@ export function TeacherSchedulePage() {
         flush
         head={
           <>
-            <h1>
-              Lịch giảng dạy
-              <span>{classFilter ? classNames.get(classFilter) : "Tất cả lớp"}</span>
-            </h1>
-            <div className={styles.headEnd}>
+            <BarTitle
+              title="Lịch giảng dạy"
+              context={classFilter ? classNames.get(classFilter) : "Tất cả lớp"}
+            />
+            <BarActions>
               <select
                 className={styles.headSelect}
                 aria-label="Lọc theo lớp"
@@ -101,7 +109,7 @@ export function TeacherSchedulePage() {
                   </option>
                 ))}
               </select>
-            </div>
+            </BarActions>
           </>
         }
         left={
@@ -114,9 +122,16 @@ export function TeacherSchedulePage() {
               roster={roster.data}
               onClose={() => update({ session: null })}
               footer={
-                <button type="button" className={styles.cta} onClick={() => setDetailOpen(true)}>
-                  <ClipboardCheck size={17} /> Điểm danh & chi tiết
-                </button>
+                <div className={styles.leftFoot}>
+                  <Button
+                    block
+                    variant="primary"
+                    icon={<ClipboardCheck size={16} />}
+                    onClick={() => setDetailOpen(true)}
+                  >
+                    Điểm danh & chi tiết
+                  </Button>
+                </div>
               }
             />
           ) : (

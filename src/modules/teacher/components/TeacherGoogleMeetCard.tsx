@@ -2,7 +2,8 @@ import { useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { isAxiosError } from "axios";
 import { CheckCircle2, ExternalLink, RefreshCw, Unplug, Video } from "lucide-react";
-import { Badge, Button, ConfirmDialog } from "@/modules/admin";
+import { ConfirmDialog } from "@/modules/admin";
+import { Badge, Button } from "@/shared/components/ui";
 import { toast } from "@/shared/components/ui/Toast/toast-store";
 import {
   useConnectGoogleMeet,
@@ -125,7 +126,7 @@ export function TeacherGoogleMeetCard() {
       ) : status.isError ? (
         <div className={styles.error} role="alert">
           <span>{errorMessage(status.error)}</span>
-          <Button size="sm" variant="default" onClick={() => void refresh()}>
+          <Button size="sm" variant="secondary" onClick={() => void refresh()}>
             <RefreshCw size={14} /> Thử lại
           </Button>
         </div>
@@ -155,7 +156,7 @@ export function TeacherGoogleMeetCard() {
             </Button>
             <Button
               size="sm"
-              variant="danger-outline"
+              variant="danger"
               onClick={() => {
                 setDisconnectError("");
                 setConfirmDisconnect(true);
@@ -199,7 +200,7 @@ export function TeacherGoogleMeetCard() {
             {authUrl && (
               <Button
                 size="sm"
-                variant="default"
+                variant="secondary"
                 onClick={() => void refresh()}
                 disabled={status.isFetching}
               >

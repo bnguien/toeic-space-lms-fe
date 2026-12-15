@@ -1,6 +1,7 @@
 import { useState, type FormEvent } from "react";
 import { useMutation } from "@tanstack/react-query";
-import { Button, Modal, classErrorMessage } from "@/modules/admin";
+import { Modal, classErrorMessage } from "@/modules/admin";
+import { Button } from "@/shared/components/ui";
 import { teacherClassesApi } from "../../api/teacher-classes.api";
 import styles from "../TeacherSessionForm.module.css";
 

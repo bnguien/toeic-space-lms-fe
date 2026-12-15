@@ -37,6 +37,11 @@ export interface DataToolbarProps {
   leading?: ReactNode;
   /** Controls shown after the "Thao tác" menu, e.g. a primary button. */
   trailing?: ReactNode;
+  /**
+   * Few filters (≤ 4): show them as selects in the row, one click away, instead of behind
+   * "Thao tác → Bộ lọc". The active-filter chips are then left out (the selects show them).
+   */
+  inlineFilters?: boolean;
   className?: string;
 }
 
@@ -56,6 +61,7 @@ export function DataToolbar({
   actions = [],
   leading,
   trailing,
+  inlineFilters = false,
   className,
 }: DataToolbarProps) {
   const [draft, setDraft] = useState(search);
@@ -80,7 +86,8 @@ export function DataToolbar({
   }, [draft, search, onSearch]);
 
   const activeFilters = filters.filter((filter) => filter.value);
-  const hasMenu = filters.length > 0 || actions.length > 0;
+  const menuFilters = inlineFilters ? [] : filters;
+  const hasMenu = menuFilters.length > 0 || actions.length > 0;
 
   return (
     <div className={cx(styles.toolbar, className)}>
@@ -121,6 +128,22 @@ export function DataToolbar({
           </form>
         )}
 
+        {inlineFilters &&
+          filters.map((filter) => (
+            <div key={filter.key} className={styles.inlineFilter}>
+              <Select
+                aria-label={filter.label}
+                value={filter.value}
+                options={filter.options}
+                onChange={(value) => onFilterChange?.(filter.key, value)}
+              />
+            </div>
+          ))}
+        {inlineFilters && activeFilters.length > 0 && onClearFilters && (
+          <button type="button" className={styles.ghost} onClick={onClearFilters}>
+            Xoá lọc
+          </button>
+        )}
         {hasMenu && (
           <div className={styles.popoverAnchor} ref={anchorRef}>
             <button
@@ -138,7 +161,7 @@ export function DataToolbar({
             </button>
             {open && (
               <div className={styles.menu} id={menuId} role="menu">
-                {filters.length > 0 && (
+                {menuFilters.length > 0 && (
                   <button
                     type="button"
                     role="menuitemcheckbox"
@@ -156,7 +179,7 @@ export function DataToolbar({
                     )}
                   </button>
                 )}
-                {filters.length > 0 && actions.length > 0 && (
+                {menuFilters.length > 0 && actions.length > 0 && (
                   <div className={styles.menuDivider} role="separator" />
                 )}
                 {actions.map((action) => (
@@ -182,7 +205,7 @@ export function DataToolbar({
         {trailing}
       </div>
 
-      {filtersOpen && filters.length > 0 && (
+      {filtersOpen && menuFilters.length > 0 && (
         <div className={styles.filterPanel}>
           {filters.map((filter) => (
             <div key={filter.key} className={styles.filterField}>
@@ -203,7 +226,7 @@ export function DataToolbar({
         </div>
       )}
 
-      {activeFilters.length > 0 && (
+      {!inlineFilters && activeFilters.length > 0 && (
         <div className={styles.chips} aria-label="Bộ lọc đang dùng">
           {activeFilters.map((filter) => (
             <span key={filter.key} className={styles.chip}>

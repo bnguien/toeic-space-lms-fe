@@ -7,6 +7,8 @@ export interface BadgeProps {
   tone?: Tone;
   size?: "sm" | "md";
   icon?: ReactNode;
+  /** A small status dot before the text. */
+  dot?: boolean;
   /** Clip long text with an ellipsis instead of growing. */
   truncate?: boolean;
   title?: string;
@@ -18,6 +20,7 @@ export function Badge({
   tone = "neutral",
   size = "sm",
   icon,
+  dot = false,
   truncate = false,
   title,
   className,
@@ -31,6 +34,7 @@ export function Badge({
       data-truncate={truncate || undefined}
       title={title}
     >
+      {dot && <i className={styles.dot} aria-hidden="true" />}
       {icon}
       {children}
     </span>

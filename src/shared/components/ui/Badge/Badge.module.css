@@ -19,6 +19,14 @@
   white-space: nowrap;
 }
 
+.dot {
+  width: 6px;
+  height: 6px;
+  flex: none;
+  border-radius: 50%;
+  background: currentColor;
+}
+
 .badge[data-truncate] {
   display: inline-block;
   overflow: hidden;
@@ -81,4 +89,11 @@
   --badge-bg: var(--tone-soft, var(--ui-blue-soft));
   --badge-fg: var(--tone-strong, var(--ui-blue-strong));
   --badge-line: var(--tone-line, var(--ui-blue-line));
+}
+
+/* Overdue, absent, failed. */
+.badge[data-tone="red"] {
+  --badge-bg: var(--ui-wrong-soft);
+  --badge-fg: var(--ui-wrong);
+  --badge-line: var(--ui-wrong-line);
 }

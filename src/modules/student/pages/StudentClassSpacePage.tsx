@@ -1,14 +1,6 @@
 import { useState } from "react";
-import {
-  ArrowLeft,
-  ChevronRight,
-  ClipboardList,
-  FolderOpen,
-  GraduationCap,
-  MessageSquare,
-  Video,
-} from "lucide-react";
-import { Link, NavLink, Navigate, useNavigate, useParams, useSearchParams } from "react-router-dom";
+import { ArrowLeft } from "lucide-react";
+import { Link, Navigate, useNavigate, useParams, useSearchParams } from "react-router-dom";
 import {
   StudentAssignmentDetail,
   assignmentKindLabels,
@@ -18,12 +10,24 @@ import {
 } from "@/modules/assignments";
 import { ClassroomMaterials, ClassroomPosts } from "@/modules/classroom";
 import { ClassLearningRoom } from "@/modules/teacher";
-import { Segmented } from "@/shared/components/ui";
+import { BarTabs, BarTitle, SpaceGrid, spaceStyles } from "@/shared/components/Space";
+import { Badge, Button, EmptyState, Segmented, type Tone } from "@/shared/components/ui";
+import { isPast } from "@/shared/utils/datetime";
+import { titleParts } from "@/shared/utils/titleParts";
 import { useMyClasses } from "../hooks/useStudentSpace";
 import { StudentSpaceShell } from "./StudentSpaceShell";
 import { StudentResultsTab } from "../components/StudentResultsTab";
 import { StatsView } from "../components/space/StatsView";
 import styles from "./StudentClassSpacePage.module.css";
+
+type ClassTab = "learn" | "posts" | "materials" | "assignments";
+
+const CLASS_TABS: { value: ClassTab; label: string }[] = [
+  { value: "learn", label: "Vào học" },
+  { value: "posts", label: "Bài đăng" },
+  { value: "materials", label: "Tài liệu" },
+  { value: "assignments", label: "Bài tập" },
+];
 
 /** Each enrolled class owns its tabs and addressable assignment pages. */
 export function StudentClassSpacePage() {
@@ -43,175 +47,191 @@ export function StudentClassSpacePage() {
   const legacyAssignment = params.get("assignmentId") ?? params.get("assignment");
   const base = `/my-classes/${id}`;
   const selected = assignments.data?.find((item) => item.id === assignmentId);
-  const items = (assignments.data ?? []).filter((item) =>
-    filter === "submitted" ? item.hasSubmitted : filter === "todo" ? !item.hasSubmitted : true,
-  );
+  // Work still to do first (soonest deadline on top), submitted work last.
+  const dueTime = (dueAt: string | null) => (dueAt ? Date.parse(dueAt) : Number.MAX_SAFE_INTEGER);
+  const items = (assignments.data ?? [])
+    .filter((item) =>
+      filter === "submitted" ? item.hasSubmitted : filter === "todo" ? !item.hasSubmitted : true,
+    )
+    .sort(
+      (left, right) =>
+        Number(left.hasSubmitted) - Number(right.hasSubmitted) ||
+        dueTime(left.dueAt) - dueTime(right.dueAt),
+    );
 
   if (legacyAssignment) return <Navigate replace to={`${base}/assignments/${legacyAssignment}`} />;
 
+  const status = (message: string, retry?: () => void) => (
+    <EmptyState
+      size="sm"
+      title={message}
+      action={
+        retry && (
+          <Button variant="secondary" onClick={retry}>
+            Thử lại
+          </Button>
+        )
+      }
+    />
+  );
+
+  const assignmentRow = (item: NonNullable<typeof assignments.data>[number]) => {
+    const overdue = !item.hasSubmitted && isPast(item.dueAt);
+    const tone: Tone = item.hasSubmitted ? "green" : overdue ? "red" : "blue";
+    const label = item.hasSubmitted
+      ? "Đã nộp"
+      : overdue
+        ? "Quá hạn"
+        : availabilityLabels[item.availability];
+    const { title, facts } = titleParts(item.title);
+    return (
+      <li key={item.id}>
+        <Link
+          to={`${base}/assignments/${item.id}`}
+          className={spaceStyles.row}
+          data-tone={item.hasSubmitted ? "green" : overdue ? "pink" : undefined}
+        >
+          <span>
+            <strong>{title}</strong>
+            <small>
+              {[assignmentKindLabels[item.kind], ...facts, formatDueAt(item.dueAt)].join(" · ")}
+            </small>
+          </span>
+          <Badge tone={tone} dot>
+            {label}
+          </Badge>
+        </Link>
+      </li>
+    );
+  };
+
+  const body = classes.isPending ? (
+    status("Đang tải lớp học…")
+  ) : classes.isError ? (
+    status("Không tải được lớp học.", () => void classes.refetch())
+  ) : !current ? (
+    status("Lớp này không có trong danh sách lớp của bạn.")
+  ) : assignmentId ? (
+    assignments.isPending ? (
+      status("Đang tải bài tập…")
+    ) : assignments.isError ? (
+      status("Không tải được bài tập.", () => void assignments.refetch())
+    ) : selected ? (
+      <StudentAssignmentDetail
+        key={selected.id}
+        assignment={selected}
+        className={current.name}
+        onClose={() => navigate(`${base}?tab=assignments`)}
+      />
+    ) : (
+      <EmptyState
+        size="sm"
+        title="Bài tập không tồn tại hoặc chưa được công bố."
+        action={<Link to={`${base}?tab=assignments`}>Về danh sách bài tập</Link>}
+      />
+    )
+  ) : tab === "learn" ? (
+    <ClassLearningRoom key={id} classId={id} role="student" />
+  ) : tab === "materials" ? (
+    <ClassroomMaterials key={id} classId={id} canManage={false} bare />
+  ) : tab === "assignments" ? (
+    <div className={styles.content}>
+      <div className={spaceStyles.toolbar}>
+        <Segmented
+          label="Lọc bài tập"
+          size="sm"
+          variant="subtle"
+          options={[
+            { value: "all", label: "Tất cả" },
+            { value: "todo", label: "Chưa nộp" },
+            { value: "submitted", label: "Đã nộp" },
+          ]}
+          value={filter}
+          onChange={setFilter}
+        />
+        <span className={spaceStyles.toolbarCount}>
+          <b>{assignments.data?.length ?? 0}</b> bài tập
+        </span>
+      </div>
+      {assignments.isPending ? (
+        status("Đang tải bài tập…")
+      ) : assignments.isError ? (
+        status("Không tải được bài tập.", () => void assignments.refetch())
+      ) : !items.length ? (
+        status(filter === "all" ? "Lớp chưa có bài tập." : "Không có bài tập trong mục này.")
+      ) : (
+        <ul className={spaceStyles.rows}>{items.map(assignmentRow)}</ul>
+      )}
+    </div>
+  ) : tab === "results" || tab === "grades" ? (
+    <StudentResultsTab classId={id} />
+  ) : (
+    <ClassroomPosts classId={id} space="student" />
+  );
+
+  if (tab === "stats") {
+    return (
+      <StudentSpaceShell classId={id}>
+        <StatsView classId={id} />
+      </StudentSpaceShell>
+    );
+  }
+
+  const barTab: ClassTab | undefined = CLASS_TABS.some((item) => item.value === tab)
+    ? (tab as ClassTab)
+    : undefined;
+
   return (
     <StudentSpaceShell classId={id}>
-      <div className={styles.workspace}>
-        <aside className={styles.sidebar}>
-          <Link
-            className={styles.back}
-            to={tab === "materials" ? "/my-classes?tab=materials" : "/my-classes?tab=classes"}
-            aria-label="Về danh sách lớp"
-          >
-            <ArrowLeft size={16} /> Tất cả lớp học
-          </Link>
-          <div className={styles.classIcon}>
-            <GraduationCap size={34} />
-          </div>
-          <h2>{current?.name ?? "Không gian lớp học"}</h2>
-          {current?.code && <p className={styles.muted}>{current.code}</p>}
-          <nav aria-label="Lớp học của tôi" className={styles.classList}>
-            {(classes.data?.items ?? []).map((item) => (
-              <NavLink
-                key={item.id}
-                to={`/my-classes/${item.id}`}
-                className={item.id === id ? styles.selectedClass : undefined}
-              >
-                <GraduationCap size={17} /> <span>{item.name}</span>
-              </NavLink>
-            ))}
-          </nav>
-        </aside>
-        <div className={styles.main}>
-          <header className={styles.header}>
-            <div className={styles.heading}>
-              <GraduationCap size={24} />
-              <div>
-                <h1>{current?.name ?? "Lớp học"}</h1>
-                {current && (
-                  <p className={styles.teacherName}>
-                    Giáo viên: {current.teacherName || "Chưa phân công"}
-                  </p>
-                )}
-              </div>
-            </div>
-            <nav className={styles.tabs} aria-label="Không gian lớp học">
-              {(
-                [
-                  ["learn", "Vào học", Video],
-                  ["posts", "Bài đăng", MessageSquare],
-                  ["materials", "Tài liệu", FolderOpen],
-                  ["assignments", "Bài tập", ClipboardList],
-                ] as const
-              ).map(([value, label, Icon]) => (
-                <Link
-                  key={value}
-                  to={`${base}?tab=${value}`}
-                  className={tab === value ? styles.activeTab : undefined}
-                  aria-current={tab === value ? "page" : undefined}
-                >
-                  <Icon size={17} />
-                  {label}
-                </Link>
+      <SpaceGrid
+        head={
+          <>
+            <BarTitle
+              title={current?.name ?? "Lớp học"}
+              context={current ? `GV ${current.teacherName || "chưa phân công"}` : undefined}
+              back={{
+                label: "Về danh sách lớp",
+                to: tab === "materials" ? "/my-classes?tab=materials" : "/my-classes?tab=classes",
+              }}
+            />
+            <BarTabs
+              label="Không gian lớp học"
+              value={barTab ?? ("" as ClassTab)}
+              tabs={CLASS_TABS.map((item) => ({ ...item, to: `${base}?tab=${item.value}` }))}
+            />
+          </>
+        }
+        left={
+          <div className={spaceStyles.leftBody}>
+            <Link className={styles.back} to="/my-classes?tab=classes">
+              <ArrowLeft size={16} /> Tất cả lớp học
+            </Link>
+            <h2 className={spaceStyles.groupTitle}>
+              Lớp của tôi <span>{classes.data?.items.length ?? 0}</span>
+            </h2>
+            <ul className={spaceStyles.rows} aria-label="Lớp học của tôi">
+              {(classes.data?.items ?? []).map((item) => (
+                <li key={item.id}>
+                  <Link
+                    to={`/my-classes/${item.id}`}
+                    className={spaceStyles.row}
+                    aria-current={item.id === id ? "page" : undefined}
+                    data-tone={item.status === "Active" ? undefined : "muted"}
+                  >
+                    <span>
+                      <strong>{item.name}</strong>
+                      <small>
+                        {[item.code, item.teacherName].filter(Boolean).join(" · ") || "—"}
+                      </small>
+                    </span>
+                  </Link>
+                </li>
               ))}
-            </nav>
-          </header>
-          {classes.isPending ? (
-            <p className={styles.status}>Đang tải lớp học…</p>
-          ) : classes.isError ? (
-            <p className={styles.status} role="alert">
-              Không tải được lớp học.
-            </p>
-          ) : !current ? (
-            <p className={styles.status} role="alert">
-              Lớp này không có trong danh sách lớp của bạn.
-            </p>
-          ) : assignmentId ? (
-            assignments.isPending ? (
-              <p className={styles.status}>Đang tải bài tập…</p>
-            ) : assignments.isError ? (
-              <p className={styles.status} role="alert">
-                Không tải được bài tập.{" "}
-                <button onClick={() => void assignments.refetch()}>Thử lại</button>
-              </p>
-            ) : selected ? (
-              <StudentAssignmentDetail
-                key={selected.id}
-                assignment={selected}
-                className={current.name}
-                onClose={() => navigate(`${base}?tab=assignments`)}
-              />
-            ) : (
-              <div className={styles.status}>
-                <p>Bài tập không tồn tại hoặc chưa được công bố.</p>
-                <Link to={`${base}?tab=assignments`}>Về danh sách bài tập</Link>
-              </div>
-            )
-          ) : tab === "learn" ? (
-            <div className={styles.content}>
-              <ClassLearningRoom key={id} classId={id} role="student" />
-            </div>
-          ) : tab === "materials" ? (
-            <div className={styles.content}>
-              <ClassroomMaterials key={id} classId={id} canManage={false} bare />
-            </div>
-          ) : tab === "assignments" ? (
-            <main className={styles.content}>
-              <div className={styles.listHead}>
-                <Segmented
-                  label="Lọc bài tập"
-                  className={styles.filters}
-                  options={[
-                    { value: "all", label: "Tất cả" },
-                    { value: "todo", label: "Chưa nộp" },
-                    { value: "submitted", label: "Đã nộp" },
-                  ]}
-                  value={filter}
-                  onChange={setFilter}
-                />
-                <span>{assignments.data?.length ?? 0} bài tập</span>
-              </div>
-              {assignments.isPending ? (
-                <p className={styles.status}>Đang tải bài tập…</p>
-              ) : assignments.isError ? (
-                <p role="alert">
-                  Không tải được bài tập.{" "}
-                  <button onClick={() => void assignments.refetch()}>Thử lại</button>
-                </p>
-              ) : !items.length ? (
-                <p className={styles.status}>Chưa có bài tập trong mục này.</p>
-              ) : (
-                <ul className={styles.assignments}>
-                  {items.map((item) => (
-                    <li key={item.id}>
-                      <Link to={`${base}/assignments/${item.id}`} className={styles.assignment}>
-                        <span className={styles.assignmentIcon}>
-                          <ClipboardList size={23} />
-                        </span>
-                        <span className={styles.assignmentInfo}>
-                          <strong>{item.title}</strong>
-                          <small>
-                            {assignmentKindLabels[item.kind]} · {formatDueAt(item.dueAt)}
-                          </small>
-                        </span>
-                        <span className={styles.assignmentStatus}>
-                          {item.hasSubmitted ? "Đã nộp" : availabilityLabels[item.availability]}
-                        </span>
-                        <ChevronRight size={18} />
-                      </Link>
-                    </li>
-                  ))}
-                </ul>
-              )}
-            </main>
-          ) : tab === "results" || tab === "grades" ? (
-            <div className={styles.content}>
-              <StudentResultsTab classId={id} />
-            </div>
-          ) : tab === "stats" ? (
-            <StatsView classId={id} />
-          ) : (
-            <div className={styles.content}>
-              <ClassroomPosts classId={id} space="student" />
-            </div>
-          )}
-        </div>
-      </div>
+            </ul>
+          </div>
+        }
+        body={body}
+      />
     </StudentSpaceShell>
   );
 }

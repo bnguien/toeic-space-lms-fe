@@ -14,6 +14,10 @@ export const canManageSet = (user: AuthUser | null, set: PracticeSet) =>
     user && (user.role === "Admin" || (user.role === "Teacher" && set.createdByUserId === user.id)),
   );
 export const partLabel = (part: string) => part.replace("Part", "Part ");
+/** Practice bank levels: 1 = Căn bản 450+ … 5 = Chuyên sâu 850+. */
+const LEVELS = ["Căn bản", "Sơ cấp", "Trung cấp", "Nâng cao", "Chuyên sâu"];
+export const levelLabel = (level: number | null | undefined) =>
+  level && LEVELS[level - 1] ? `${LEVELS[level - 1]} ${350 + level * 100}+` : "Mọi cấp độ";
 export const isPracticeConflict = (error: unknown) =>
   isAxiosError(error) &&
   error.response?.status === 409 &&

@@ -1,7 +1,8 @@
 import { useState } from "react";
 import { MessageSquareText, RefreshCw } from "lucide-react";
 import { Link } from "react-router-dom";
-import { Badge, Button, Drawer } from "@/modules/admin";
+import { Drawer } from "@/modules/admin";
+import { Badge, Button } from "@/shared/components/ui";
 import { AssignmentFeedbackDialog } from "@/modules/assignments";
 import { attendanceStatusLabels } from "../api/attendance.api";
 import { useStudentProgress } from "../hooks/useGradebook";

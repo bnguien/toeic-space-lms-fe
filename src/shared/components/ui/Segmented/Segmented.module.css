@@ -84,7 +84,7 @@
 
 .group[data-variant="subtle"] .option[data-active] {
   background: var(--ui-surface);
-  box-shadow: var(--ui-shadow);
+  box-shadow: none;
   color: var(--ui-blue);
 }
 

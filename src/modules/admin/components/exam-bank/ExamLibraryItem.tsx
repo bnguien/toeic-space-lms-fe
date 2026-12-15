@@ -1,79 +1,46 @@
-import type { MouseEvent } from "react";
-import { Link } from "react-router-dom";
-
-import { IconChevronRight, IconExams } from "@/shared/components/icons";
+import { Badge, MediaCard, cardArt } from "@/shared/components/ui";
+import { IconExams } from "@/shared/components/icons";
 import type { Exam } from "../../types/exam-bank.types";
 import { STATUS_LABELS } from "./bank.constants";
-import styles from "./ExamLibrary.module.css";
 
 /**
- * Exam card. A plain click opens the summary drawer; modified clicks keep the link behaviour,
- * so an exam can still be opened in a new tab.
+ * Exam card: the shared MediaCard with the clay study art. A plain click opens the summary
+ * (drawer or exam view); modified clicks keep the link, so an exam still opens in a new tab.
  */
-export function ExamLibraryItem({ exam, onOpen }: { exam: Exam; onOpen: (exam: Exam) => void }) {
-  const total = exam.totalListeningQuestions + exam.totalReadingQuestions;
-  const listeningPercent = total > 0 ? (exam.totalListeningQuestions / total) * 100 : 50;
-
-  const open = (event: MouseEvent<HTMLAnchorElement>) => {
-    if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey)
-      return;
-    event.preventDefault();
-    onOpen(exam);
-  };
-
+export function ExamLibraryItem({
+  exam,
+  index = 0,
+  onOpen,
+}: {
+  exam: Exam;
+  /** Position in the grid: alternates the two art tones. */
+  index?: number;
+  onOpen: (exam: Exam) => void;
+}) {
   return (
-    <Link
-      className={styles.exam}
-      data-style="ocean"
+    <MediaCard
+      title={exam.title}
+      art={cardArt("exam", index)}
+      icon={<IconExams size={18} />}
+      corner={
+        <Badge tone={exam.status === "Active" ? "green" : "neutral"} dot>
+          {STATUS_LABELS[exam.status] ?? exam.status}
+        </Badge>
+      }
+      chips={[
+        <>
+          <b>{exam.durationMinutes}</b> phút
+        </>,
+        <>
+          <b>{exam.totalQuestions}</b> câu
+        </>,
+        <>
+          LC <b>{exam.totalListeningQuestions}</b>· RC <b>{exam.totalReadingQuestions}</b>
+        </>,
+      ]}
+      action="Xem chi tiết"
       to={`/admin/exams/list/${encodeURIComponent(exam.id)}/part-1`}
-      onClick={open}
-    >
-      <span className={styles.cover} aria-hidden="true">
-        <IconExams size={19} />
-      </span>
-
-      <span className={styles.status} data-status={exam.status}>
-        {STATUS_LABELS[exam.status] ?? exam.status}
-      </span>
-
-      <div className={styles.identity}>
-        <h2 title={exam.title}>{exam.title}</h2>
-      </div>
-
-      <div className={styles.metrics}>
-        <div className={styles.metricItem}>
-          <span className={styles.metricValue}>{exam.durationMinutes}</span>
-          <span className={styles.metricLabel}>phút</span>
-        </div>
-        <div className={styles.metricItem}>
-          <span className={styles.metricValue}>{exam.totalQuestions}</span>
-          <span className={styles.metricLabel}>câu</span>
-        </div>
-      </div>
-
-      <div className={styles.distribution}>
-        <div
-          className={styles.track}
-          role="img"
-          aria-label={`${exam.totalListeningQuestions} LC, ${exam.totalReadingQuestions} RC`}
-        >
-          <span style={{ width: `${listeningPercent}%` }} />
-          <span style={{ width: `${total > 0 ? 100 - listeningPercent : 50}%` }} />
-        </div>
-        <div className={styles.legend}>
-          <span className={styles.legendLc}>
-            <i /> LC <b>{exam.totalListeningQuestions}</b>
-          </span>
-          <span className={styles.legendRc}>
-            <i /> RC <b>{exam.totalReadingQuestions}</b>
-          </span>
-        </div>
-      </div>
-
-      <span className={styles.open}>
-        <span>Xem chi tiết</span>
-        <IconChevronRight size={15} />
-      </span>
-    </Link>
+      onOpen={() => onOpen(exam)}
+    />
   );
 }

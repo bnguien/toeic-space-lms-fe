@@ -1,44 +1,74 @@
-import { ChevronRight, FolderOpen } from "lucide-react";
-import { Link } from "react-router-dom";
+import { FolderOpen, GraduationCap } from "lucide-react";
+import emptyImage from "@/assets/mascot/oy2-empty.png";
+import { BarTitle, SpacePage } from "@/shared/components/Space";
+import {
+  EmptyState,
+  MediaCard,
+  MediaCardGrid,
+  MediaCardItem,
+  Skeleton,
+  cardArt,
+} from "@/shared/components/ui";
+import { dayMonthText } from "@/shared/utils/datetime";
 import { useMyClasses } from "../../hooks/useStudentSpace";
-import styles from "./DocumentClasses.module.css";
 
+/** "Lớp học của tôi" / "Tài liệu": the same class card as the teacher's class list. */
 export function DocumentClasses({ materials = true }: { materials?: boolean }) {
   const classes = useMyClasses();
   const items = classes.data?.items ?? [];
+  const title = materials ? "Tài liệu" : "Lớp học của tôi";
 
   return (
-    <main className={styles.page} aria-labelledby="document-classes-title">
-      <h1 id="document-classes-title">
-        {materials ? "Chọn lớp để xem tài liệu" : "Lớp học của tôi"}
-      </h1>
+    <SpacePage
+      labelledBy="document-classes-title"
+      head={
+        <BarTitle
+          id="document-classes-title"
+          title={title}
+          context={materials ? "Chọn lớp để xem tài liệu" : `${items.length} lớp`}
+        />
+      }
+    >
       {classes.isPending ? (
-        <p role="status">Đang tải danh sách lớp…</p>
-      ) : classes.isError ? (
-        <p role="alert">Không tải được danh sách lớp.</p>
-      ) : items.length === 0 ? (
-        <p>Bạn chưa có lớp học.</p>
-      ) : (
-        <ul className={styles.cards}>
-          {items.map((item) => (
-            <li key={item.id}>
-              <Link
-                to={`/my-classes/${item.id}${materials ? "?tab=materials" : ""}`}
-                className={styles.card}
-              >
-                <span className={styles.icon} aria-hidden="true">
-                  <FolderOpen size={25} />
-                </span>
-                <span className={styles.details}>
-                  <strong>{item.name}</strong>
-                  {item.code && <small>{item.code}</small>}
-                </span>
-                <ChevronRight size={18} aria-hidden="true" />
-              </Link>
-            </li>
+        <MediaCardGrid label={title}>
+          {[0, 1, 2].map((key) => (
+            <MediaCardItem key={key}>
+              <Skeleton height={236} />
+            </MediaCardItem>
           ))}
-        </ul>
+        </MediaCardGrid>
+      ) : classes.isError ? (
+        <EmptyState
+          title="Không tải được danh sách lớp"
+          description="Kiểm tra kết nối rồi tải lại trang."
+        />
+      ) : items.length === 0 ? (
+        <EmptyState
+          image={emptyImage}
+          title="Bạn chưa có lớp học"
+          description="Khi giáo viên thêm bạn vào lớp, lớp sẽ hiện ở đây."
+        />
+      ) : (
+        <MediaCardGrid label={title}>
+          {items.map((item, index) => (
+            <MediaCardItem key={item.id}>
+              <MediaCard
+                title={item.name}
+                subtitle={item.code || undefined}
+                art={cardArt("class", index)}
+                icon={materials ? <FolderOpen size={16} /> : <GraduationCap size={16} />}
+                chips={[
+                  `GV: ${item.teacherName || "Chưa phân công"}`,
+                  ...(item.startDate ? [`Từ ${dayMonthText(item.startDate)}`] : []),
+                ]}
+                muted={item.status === "Paused" || item.status === "Completed"}
+                action={materials ? "Xem tài liệu" : "Vào lớp"}
+                to={`/my-classes/${item.id}${materials ? "?tab=materials" : ""}`}
+              />
+            </MediaCardItem>
+          ))}
+        </MediaCardGrid>
       )}
-    </main>
+    </SpacePage>
   );
 }

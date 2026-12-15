@@ -326,7 +326,7 @@
   border: 1px solid #dbe2ef;
   border-radius: 16px;
   background: #fff;
-  box-shadow: 0 3px 0 #dbe2ef;
+  box-shadow: none;
 }
 
 .pageToolbar {

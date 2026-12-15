@@ -3,7 +3,10 @@ import { Navigate, type RouteObject } from "react-router-dom";
 import { MessagingPage } from "@/modules/messaging";
 import { PracticeSetEditorPage, PracticeSetManagementPage } from "@/modules/practice";
 import { ChangePasswordPage, RequireAuth } from "@/modules/auth";
-import { spaceStyles } from "@/shared/components/Space";
+import { BarTitle, SpacePage, spaceStyles } from "@/shared/components/Space";
+import { ButtonLink } from "@/shared/components/ui";
+import { Plus } from "lucide-react";
+import { BankBar } from "./components/space/BankBar";
 import { TeacherLayout } from "./components/TeacherLayout";
 import { TeacherBankPage } from "./pages/TeacherBankPage";
 import { TeacherClassesPage } from "./pages/TeacherClassesPage";
@@ -31,14 +34,49 @@ export const teacherRoutes: RouteObject[] = [
         path: "classes/:classId/assignments/:assignmentId/grading",
         element: <TeacherAssignmentGradingPage />,
       },
-      { path: "classes/:classId/gradebook", element: plain(<TeacherGradebookPage />) },
+      { path: "classes/:classId/gradebook", element: <TeacherGradebookPage /> },
       { path: "bank", element: <TeacherBankPage /> },
       { path: "messages", element: <MessagingPage portal="teacher" /> },
-      { path: "practice-sets", element: plain(<PracticeSetManagementPage />) },
+      {
+        path: "practice-sets",
+        element: (
+          <PracticeSetManagementPage
+            head={
+              <BankBar
+                view="sets"
+                actions={
+                  <ButtonLink
+                    to="/teacher/practice-sets/create"
+                    variant="primary"
+                    icon={<Plus size={16} />}
+                  >
+                    Tạo bộ luyện tập
+                  </ButtonLink>
+                }
+              />
+            }
+          />
+        ),
+      },
       { path: "practice-sets/create", element: plain(<PracticeSetEditorPage />) },
       { path: "practice-sets/:id/edit", element: plain(<PracticeSetEditorPage />) },
-      { path: "settings", element: plain(<TeacherProfilePage />) },
-      { path: "change-password", element: plain(<ChangePasswordPage embedded />) },
+      { path: "settings", element: <TeacherProfilePage /> },
+      {
+        path: "change-password",
+        element: (
+          <SpacePage
+            head={
+              <BarTitle
+                title="Đổi mật khẩu"
+                context="Bảo mật tài khoản"
+                back={{ label: "Về hồ sơ", to: "/teacher/settings" }}
+              />
+            }
+          >
+            <ChangePasswordPage embedded />
+          </SpacePage>
+        ),
+      },
     ],
   },
 ];

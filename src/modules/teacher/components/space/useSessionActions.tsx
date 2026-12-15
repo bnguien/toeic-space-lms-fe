@@ -2,7 +2,6 @@ import { useState, type FormEvent } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { CheckCircle2, MoreVertical, Pencil, XCircle } from "lucide-react";
 import {
-  Button,
   ConfirmDialog,
   Modal,
   classErrorMessage,
@@ -10,7 +9,7 @@ import {
   type SessionView,
 } from "@/modules/admin";
 import { useCurrentUser } from "@/modules/auth";
-import { Menu, type MenuItem } from "@/shared/components/ui";
+import { Button, Menu, type MenuItem } from "@/shared/components/ui";
 import { toast } from "@/shared/components/ui/Toast/toast-store";
 import { spaceKeys } from "../../hooks/useTeacherSpace";
 import { TeacherSessionForm } from "../TeacherSessionForm";

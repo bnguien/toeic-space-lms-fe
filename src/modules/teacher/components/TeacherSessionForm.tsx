@@ -2,13 +2,13 @@ import { useState, type FormEvent } from "react";
 import { isAxiosError } from "axios";
 import { DateTimePicker } from "@/shared/components/DatePicker";
 import { Select } from "@/shared/components/Select";
-import { Modal, Button, classErrorMessage, sessionsApi } from "@/modules/admin";
+import { Modal, classErrorMessage, sessionsApi } from "@/modules/admin";
 import type { StudentConflictPreview } from "@/shared/types/student-conflicts.types";
 import {
   isStudentConflictPreviewError,
   previewStudentConflictsBeforeSave,
 } from "@/shared/utils/student-conflicts";
-import { StudentConflictWarningDialog } from "@/shared/components/ui";
+import { Button, StudentConflictWarningDialog } from "@/shared/components/ui";
 import type {
   SessionEdit,
   SessionInput,

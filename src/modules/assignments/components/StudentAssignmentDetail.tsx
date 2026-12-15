@@ -15,7 +15,7 @@ import {
   Trash2,
   UploadCloud,
 } from "lucide-react";
-import { Badge, Button } from "@/modules/admin";
+import { Badge, Button } from "@/shared/components/ui";
 import { formatDueAt } from "../utils/formatAssignment";
 import {
   ASSIGNMENT_FILE_ACCEPT,

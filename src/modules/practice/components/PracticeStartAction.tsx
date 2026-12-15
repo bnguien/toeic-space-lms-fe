@@ -4,7 +4,7 @@ import { useNavigate } from "react-router-dom";
 import { isAxiosError } from "axios";
 import { LoaderCircle, Play } from "lucide-react";
 import { useCurrentUser, useAuthStore } from "@/modules/auth";
-import { Button, ButtonLink } from "@/modules/admin";
+import { Button, ButtonLink } from "@/shared/components/ui";
 import { attemptsApi } from "../api/attempts.api";
 import styles from "./Attempt.module.css";
 
