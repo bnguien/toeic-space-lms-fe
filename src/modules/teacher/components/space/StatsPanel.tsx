@@ -21,7 +21,7 @@ export function Stat({
   value: ReactNode;
   label: string;
   of?: number;
-  tone?: "blue" | "pink";
+  tone?: "blue" | "pink" | "green";
 }) {
   return (
     <div className={styles.stat} data-tone={tone}>

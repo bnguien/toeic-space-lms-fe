@@ -86,7 +86,7 @@
   border: 1px solid #e0e8f1;
   border-radius: 12px;
   background: #fff;
-  box-shadow: 2px 2px 0 #eaf0f6;
+  box-shadow: none;
 }
 .studentHeading {
   display: flex;

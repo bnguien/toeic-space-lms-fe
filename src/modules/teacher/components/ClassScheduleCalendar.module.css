@@ -4,7 +4,7 @@
   border: 1px solid #e1e9ef;
   border-radius: 16px;
   background: #fff;
-  box-shadow: var(--shadow-sm);
+  box-shadow: none;
 }
 .toolbar {
   display: flex;
@@ -287,7 +287,7 @@
 .event:hover,
 .event[data-active="true"] {
   z-index: 2;
-  box-shadow: 0 4px 12px rgb(40 62 88 / 0.2);
+  box-shadow: none;
 }
 .event[data-conflict="true"] {
   z-index: 1;

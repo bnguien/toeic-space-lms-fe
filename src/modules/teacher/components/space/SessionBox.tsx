@@ -1,10 +1,9 @@
 import type { ReactNode } from "react";
 import type { SessionView } from "@/modules/admin";
 import { spaceStyles as styles } from "@/shared/components/Space";
+import { sessionText } from "@/shared/utils/datetime";
 import type { AttendanceRosterEntry } from "../../api/attendance.api";
 import { Stat } from "./StatsPanel";
-
-const time = new Intl.DateTimeFormat("vi-VN", { hour: "2-digit", minute: "2-digit" });
 
 /** Right-column quick box of the picked session: attendance counts + its action menu. */
 export function SessionBox({
@@ -25,14 +24,12 @@ export function SessionBox({
       <div className={styles.leftTop}>
         <div>
           <p className={styles.eyebrow}>Buổi này</p>
-          <h2 id="session-title">
-            {time.format(new Date(session.startAt))} – {time.format(new Date(session.endAt))}
-          </h2>
+          <h2 id="session-title">{sessionText(session.startAt, session.endAt)}</h2>
         </div>
         {menu}
       </div>
       <div className={styles.stats}>
-        <Stat value={counts.Present ?? 0} of={roster?.length} label="Có mặt" tone="blue" />
+        <Stat value={counts.Present ?? 0} of={roster?.length} label="Có mặt" tone="green" />
         <Stat value={counts.Absent ?? 0} label="Vắng" tone="pink" />
         <Stat value={counts.Late ?? 0} label="Đi muộn" />
         <Stat value={counts.NotRecorded ?? 0} label="Chưa điểm danh" />

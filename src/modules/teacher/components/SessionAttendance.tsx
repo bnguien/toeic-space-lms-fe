@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Button, ConfirmDialog, classErrorMessage } from "@/modules/admin";
+import { ConfirmDialog, classErrorMessage } from "@/modules/admin";
+import { Button } from "@/shared/components/ui";
 import { Select } from "@/shared/components/Select";
 import { toast } from "@/shared/components/ui/Toast/toast-store";
 import {
