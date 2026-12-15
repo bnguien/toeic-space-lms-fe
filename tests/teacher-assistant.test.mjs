@@ -237,6 +237,42 @@ function fakeTimers() {
 
 const settle = () => new Promise((resolve) => setImmediate(resolve));
 
+test("follow-ups carry this widget's last answered turns, blocks stripped, capped at 6", async () => {
+  const timers = fakeTimers();
+  const sent = [];
+  let n = 0;
+  const api = {
+    ask: async (text, context, history) => {
+      sent.push(history);
+      n += 1;
+      return {
+        taskId: "",
+        reply: `Trả lời ${n}\n[[stat:{"label":"Sĩ số","value":"5"}]]`,
+        route: "chat",
+        question: "",
+        options: [],
+      };
+    },
+    task: async () => ({ status: "done", resultLines: [] }),
+    approvals: async () => [],
+    decide: async () => {},
+  };
+  const session = new AssistantSession({ api, describeError: () => "lỗi", ...timers });
+  const context = { path: "/teacher" };
+  for (const text of ["câu 1", "câu 2", "câu 3", "câu 4", "câu 5"]) {
+    await session.send(text, context);
+    await settle();
+  }
+  assert.deepEqual(sent[0], [], "the first question has no history");
+  assert.deepEqual(sent[1], [
+    { role: "user", text: "câu 1" },
+    { role: "assistant", text: "Trả lời 1" },
+  ]);
+  assert.equal(sent[4].length, 6);
+  assert.deepEqual(sent[4][0], { role: "user", text: "câu 2" });
+  assert.ok(sent[4].every((turn) => !turn.text.includes("[[")));
+});
+
 test("approval flow: task waits for confirmation, decide approves, polling resumes until done", async () => {
   const timers = fakeTimers();
   const calls = [];
@@ -561,6 +597,7 @@ test("widget: sends page context, option chips and table actions send messages, 
     await waitFor(() => /Đã giao bài cho Nam/.test(body()), "the task result after the decision");
     assert.deepEqual(decided, [["ap-5", "approve"]]);
     assert.match(body(), /Đã xác nhận/);
+    assert.doesNotMatch(body(), /Chờ xác nhận/, "a decided card is not listed as waiting");
   } finally {
     await act(async () => root.unmount());
     await server.close();

@@ -23,8 +23,17 @@ export interface AssistantTaskState {
   resultLines: string[];
 }
 
+/** One earlier turn of THIS widget's conversation, sent as data so a follow-up ("còn lớp kia?") is understood. */
+export interface ChatTurn {
+  role: "user" | "assistant";
+  text: string;
+}
+
+export const HISTORY_TURNS = 6;
+const HISTORY_CHARS = 400;
+
 export interface TeacherAssistantPort {
-  ask: (text: string, context: TeacherPageContext) => Promise<AssistantReply>;
+  ask: (text: string, context: TeacherPageContext, history?: ChatTurn[]) => Promise<AssistantReply>;
   task: (taskId: string) => Promise<AssistantTaskState>;
   approvals: () => Promise<ApprovalView[]>;
   decide: (approvalId: string, decision: "approve" | "reject") => Promise<void>;
@@ -200,9 +209,28 @@ export class AssistantSession {
     }
   }
 
+  /** The last answered turns (blocks and status notes left out), oldest first. */
+  history(): ChatTurn[] {
+    const notes = new Set<string>(Object.values(MESSAGES));
+    return this.state.messages
+      .filter((m) => m.status === "done" || m.status === "clarify")
+      .map((m) => ({
+        role: m.role,
+        text: m.text
+          .split("\n")
+          .filter((line) => !line.trim().startsWith("[["))
+          .join("\n")
+          .trim()
+          .slice(0, HISTORY_CHARS),
+      }))
+      .filter((turn) => turn.text && !notes.has(turn.text))
+      .slice(-HISTORY_TURNS);
+  }
+
   async send(raw: string, context: TeacherPageContext) {
     const text = raw.trim();
     if (!text || this.state.busy || this.disposed) return;
+    const history = this.history();
     const answerId = nextId();
     this.set({
       busy: true,
@@ -213,7 +241,7 @@ export class AssistantSession {
       ],
     });
     try {
-      const reply = await this.deps.api.ask(text, context);
+      const reply = await this.deps.api.ask(text, context, history);
       if (reply.taskId) {
         this.follow(answerId, reply.taskId);
         return;
