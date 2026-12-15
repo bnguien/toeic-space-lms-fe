@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
-import { Button, Modal } from "@/modules/admin";
+import { Modal } from "@/modules/admin";
+import { Button } from "@/shared/components/ui";
 import { classAssignmentsApi, myAssignmentsApi } from "../api/class-assignments.api";
 import type { AssignmentFile } from "../types/assignment.types";
 import { assignmentErrorMessage, openAssignmentDownload } from "../utils/assignment.utils";

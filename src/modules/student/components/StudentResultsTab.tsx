@@ -9,7 +9,8 @@ import {
   TrendingUp,
 } from "lucide-react";
 import { Link } from "react-router-dom";
-import { Badge, Button, TrendChart } from "@/modules/admin";
+import { TrendChart } from "@/modules/admin";
+import { Badge, Button } from "@/shared/components/ui";
 import { AssignmentFeedbackDialog } from "@/modules/assignments";
 import {
   assignmentKindLabels,

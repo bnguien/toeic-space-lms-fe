@@ -15,7 +15,8 @@ import {
   Trash2,
   UploadCloud,
 } from "lucide-react";
-import { Button, ConfirmDialog, Modal, PART_NAMES, useBankOverview } from "@/modules/admin";
+import { ConfirmDialog, Modal, PART_NAMES, useBankOverview } from "@/modules/admin";
+import { Button } from "@/shared/components/ui";
 import { DateTimePicker } from "@/shared/components/DatePicker";
 import { Select } from "@/shared/components/Select";
 import { useDebouncedValue } from "@/shared/hooks/useDebouncedValue";

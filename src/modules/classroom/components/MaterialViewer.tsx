@@ -1,7 +1,7 @@
 import { useEffect, useId, useRef } from "react";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { ArrowLeft, Download, FileText, Maximize2, Music2 } from "lucide-react";
-import { Button } from "@/modules/admin";
+import { Button } from "@/shared/components/ui";
 import { materialsApi, type ClassroomMaterial } from "../api/materials.api";
 import styles from "./ClassroomMaterials.module.css";
 
