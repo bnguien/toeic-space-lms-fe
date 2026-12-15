@@ -13,6 +13,7 @@ import {
   ClipboardList,
   Eye,
   EyeOff,
+  ListChecks,
   MoreVertical,
   Pencil,
   Plus,
@@ -35,6 +36,7 @@ import { ClassCards } from "../components/space/ClassCards";
 import { ClassLearningRoom } from "../components/ClassLearningRoom";
 import { FileSubmissionManager } from "../components/FileSubmissionManager";
 import { ClassInfoForm } from "../components/space/ClassInfoForm";
+import { AssignmentQuestionsDrawer } from "../components/questions/AssignmentQuestionsDrawer";
 import { AssignmentTable, StudentTable } from "../components/space/ClassTables";
 import { DaySessions } from "../components/space/DaySessions";
 import { Stat, StatsPanel } from "../components/space/StatsPanel";
@@ -88,6 +90,7 @@ export function TeacherClassesPage() {
   const [pausing, setPausing] = useState<TeacherClassSummary | null>(null);
   const [editing, setEditing] = useState<ClassAssignment | "new" | null>(null);
   const [removing, setRemoving] = useState<ClassAssignment | null>(null);
+  const [viewing, setViewing] = useState<ClassAssignment | null>(null);
   const pause = useMutation({
     mutationFn: (item: TeacherClassSummary) =>
       item.status === "Paused"
@@ -119,9 +122,20 @@ export function TeacherClassesPage() {
       },
     );
   };
+  const questionsItem = (item: ClassAssignment): MenuItem[] =>
+    item.kind === "FileAssignment"
+      ? []
+      : [
+          {
+            label: "Xem câu hỏi",
+            icon: <ListChecks size={15} />,
+            onSelect: () => setViewing(item),
+          },
+        ];
   const assignmentMenu = (item: ClassAssignment) => {
     if (!canManage) return null;
     const items: MenuItem[] = [
+      ...questionsItem(item),
       ...(item.kind === "FileAssignment"
         ? [
             {
@@ -263,6 +277,13 @@ export function TeacherClassesPage() {
       onClose={() => update({ assignment: null, student: null, grade: null })}
       onSelectStudent={grading ? (id) => update({ student: id }) : undefined}
       selectedStudentId={grading ? gradingStudentId : undefined}
+      footer={
+        assignment.kind === "FileAssignment" ? undefined : (
+          <button type="button" className={styles.cta} onClick={() => setViewing(assignment)}>
+            <ListChecks size={17} /> Xem câu hỏi ({assignment.questionCount})
+          </button>
+        )
+      }
     />
   ) : student ? (
     <StudentBoard
@@ -457,6 +478,18 @@ export function TeacherClassesPage() {
             void refreshSpace();
             toast.success(created && status === "Published" ? "Đã giao bài." : "Đã lưu bài tập.");
           }}
+        />
+      )}
+      {viewing && classId && (
+        <AssignmentQuestionsDrawer
+          key={viewing.id}
+          source={{
+            kind: "assignment",
+            classId,
+            assignmentId: viewing.id,
+            title: viewing.title,
+          }}
+          onClose={() => setViewing(null)}
         />
       )}
       <ConfirmDialog
