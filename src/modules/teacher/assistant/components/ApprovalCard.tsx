@@ -5,6 +5,7 @@ import {
   Check,
   ChevronDown,
   ClipboardCheck,
+  Eye,
   FileText,
   Loader2,
   Megaphone,
@@ -18,6 +19,7 @@ import {
   type LucideIcon,
 } from "lucide-react";
 
+import { Select } from "@/shared/components/Select";
 import { Badge, Button, IconButton, TextArea, TextInput } from "@/shared/components/ui";
 
 import type { ApprovalItem } from "../utils/assistantSession";
@@ -30,8 +32,9 @@ import {
   fromLocalInput,
   isChanged,
   legacySummary,
+  questionsParts,
+  questionsRow,
   runCount,
-  tagWithCount,
   toLocalInput,
   type ActionField,
   type ActionKind,
@@ -74,12 +77,15 @@ function FieldEditor({
   field,
   value,
   problem,
+  suffix,
   onChange,
   onDone,
 }: {
   field: ActionField;
   value: Value | null;
   problem?: string;
+  /** Text after a short input on the same line ("câu · Part 5 · …" after the count). */
+  suffix?: ReactNode;
   onChange: (value: Value) => void;
   onDone: () => void;
 }) {
@@ -137,22 +143,21 @@ function FieldEditor({
     );
   else if (field.type === "enum")
     input = (
-      <select
-        id={id}
-        aria-label={field.label}
-        aria-invalid={problem ? true : undefined}
-        onKeyDown={onKey}
-        autoFocus
+      // Escape closes the editor, not the assistant panel; Enter stays with the picker.
+      <div
         className={styles.fieldSelect}
-        value={String(value ?? "")}
-        onChange={(event) => onChange(event.target.value)}
+        onKeyDown={(event) => event.key === "Escape" && onKey(event)}
       >
-        {field.options?.map((option) => (
-          <option key={option.value} value={option.value}>
-            {option.label}
-          </option>
-        ))}
-      </select>
+        <Select
+          id={id}
+          aria-label={field.label}
+          aria-describedby={problem ? `${id}-problem` : undefined}
+          error={Boolean(problem)}
+          value={String(value ?? "")}
+          options={field.options ?? []}
+          onChange={(next) => onChange(next)}
+        />
+      </div>
     );
   else
     input = (
@@ -166,7 +171,14 @@ function FieldEditor({
     );
   return (
     <div className={styles.fieldEditor}>
-      {input}
+      {suffix ? (
+        <div className={styles.inlineEditor}>
+          {input}
+          <span className={styles.inlineSuffix}>{suffix}</span>
+        </div>
+      ) : (
+        input
+      )}
       <div className={styles.fieldEditorFoot}>
         {problem ? (
           <span id={`${id}-problem`} className={styles.fieldProblem} role="alert">
@@ -175,6 +187,10 @@ function FieldEditor({
         ) : field.type === "longtext" && field.max ? (
           <span className={styles.muted}>
             {String(value ?? "").length}/{field.max}
+          </span>
+        ) : field.type === "number" && field.min !== undefined && field.max !== undefined ? (
+          <span className={styles.muted}>
+            Từ {field.min} đến {field.max}
           </span>
         ) : (
           <span />
@@ -255,8 +271,76 @@ function FieldRow({
   );
 }
 
+/**
+ * "Câu hỏi": the question tag and its count in one row ("15 câu · Part 5 · Level 1–2 · ngẫu nhiên từ ngân hàng
+ * chung"). The pencil edits the count (edit key `count`); the rest of the tag follows it.
+ */
+function QuestionsRow({
+  tag,
+  count,
+  state,
+  canEdit,
+  onEdit,
+  onChange,
+  onReset,
+  onDone,
+}: {
+  tag: ActionField;
+  count: ActionField;
+  state: FieldState;
+  canEdit: boolean;
+  onEdit: () => void;
+  onChange: (value: Value) => void;
+  onReset: () => void;
+  onDone: () => void;
+}) {
+  const editable = canEdit && count.editable;
+  const parts = questionsParts(tag.value, state.value);
+  const rest = parts.rest ? ` · ${parts.rest}` : "";
+  return (
+    <div className={styles.fieldRow}>
+      <dt>
+        {tag.label}
+        {state.changed && <EditedBadge />}
+      </dt>
+      <dd>
+        {state.editing && editable ? (
+          <FieldEditor
+            field={count}
+            value={state.value}
+            problem={state.problem}
+            suffix={`câu${rest}`}
+            onChange={onChange}
+            onDone={onDone}
+          />
+        ) : (
+          <div className={styles.fieldValue}>
+            <span className={styles.fieldText}>
+              <span className={styles.hlCount}>{parts.count}</span>
+              {rest}
+            </span>
+            {state.problem && <span className={styles.fieldProblem}>{state.problem}</span>}
+            {editable && (
+              <span className={styles.fieldTools}>
+                {state.changed && (
+                  <IconButton size="sm" label="Khôi phục số câu" onClick={onReset}>
+                    <RotateCcw size={14} />
+                  </IconButton>
+                )}
+                <IconButton size="sm" label="Sửa số câu" onClick={onEdit}>
+                  <PenLine size={14} />
+                </IconButton>
+              </span>
+            )}
+          </div>
+        )}
+      </dd>
+    </div>
+  );
+}
+
 const EditedBadge = () => (
-  <Badge tone="mark" className={styles.editedBadge}>
+  <Badge tone="amber" className={styles.editedBadge}>
     Đã sửa
   </Badge>
 );
@@ -284,13 +368,14 @@ function PreviewLink({ action }: { action: ApprovalAction }) {
   const preview = action.preview;
   if (!links || !preview || preview.kind === "practicePool") return null;
   return (
-    <button
-      type="button"
-      className={styles.inlineLink}
+    <Button
+      size="sm"
+      className={styles.previewButton}
+      icon={<Eye size={15} />}
       onClick={() => links.showQuestions({ kind: preview.kind, id: preview.id })}
     >
       Xem câu hỏi
-    </button>
+    </Button>
   );
 }
 
@@ -332,13 +417,14 @@ function DecidedLine({
       )}
       <span className={styles.decidedText}>{text}</span>
       {links && preview && (
-        <button
-          type="button"
-          className={styles.inlineLink}
+        <Button
+          size="sm"
+          variant="ghost"
+          icon={<Eye size={15} />}
           onClick={() => links.showQuestions({ kind: preview.kind, id: preview.id })}
         >
           Xem câu hỏi
-        </button>
+        </Button>
       )}
     </p>
   );
@@ -585,12 +671,8 @@ export function ApprovalCard({
     const edits = model.edits[action.key];
     const edited = edits?.[field.key];
     const followed = field.key === "closeAt" ? followedClose(action, edits) : null;
-    let value = followed ?? edited ?? field.value;
-    // "15 câu · Part 5 · …" keeps up with an edited "Số câu".
-    if (field.type === "tag" && typeof value === "string" && edits && "count" in edits)
-      value = tagWithCount(value, edits.count);
     return {
-      value,
+      value: followed ?? edited ?? field.value,
       changed: isChanged(field, edited),
       followed: Boolean(followed),
       problem: problems[action.key]?.[field.key],
@@ -610,6 +692,7 @@ export function ApprovalCard({
   const renderSection = (action: ApprovalAction) => {
     const Icon = KIND_ICON[action.kind];
     const off = action.skippable && model.skip.has(action.key);
+    const merged = questionsRow(action);
     return (
       <section key={action.key} className={styles.actionSection} data-off={off || undefined}>
         <header className={styles.actionHead}>
@@ -630,20 +713,25 @@ export function ApprovalCard({
         </header>
         {!off && action.fields.length > 0 && (
           <dl className={styles.fieldGrid}>
-            {action.fields.map((field) => (
-              <FieldRow
-                key={field.key}
-                field={field}
-                state={fieldState(action, field)}
-                canEdit={actionable}
-                onEdit={() =>
-                  setModel((current) => ({ ...current, editing: editKey(action.key, field.key) }))
-                }
-                onChange={(value) => setEdit(action.key, field.key, value)}
-                onReset={() => reset(action.key, field.key)}
-                onDone={() => setModel((current) => ({ ...current, editing: null }))}
-              />
-            ))}
+            {action.fields.map((field) => {
+              if (merged && field === merged.count) return null;
+              // The count is edited from the "Câu hỏi" row.
+              const edited = merged && field === merged.tag ? merged.count : field;
+              const handlers = {
+                state: fieldState(action, edited),
+                canEdit: actionable,
+                onEdit: () =>
+                  setModel((current) => ({ ...current, editing: editKey(action.key, edited.key) })),
+                onChange: (value: Value) => setEdit(action.key, edited.key, value),
+                onReset: () => reset(action.key, edited.key),
+                onDone: () => setModel((current) => ({ ...current, editing: null })),
+              };
+              return merged && field === merged.tag ? (
+                <QuestionsRow key={field.key} tag={merged.tag} count={merged.count} {...handlers} />
+              ) : (
+                <FieldRow key={field.key} field={field} {...handlers} />
+              );
+            })}
           </dl>
         )}
         {!off && <PreviewLink action={action} />}
@@ -709,7 +797,7 @@ export function ApprovalCard({
       <header className={styles.approvalHead}>
         <strong>{approval.title}</strong>
         {(approval.draft || actions.some((action) => action.draft)) && (
-          <Badge tone="pink" icon={<PenLine size={12} aria-hidden="true" />}>
+          <Badge tone="amber" icon={<PenLine size={12} aria-hidden="true" />}>
             Nháp do trợ lý soạn
           </Badge>
         )}

@@ -160,6 +160,7 @@ export function AssignmentQuestionsDrawer({
   } else if ((byAssignment && assignments.isError) || content.isError) {
     body = (
       <ErrorState
+        size="sm"
         image={errorImage}
         title="Không tải được câu hỏi của bài này."
         onRetry={() => void (assignments.isError ? assignments.refetch() : content.refetch())}
@@ -168,6 +169,7 @@ export function AssignmentQuestionsDrawer({
   } else if (missing) {
     body = (
       <EmptyState
+        size="sm"
         image={emptyImage}
         title="Không tìm thấy bài tập này trong lớp. Có thể bài đã bị xoá."
       />
@@ -176,6 +178,7 @@ export function AssignmentQuestionsDrawer({
     body = (
       <>
         <EmptyState
+          size="sm"
           image={emptyImage}
           title="Bài nộp file: học sinh nộp bài làm, không có câu hỏi trắc nghiệm."
         />
@@ -183,7 +186,7 @@ export function AssignmentQuestionsDrawer({
       </>
     );
   } else if (!questions.length) {
-    body = <EmptyState image={emptyImage} title="Bài này chưa có câu hỏi nào." />;
+    body = <EmptyState size="sm" image={emptyImage} title="Bài này chưa có câu hỏi nào." />;
   } else {
     body = (
       <ol className={styles.list}>

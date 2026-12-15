@@ -1,8 +1,9 @@
 import { useMemo } from "react";
-import { ArrowRight, BookOpenCheck, Check, MessageCircle } from "lucide-react";
-import { Link, useLocation } from "react-router-dom";
+import { ArrowRight, BookOpenCheck, Check, Eye, MessageCircle } from "lucide-react";
+import { useLocation } from "react-router-dom";
 
 import { AnswerView } from "@/modules/admin";
+import { Button, ButtonLink } from "@/shared/components/ui";
 
 import type { DecisionBody } from "../utils/approvalModel";
 import type { ApprovalItem } from "../utils/assistantSession";
@@ -96,15 +97,14 @@ function TableView({
                 {withActions && (
                   <td className={styles.rowActions}>
                     {row.actions.map((action, a) => (
-                      <button
+                      <Button
                         key={a}
-                        type="button"
-                        className={styles.rowAction}
+                        size="sm"
                         disabled={disabled}
                         onClick={() => onSend(action.message)}
                       >
                         {action.label}
-                      </button>
+                      </Button>
                     ))}
                   </td>
                 )}
@@ -119,10 +119,9 @@ function TableView({
 
 function LinkChip({ link, onNavigate }: { link: LinkBlock; onNavigate?: () => void }) {
   return (
-    <Link className={styles.linkChip} to={link.href} onClick={onNavigate}>
-      <ArrowRight size={14} aria-hidden="true" />
-      <span>{link.label}</span>
-    </Link>
+    <ButtonLink size="sm" icon={<ArrowRight size={15} />} to={link.href} onClick={onNavigate}>
+      {link.label}
+    </ButtonLink>
   );
 }
 
@@ -159,9 +158,9 @@ export function ChangesList({
                 ) : null}
               </span>
               {links && item.classId && (
-                <button
-                  type="button"
-                  className={styles.changeOpen}
+                <Button
+                  size="sm"
+                  icon={<Eye size={15} />}
                   onClick={() =>
                     links.showQuestions({
                       kind: "assignment",
@@ -172,20 +171,20 @@ export function ChangesList({
                   }
                 >
                   Xem câu hỏi
-                </button>
+                </Button>
               )}
             </li>
           ) : item.kind === "message" ? (
             <li key={`m-${item.studentId}-${index}`}>
               <MessageCircle size={14} aria-hidden="true" className={styles.changeIcon} />
               <span className={styles.changeLabel}>Đã nhắn {item.name}</span>
-              <Link
-                className={styles.changeOpen}
+              <ButtonLink
+                size="sm"
                 to={`/teacher/messages?with=${encodeURIComponent(item.studentId)}`}
                 onClick={onNavigate}
               >
                 Mở hội thoại
-              </Link>
+              </ButtonLink>
             </li>
           ) : null,
         )}
@@ -196,9 +195,9 @@ export function ChangesList({
               <Check size={14} aria-hidden="true" className={styles.changeIcon} />
               <span className={styles.changeLabel}>{changeLabel(change)}</span>
               {target === "open" && change.link && (
-                <Link className={styles.changeOpen} to={change.link} onClick={onNavigate}>
+                <ButtonLink size="sm" to={change.link} onClick={onNavigate}>
                   Mở
-                </Link>
+                </ButtonLink>
               )}
               {target === "current" && <span className={styles.changeHere}>Trang này</span>}
             </li>

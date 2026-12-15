@@ -18,6 +18,8 @@ import {
   legacySummary,
   readActions,
   runCount,
+  questionsParts,
+  questionsRow,
   tagWithCount,
   toLocalInput,
 } from "../src/modules/teacher/assistant/utils/approvalModel.ts";
@@ -312,10 +314,38 @@ test("edits: an edited due date moves the close with it, as the server does", ()
   assert.equal(tagWithCount("Part 5", 20), "Part 5");
 });
 
+test("the question tag and its count read as ONE editable row", () => {
+  const [assign] = readActions(LIVE_ASSIGN.actions);
+  const row = questionsRow(assign);
+  assert.equal(row.tag.key, "questions");
+  assert.equal(row.count.key, "count");
+  assert.equal(row.count.editable, true);
+  assert.deepEqual(questionsParts(row.tag.value, row.count.value), {
+    count: "15 câu",
+    rest: "Part 5 · Level 1–2 · ngẫu nhiên từ ngân hàng chung",
+  });
+  assert.deepEqual(questionsParts(row.tag.value, 20).count, "20 câu");
+  assert.deepEqual(questionsParts("Part 5 · Level 1–2", 20), {
+    count: "20 câu",
+    rest: "Part 5 · Level 1–2",
+  });
+  // The edit still goes out under the `count` key.
+  assert.deepEqual(decisionBody("approve", [assign], { a1: { count: "20" } }).edits, {
+    a1: { count: 20 },
+  });
+  assert.equal(
+    questionsRow({ ...assign, fields: assign.fields.filter((f) => f.key !== "count") }),
+    null,
+  );
+});
+
 test("dates read the way a teacher says them", () => {
-  assert.equal(formatFriendlyDateTime("2026-12-18T21:00:00+07:00", NOW), "Thứ Sáu 18/12 · 21:00");
-  assert.equal(formatFriendlyDateTime("2027-01-03T14:00:00Z", NOW), "Chủ Nhật 03/01/2027 · 21:00");
-  assert.equal(friendlyVnText("18/12/2026 21:00", NOW), "Thứ Sáu 18/12 · 21:00");
+  // The shared vocabulary of the spaces (spec §4), in Vietnam time.
+  assert.equal(formatFriendlyDateTime("2026-12-18T21:00:00+07:00", NOW), "21:00 · T6 18/12");
+  assert.equal(formatFriendlyDateTime("2026-12-16T18:30:00+07:00", NOW), "18:30 · Hôm nay");
+  assert.equal(formatFriendlyDateTime("2027-01-03T14:00:00Z", NOW), "21:00 · CN 03/01/2027");
+  assert.equal(friendlyVnText("18/12/2026 21:00", NOW), "21:00 · T6 18/12");
+  assert.equal(friendlyVnText("18/12/2026", NOW), "T6 18/12");
   assert.equal(toLocalInput("2026-12-18T14:00:00Z"), "2026-12-18T21:00");
   assert.equal(fromLocalInput("2026-12-18T21:00"), "2026-12-18T21:00:00+07:00");
   assert.equal(fromLocalInput("2026-12-18"), "");
@@ -336,7 +366,7 @@ test("legacy summary: one blob becomes a title and label/value rows, without noi
   assert.deepEqual(item.pairs, [
     { label: "Loại", value: "bài luyện" },
     { label: "Bốc câu", value: "Part 5, level 1, 2, 20 câu" },
-    { label: "Hạn nộp", value: "Thứ Sáu 18/12 · 21:00" },
+    { label: "Hạn nộp", value: "21:00 · T6 18/12" },
     { label: "Số lần làm", value: "3" },
   ]);
 });
@@ -615,9 +645,13 @@ test("rendering: approval card sections, recipients, errors and escaped model te
     );
     assert.match(card, /Tạo bài tập/);
     assert.match(card, />Lớp E2E 192851</);
-    assert.match(card, /Thứ Sáu 18\/12 · 21:00/);
+    assert.match(card, /21:00 · T6 18\/12/);
     assert.match(card, /aria-label="Sửa Hạn nộp"/);
     assert.doesNotMatch(card, /aria-label="Sửa Câu hỏi"/);
+    // "Câu hỏi" and "Số câu" are one row; its pencil edits the count.
+    assert.match(card, /15 câu<\/span> · Part 5 · Level 1–2 · ngẫu nhiên từ ngân hàng chung/);
+    assert.doesNotMatch(card, /Số câu|bốc ngẫu nhiên/);
+    assert.match(card, /aria-label="Sửa số câu"/);
     assert.match(card, />Xác nhận</);
     assert.doesNotMatch(card, /Xác nhận \(/);
 

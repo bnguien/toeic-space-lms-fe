@@ -1,4 +1,5 @@
-/* "Xem câu hỏi": the questions of an assignment, read-only, answers marked. */
+/* "Xem câu hỏi": the questions of an assignment, read-only, answers marked (green = correct). Space tokens first,
+   the --ui ones as fallback: 1px lines, 8 px controls, 10 px blocks, no shadows. */
 .list {
   margin: 0;
   padding: 0;
@@ -11,7 +12,7 @@
   flex-direction: column;
   gap: 10px;
   padding: 16px 0;
-  border-bottom: 1px solid var(--ui-line);
+  border-bottom: 1px solid var(--line, var(--ui-line));
 }
 .question:first-child {
   padding-top: 4px;
@@ -27,7 +28,8 @@
 .number {
   font-weight: 800;
   font-size: 14px;
-  color: var(--ui-text);
+  font-variant-numeric: tabular-nums;
+  color: var(--ink, var(--ui-text));
 }
 .passage {
   display: flex;
@@ -35,12 +37,13 @@
   gap: 8px;
   padding: 12px 14px;
   border-radius: 10px;
-  background: var(--ui-canvas);
-  border: 1px solid var(--ui-line);
+  background: var(--paper, var(--ui-canvas));
+  border: 1px solid var(--line, var(--ui-line));
 }
 .passageTitle {
-  font-size: 13px;
-  color: var(--ui-muted);
+  font-size: 12.5px;
+  font-weight: 700;
+  color: var(--muted, var(--ui-muted));
 }
 .passageText {
   margin: 0;
@@ -58,7 +61,7 @@
   padding: 0;
   border: 0;
   background: none;
-  color: var(--ui-blue-strong);
+  color: var(--blue, var(--ui-blue-strong));
   font: inherit;
   font-size: 12.5px;
   font-weight: 700;
@@ -73,7 +76,7 @@
   object-fit: contain;
   align-self: flex-start;
   border-radius: 8px;
-  border: 1px solid var(--ui-line);
+  border: 1px solid var(--line, var(--ui-line));
 }
 .stem {
   font-size: 14.5px;
@@ -98,8 +101,8 @@
   line-height: 1.45;
 }
 .options li[data-correct] {
-  border-color: var(--ui-correct-line, var(--ui-correct));
-  background: var(--ui-correct-soft);
+  border-color: var(--green, var(--ui-correct));
+  background: var(--green-soft, var(--ui-correct-soft));
 }
 .optionKey {
   flex: none;
@@ -108,13 +111,13 @@
   border-radius: 50%;
   display: grid;
   place-items: center;
-  background: var(--ui-hover);
-  color: var(--ui-muted);
+  background: var(--paper, var(--ui-hover));
+  color: var(--muted, var(--ui-muted));
   font-size: 12px;
   font-weight: 800;
 }
 .options li[data-correct] .optionKey {
-  background: var(--ui-correct);
+  background: var(--green, var(--ui-correct));
   color: var(--ui-on-fill, #fff);
 }
 .optionText {
@@ -129,7 +132,7 @@
 .explanation summary {
   cursor: pointer;
   font-weight: 700;
-  color: var(--ui-blue-strong);
+  color: var(--blue, var(--ui-blue-strong));
 }
 .explanation[open] summary {
   margin-bottom: 6px;
@@ -159,7 +162,7 @@ dialog.sheet {
   align-items: center;
   justify-content: space-between;
   gap: 12px;
-  color: var(--ui-muted);
-  font-size: 13px;
+  color: var(--muted, var(--ui-muted));
+  font-size: 12.5px;
   font-weight: 600;
 }

@@ -1,5 +1,22 @@
 /* Teacher assistant: floating button, right-side panel (resizable; full screen on phones), answers and
-   confirmation cards. The seashell mascot is the assistant's face; pink is the AI accent (dates, focus). */
+   confirmation cards. Same "Space flat" rules as the pages behind it (spec §2–§6): 1px lines instead of shadows
+   inside the panel (the floating panel and its button keep theirs), blue = where you are / links / focus,
+   pink-deep = the one primary action (Xác nhận, Gửi), red / green / amber = status. Buttons and badges come from
+   the shared kit; this file draws the panel, the turns and the card layout. */
+.panel,
+.fab {
+  --as-ink: var(--ink, var(--ui-ink));
+  --as-muted: var(--muted, var(--ui-muted));
+  --as-paper: var(--paper, var(--ui-canvas));
+  --as-card: var(--card, var(--ui-surface));
+  --as-line: var(--line, var(--ui-line));
+  --as-line-strong: var(--line-strong, var(--ui-divider));
+  --as-blue: var(--blue, var(--ui-blue));
+  --as-blue-soft: var(--blue-soft, var(--ui-blue-soft));
+  --as-pink-deep: var(--pink-deep, var(--ui-pink-strong));
+  --as-green: var(--green, var(--ui-correct));
+  --as-red: var(--red, var(--ui-wrong));
+}
 
 /* ── Mascot avatar ── */
 .avatar {
@@ -9,7 +26,7 @@
   overflow: hidden;
   border-radius: 50%;
   background: #fff;
-  box-shadow: 0 0 0 1px var(--ui-pink-line);
+  box-shadow: 0 0 0 1px var(--as-line-strong, var(--ui-divider));
 }
 .avatar img {
   width: 118%;
@@ -19,20 +36,21 @@
   pointer-events: none;
   user-select: none;
 }
+.avatar[data-size="xs"] {
+  width: 20px;
+  height: 20px;
+}
 .avatar[data-size="sm"] {
   width: 28px;
   height: 28px;
 }
 .avatar[data-size="md"] {
-  width: 38px;
-  height: 38px;
+  width: 36px;
+  height: 36px;
 }
 .avatar[data-size="lg"] {
   width: 72px;
   height: 72px;
-  box-shadow:
-    0 0 0 1px var(--ui-pink-line),
-    0 10px 24px -14px rgb(168 69 111 / 0.55);
 }
 .avatar[data-size="fab"] {
   width: 40px;
@@ -40,54 +58,41 @@
   box-shadow: 0 0 0 2px rgb(255 255 255 / 0.9);
 }
 
-/* ── Floating button ── */
+/* ── Floating button (a floating layer: keeps its shadow) ── */
 .fab {
   position: fixed;
   right: max(20px, env(safe-area-inset-right));
   bottom: max(20px, env(safe-area-inset-bottom));
   z-index: 40;
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
   height: 52px;
   padding: 0 18px 0 6px;
-  border-radius: var(--radius-full, 999px);
   border: 0;
-  background: var(--ui-ink, #252c3f);
+  border-radius: 999px;
+  background: var(--as-ink);
   color: #fff;
   box-shadow:
     0 10px 24px -10px rgb(37 44 63 / 0.6),
     0 0 0 3px rgb(255 255 255 / 0.85);
-  display: inline-flex;
-  align-items: center;
-  gap: 10px;
   font-family: inherit;
-  font-size: 15px;
+  font-size: 14px;
   font-weight: 800;
-  letter-spacing: 0.01em;
   cursor: pointer;
   transition:
     transform 0.15s ease,
     box-shadow 0.15s ease;
 }
-.fab[data-raised] {
-  bottom: calc(max(20px, env(safe-area-inset-bottom)) + 76px);
-}
 .fab:hover {
   transform: translateY(-1px);
   box-shadow:
     0 14px 28px -10px rgb(37 44 63 / 0.65),
-    0 0 0 3px var(--ui-pink-line);
+    0 0 0 3px var(--as-blue-soft);
 }
+/* Pending confirmations: the shared amber badge (waiting), like the bar entry. */
 .fabBadge {
-  min-width: 20px;
-  height: 20px;
-  padding: 0 6px;
   margin-left: -2px;
-  border-radius: 999px;
-  background: var(--ui-pink-fill, var(--ui-pink));
-  color: #fff;
-  font-size: 12px;
-  font-weight: 800;
-  line-height: 20px;
-  text-align: center;
 }
 @media (prefers-reduced-motion: no-preference) {
   .fab[data-busy] .avatar {
@@ -99,7 +104,7 @@
 }
 @keyframes ai-ring {
   50% {
-    box-shadow: 0 0 0 4px var(--ui-pink-line);
+    box-shadow: 0 0 0 4px rgb(255 255 255 / 0.35);
   }
 }
 @keyframes ai-busy {
@@ -115,34 +120,27 @@
 
 .fab:focus-visible,
 .chip:focus-visible,
-.rowAction:focus-visible,
-.linkChip:focus-visible,
-.changeOpen:focus-visible,
-.iconButton:focus-visible,
-.sendButton:focus-visible,
-.textButton:focus-visible,
-.stopButton:focus-visible,
-.inlineLink:focus-visible,
 .recipientToggle:focus-visible,
 .recipientCheck:focus-visible {
-  outline: 2px solid var(--ui-pink);
+  outline: 2px solid var(--as-blue);
   outline-offset: 2px;
 }
 
-/* ── Panel ── */
+/* ── Panel (a floating layer: keeps its shadow) ── */
 .panel {
   position: fixed;
   top: 0;
   right: 0;
   bottom: 0;
   z-index: 45;
-  width: min(var(--panel-w, 440px), 100vw);
   display: flex;
   flex-direction: column;
-  background: var(--ui-canvas, var(--ui-surface));
-  border-left: 1px solid var(--ui-line);
+  width: min(var(--panel-w, 440px), 100vw);
+  border-left: 1px solid var(--as-line-strong);
+  background: var(--as-paper);
   box-shadow: -18px 0 40px -28px rgb(37 44 63 / 0.45);
-  color: var(--ui-text);
+  color: var(--as-ink);
+  font-size: 14px;
 }
 .panel[data-dragging] {
   user-select: none;
@@ -159,10 +157,10 @@
     display: none;
   }
   .fab {
+    justify-content: center;
     width: 56px;
     height: 56px;
     padding: 0;
-    justify-content: center;
   }
   .fab .avatar[data-size="fab"] {
     width: 48px;
@@ -176,14 +174,16 @@
   }
 }
 
+/* Same height and type as the page bar's left column heading. */
 .panelHeader {
   display: flex;
   align-items: center;
   gap: 10px;
-  padding: 10px 10px 10px 14px;
-  padding-top: max(10px, env(safe-area-inset-top));
-  border-bottom: 1px solid var(--ui-line);
-  background: var(--ui-surface);
+  min-height: 56px;
+  padding: 8px 10px 8px 16px;
+  padding-top: max(8px, env(safe-area-inset-top));
+  border-bottom: 1px solid var(--as-line);
+  background: var(--as-card);
 }
 .panelTitle {
   flex: 1;
@@ -191,73 +191,35 @@
 }
 .panelTitle h2 {
   margin: 0;
-  font-family: var(--font-display, inherit);
-  font-size: 16px;
+  color: var(--as-ink);
+  font-size: 15px;
   font-weight: 800;
-  line-height: 1.25;
-  color: var(--ui-ink, var(--ui-text));
+  line-height: 1.3;
 }
 .panelTitle p {
   margin: 0;
-  font-size: 12px;
-  color: var(--ui-subtle, var(--ui-muted));
-}
-.iconButton {
-  width: 34px;
-  height: 34px;
-  flex-shrink: 0;
-  border-radius: 9px;
-  border: 1px solid transparent;
-  background: transparent;
-  color: var(--ui-muted);
-  display: grid;
-  place-items: center;
-  cursor: pointer;
-}
-.iconButton:hover:not(:disabled) {
-  background: var(--ui-hover);
-  color: var(--ui-text);
-}
-.iconButton:disabled {
-  opacity: 0.35;
-  cursor: default;
+  color: var(--as-muted);
+  font-size: 12.5px;
+  font-weight: 600;
 }
 
 /* ── Conversation ── */
 .thread {
-  flex: 1;
-  overflow-y: auto;
-  padding: 18px 16px 12px;
   display: flex;
+  flex: 1;
   flex-direction: column;
-  gap: 18px;
+  gap: 16px;
+  padding: 16px;
+  overflow-y: auto;
 }
 .empty {
   margin: auto 0;
-  padding: 0 8px;
-  text-align: center;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 8px;
-}
-.emptyTitle {
-  margin: 6px 0 0;
-  font-size: 16px;
-  font-weight: 800;
-  color: var(--ui-text);
-}
-.emptyHint {
-  margin: 0 0 8px;
-  max-width: 320px;
-  font-size: 13px;
-  line-height: 1.5;
-  color: var(--ui-muted);
 }
 
 .turnTime {
-  font-size: 11px;
-  color: var(--ui-subtle, var(--ui-muted));
+  color: var(--as-muted);
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
   opacity: 0;
   transition: opacity 0.15s ease;
 }
@@ -269,19 +231,20 @@
 }
 
 .userTurn {
-  align-self: flex-end;
-  max-width: 82%;
   display: flex;
   flex-direction: column;
+  align-self: flex-end;
   align-items: flex-end;
   gap: 3px;
+  max-width: 82%;
 }
+/* Same bubble as Tin nhắn: mine in blue. */
 .userBubble {
   margin: 0;
-  padding: 9px 14px;
-  border-radius: 16px 16px 4px 16px;
-  background: var(--ui-accent-fill, var(--ui-blue));
-  color: var(--ui-on-accent, #fff);
+  padding: 8px 12px;
+  border-radius: 12px 12px 4px 12px;
+  background: var(--as-blue);
+  color: #fff;
   font-size: 14px;
   line-height: 1.5;
   white-space: pre-wrap;
@@ -298,13 +261,13 @@
   margin-top: 2px;
 }
 .assistantBody {
-  --bubble-bg: var(--ui-surface);
-  flex: 1;
-  min-width: 0;
+  --bubble-bg: var(--as-card);
   display: flex;
+  flex: 1;
   flex-direction: column;
   align-items: flex-start;
   gap: 10px;
+  min-width: 0;
 }
 .assistantBody > * {
   max-width: 100%;
@@ -316,49 +279,62 @@
   min-width: 0;
   max-width: 100%;
 }
-/* Answer bubbles (admin AnswerView): roomier paragraphs and lists. */
+/* Answer bubbles (admin AnswerView): roomier paragraphs and lists, the panel's radius and line. */
 .answer section {
+  gap: 10px;
+  border-color: var(--as-line);
+  border-radius: 4px 12px 12px 12px;
   font-size: 14px;
   line-height: 1.65;
-  gap: 10px;
+}
+/* Its lead-in heading is an eyebrow (spec §3): sentence case, never uppercase (Vietnamese diacritics). */
+.answer section h3 {
+  color: var(--as-pink-deep);
+  font-size: 12px;
+  font-weight: 800;
+  letter-spacing: 0;
+  text-transform: none;
 }
 .answer section ul,
 .answer section ol {
   gap: 4px;
 }
 
+/* Dates and counts in an answer: semibold ink, tabular (colour is kept for status). */
 .hlDate {
-  color: var(--ui-pink-strong);
+  color: var(--as-ink);
   font-weight: 700;
+  font-variant-numeric: tabular-nums;
   white-space: nowrap;
 }
 .hlCount {
+  color: var(--as-ink);
   font-weight: 700;
-  color: var(--ui-text);
+  font-variant-numeric: tabular-nums;
 }
 .muted {
-  color: var(--ui-muted);
+  color: var(--as-muted);
   font-weight: 500;
 }
 .followNote {
-  color: var(--ui-muted);
+  color: var(--as-muted);
   font-size: 12.5px;
-  font-weight: 500;
+  font-weight: 600;
 }
 
 .typing {
   display: inline-flex;
   gap: 4px;
   padding: 11px 13px;
-  border-radius: 4px 14px 14px 14px;
-  background: var(--ui-surface);
-  border: 1px solid var(--ui-line);
+  border: 1px solid var(--as-line);
+  border-radius: 4px 12px 12px 12px;
+  background: var(--as-card);
 }
 .typing span {
   width: 6px;
   height: 6px;
   border-radius: 50%;
-  background: var(--ui-muted);
+  background: var(--as-muted);
   opacity: 0.5;
 }
 @media (prefers-reduced-motion: no-preference) {
@@ -379,45 +355,47 @@
 .chips {
   display: flex;
   flex-wrap: wrap;
-  gap: 6px;
   justify-content: center;
+  gap: 6px;
 }
 .assistantTurn .chips {
   justify-content: flex-start;
 }
+/* Suggestions: one tap sends the text. Hover like every other flat surface (blue line, blue wash). */
 .chip {
-  padding: 7px 13px;
-  border-radius: var(--radius-full, 999px);
-  border: 1px solid var(--ui-line);
-  background: var(--ui-surface);
-  color: var(--ui-text);
+  min-height: 32px;
+  padding: 0 12px;
+  border: 1px solid var(--as-line-strong);
+  border-radius: 999px;
+  background: var(--as-card);
+  color: var(--as-ink);
   font-family: inherit;
   font-size: 13px;
   font-weight: 600;
-  cursor: pointer;
   text-align: left;
+  cursor: pointer;
 }
 .chip:hover:not(:disabled) {
-  border-color: var(--ui-pink-line);
-  background: var(--ui-pink-soft);
-  color: var(--ui-pink-strong);
+  border-color: var(--as-blue);
+  background: var(--as-blue-soft);
 }
-.chip:disabled,
-.rowAction:disabled {
-  opacity: 0.5;
+.chip:disabled {
   cursor: default;
+  opacity: 0.5;
 }
 
+/* Tables in an answer: the shared table look, compact. */
 .tableBlock {
   width: 100%;
-  border: 1px solid var(--ui-line);
-  border-radius: 12px;
-  background: var(--ui-surface);
   overflow: hidden;
+  border: 1px solid var(--as-line);
+  border-radius: 10px;
+  background: var(--as-card);
 }
 .tableBlock h4 {
   margin: 0;
-  padding: 11px 12px 2px;
+  padding: 10px 12px;
+  border-bottom: 1px solid var(--as-line);
   font-size: 13.5px;
   font-weight: 800;
 }
@@ -433,13 +411,14 @@
 .tableBlock th,
 .tableBlock td {
   padding: 8px 12px;
+  border-bottom: 1px solid var(--as-line);
   text-align: left;
-  border-bottom: 1px solid var(--ui-line);
   vertical-align: top;
 }
 .tableBlock th {
-  color: var(--ui-muted);
-  font-size: 12px;
+  background: var(--as-paper);
+  color: var(--as-muted);
+  font-size: 12.5px;
   font-weight: 700;
   white-space: nowrap;
 }
@@ -447,141 +426,95 @@
   border-bottom: 0;
 }
 .rowActions {
-  white-space: nowrap;
   text-align: right;
+  white-space: nowrap;
 }
-.rowAction {
+.rowActions > * + * {
   margin-left: 4px;
-  padding: 4px 9px;
-  border-radius: 8px;
-  border: 1px solid var(--ui-line);
-  background: var(--ui-surface);
-  color: var(--ui-text);
-  font-family: inherit;
-  font-size: 12px;
-  font-weight: 600;
-  cursor: pointer;
-}
-.rowAction:hover:not(:disabled) {
-  background: var(--ui-hover);
 }
 .visuallyHidden {
   position: absolute;
   width: 1px;
   height: 1px;
   overflow: hidden;
-  clip: rect(0 0 0 0);
+  clip-path: inset(50%);
   white-space: nowrap;
 }
 
 .linkRow {
   display: flex;
 }
-.linkChip {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  padding: 6px 12px;
-  border-radius: 999px;
-  border: 1px solid var(--ui-blue-line);
-  background: var(--ui-surface);
-  color: var(--ui-blue-strong);
-  font-size: 13px;
-  font-weight: 700;
-  text-decoration: none;
-}
-.linkChip:hover {
-  background: var(--ui-blue-soft);
-}
 
-/* "Đã thực hiện": what the assistant just did, each with its quick link. */
+/* "Đã thực hiện": what the assistant just did (green = done), each with its quick link. */
 .changes {
   width: 100%;
-  border: 1px solid var(--ui-line);
-  border-left: 3px solid var(--ui-correct);
+  padding: 4px 12px;
+  border: 1px solid var(--as-line);
+  border-left: 3px solid var(--as-green);
   border-radius: 10px;
-  background: var(--ui-surface);
-  padding: 6px 10px;
+  background: var(--as-card);
 }
 .changes ul {
+  display: flex;
+  flex-direction: column;
   margin: 0;
   padding: 0;
   list-style: none;
-  display: flex;
-  flex-direction: column;
 }
 .changes li {
   display: flex;
   align-items: center;
   gap: 8px;
-  min-height: 34px;
+  min-height: 44px;
+  color: var(--as-ink);
   font-size: 13.5px;
-  color: var(--ui-text);
 }
 .changes li + li {
-  border-top: 1px solid var(--ui-line);
+  border-top: 1px solid var(--as-line);
 }
 .changeIcon {
   flex: none;
-  color: var(--ui-correct);
+  color: var(--as-green);
 }
 .changeLabel {
   flex: 1;
   min-width: 0;
   font-weight: 600;
 }
-.changeOpen {
-  flex: none;
-  padding: 4px 10px;
-  border-radius: 8px;
-  border: 1px solid var(--ui-blue-line);
-  background: var(--ui-surface);
-  color: var(--ui-blue-strong);
-  font-family: inherit;
-  font-size: 12.5px;
-  font-weight: 700;
-  text-decoration: none;
-  cursor: pointer;
-}
-.changeOpen:hover {
-  background: var(--ui-blue-soft);
-}
 .changeHere {
   flex: none;
+  color: var(--as-muted);
   font-size: 12px;
-  color: var(--ui-muted);
 }
 
-/* ── Confirmation card ── */
+/* ── Confirmation card: flat, 1px line; waiting reads from the buttons, not from a colour wash ── */
 .approval {
   width: 100%;
-  border: 1px solid var(--ui-line);
-  border-radius: 14px;
-  background: var(--ui-surface);
-  box-shadow: 0 10px 24px -20px rgb(37 44 63 / 0.5);
   overflow: hidden;
+  border: 1px solid var(--as-line-strong);
+  border-radius: 10px;
+  background: var(--as-card);
 }
-.approval[data-state="pending"],
-.approval[data-state="error"],
-.approval[data-state="deciding"] {
-  border-color: var(--ui-pink-line);
+.approval[data-state="error"] {
+  border-color: var(--as-red);
 }
 .approval[data-state="approved"],
-.approval[data-state="rejected"] {
-  box-shadow: none;
+.approval[data-state="rejected"],
+.approval[data-state="gone"] {
+  border-color: var(--as-line);
   background: transparent;
-  border-style: dashed;
 }
 .approvalHead {
   display: flex;
-  align-items: center;
   flex-wrap: wrap;
+  align-items: center;
   gap: 8px;
-  padding: 11px 14px;
-  border-bottom: 1px solid var(--ui-line);
-  background: var(--ui-pink-soft);
-  font-size: 14.5px;
-  color: var(--ui-ink, var(--ui-text));
+  min-height: 44px;
+  padding: 8px 14px;
+  border-bottom: 1px solid var(--as-line);
+  background: var(--as-paper);
+  color: var(--as-ink);
+  font-size: 14px;
 }
 .approvalHead strong {
   font-weight: 800;
@@ -592,7 +525,7 @@
 }
 .approvalLead {
   margin: 0;
-  padding: 10px 14px 0;
+  padding: 12px 14px 0;
   font-size: 13.5px;
 }
 .actionSection {
@@ -602,7 +535,7 @@
   padding: 12px 14px;
 }
 .actionSection + .actionSection {
-  border-top: 1px solid var(--ui-line);
+  border-top: 1px solid var(--as-line);
 }
 .actionSection[data-off] .actionTitle,
 .actionSection[data-off] .targetChip {
@@ -611,33 +544,24 @@
 }
 .actionHead {
   display: flex;
-  align-items: center;
   flex-wrap: wrap;
+  align-items: center;
   gap: 8px;
   min-width: 0;
 }
 .actionIcon {
-  flex: none;
-  width: 26px;
-  height: 26px;
   display: grid;
+  flex: none;
   place-items: center;
+  width: 28px;
+  height: 28px;
   border-radius: 8px;
-  background: var(--ui-blue-soft);
-  color: var(--ui-blue-strong);
-}
-.actionIcon[data-kind="message"] {
-  background: var(--ui-pink-soft);
-  color: var(--ui-pink-strong);
-}
-.actionIcon[data-kind="attendance"],
-.actionIcon[data-kind="grade"] {
-  background: var(--ui-correct-soft);
-  color: var(--ui-correct);
+  background: var(--as-blue-soft);
+  color: var(--as-blue);
 }
 .actionIcon[data-kind="generic"] {
-  background: var(--ui-hover);
-  color: var(--ui-muted);
+  background: var(--as-paper);
+  color: var(--as-muted);
 }
 .actionTitle {
   min-width: 0;
@@ -648,32 +572,39 @@
 .targetChip {
   max-width: 100%;
 }
+.previewButton {
+  align-self: flex-start;
+}
 
 .fieldGrid {
-  margin: 0;
   display: grid;
   grid-template-columns: minmax(84px, max-content) minmax(0, 1fr);
   column-gap: 14px;
-  row-gap: 2px;
+  row-gap: 0;
+  margin: 0;
   font-size: 13.5px;
 }
 .fieldRow {
   display: contents;
 }
 .fieldRow dt {
-  padding: 5px 0;
-  color: var(--ui-muted);
   display: flex;
   flex-direction: column;
   align-items: flex-start;
   gap: 2px;
+  padding: 6px 0;
+  color: var(--as-muted);
+  font-size: 12.5px;
+  font-weight: 600;
+  line-height: 20px;
 }
 .fieldRow dd {
-  margin: 0;
-  padding: 5px 0;
   min-width: 0;
+  margin: 0;
+  padding: 6px 0;
+  color: var(--as-ink);
   font-weight: 600;
-  color: var(--ui-text);
+  line-height: 20px;
 }
 .fieldRow[data-wide] dt {
   grid-column: 1 / -1;
@@ -695,34 +626,22 @@
   overflow-wrap: anywhere;
 }
 .fieldTools {
-  flex: none;
   display: inline-flex;
+  flex: none;
   gap: 2px;
-  margin: -3px -4px -3px 0;
+  margin: -6px -6px -6px 0;
 }
 .editedBadge {
   flex: none;
 }
 .fieldSelect {
   width: 100%;
-  min-height: 36px;
-  padding: 0 10px;
-  border-radius: var(--radius-xl, 10px);
-  border: 1px solid var(--ui-divider);
-  background: var(--ui-surface);
-  color: var(--ui-text);
-  font: inherit;
-  font-size: 13.5px;
-}
-.fieldSelect:focus-visible {
-  outline: none;
-  box-shadow: var(--ui-focus);
 }
 .longValue {
   display: block;
-  white-space: pre-wrap;
   font-weight: 500;
   line-height: 1.55;
+  white-space: pre-wrap;
   overflow-wrap: anywhere;
 }
 .fieldEditor {
@@ -730,43 +649,45 @@
   flex-direction: column;
   gap: 6px;
 }
+/* A short input followed by the rest of the value, flowing as text ("[20] câu · Part 5 · …"). */
+.inlineEditor {
+  line-height: 2;
+}
+.inlineEditor > :first-child {
+  display: inline-block;
+  width: 84px;
+  margin-right: 8px;
+  vertical-align: middle;
+}
+.inlineSuffix {
+  color: var(--as-ink);
+  font-weight: 600;
+  line-height: 1.5;
+}
 .fieldEditorFoot {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 8px;
-  font-size: 12px;
+  font-size: 12.5px;
 }
 .fieldProblem {
-  color: var(--ui-wrong);
-  font-size: 12px;
+  color: var(--as-red);
+  font-size: 12.5px;
   font-weight: 600;
-}
-.inlineLink {
-  align-self: flex-start;
-  padding: 0;
-  border: 0;
-  background: none;
-  color: var(--ui-blue-strong);
-  font-family: inherit;
-  font-size: 13px;
-  font-weight: 700;
-  cursor: pointer;
-  text-decoration: underline;
-  text-underline-offset: 3px;
 }
 
 /* Recipients of several messages */
 .recipients {
   margin: 0;
   padding: 0;
-  list-style: none;
-  border: 1px solid var(--ui-line);
-  border-radius: 10px;
   overflow: hidden;
+  border: 1px solid var(--as-line);
+  border-radius: 8px;
+  list-style: none;
 }
 .recipient + .recipient {
-  border-top: 1px solid var(--ui-line);
+  border-top: 1px solid var(--as-line);
 }
 .recipient[data-off] .recipientName,
 .recipient[data-off] .recipientPreview {
@@ -774,7 +695,7 @@
   text-decoration: line-through;
 }
 .recipient[data-open] {
-  background: var(--ui-canvas);
+  background: var(--as-paper);
 }
 .recipientRow {
   display: flex;
@@ -787,16 +708,17 @@
   width: 16px;
   height: 16px;
   margin: 0;
-  accent-color: var(--ui-pink);
+  accent-color: var(--as-blue);
   cursor: pointer;
 }
 .recipientToggle {
-  flex: 1;
-  min-width: 0;
   display: flex;
+  flex: 1;
   align-items: center;
   gap: 10px;
-  padding: 9px 10px 9px 4px;
+  min-width: 0;
+  min-height: 44px;
+  padding: 0 10px 0 4px;
   border: 0;
   background: none;
   color: inherit;
@@ -806,7 +728,10 @@
   cursor: pointer;
 }
 .recipientName {
+  display: inline-flex;
   flex: none;
+  align-items: center;
+  gap: 6px;
   max-width: 45%;
   overflow: hidden;
   font-weight: 700;
@@ -817,14 +742,14 @@
   flex: 1;
   min-width: 0;
   overflow: hidden;
-  color: var(--ui-muted);
+  color: var(--as-muted);
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 .chevron {
   flex: none;
   margin-left: auto;
-  color: var(--ui-subtle, var(--ui-muted));
+  color: var(--as-muted);
   transition: transform 0.15s ease;
 }
 .recipient[data-open] .chevron {
@@ -843,29 +768,25 @@
   gap: 6px;
 }
 
-/* Folded card */
+/* Folded card: green check when done, muted cross when cancelled. */
 .decidedLine {
-  margin: 0;
   display: flex;
-  align-items: flex-start;
+  align-items: center;
   gap: 8px;
-  padding: 9px 12px;
+  min-height: 44px;
+  margin: 0;
+  padding: 6px 8px 6px 12px;
+  color: var(--as-muted);
   font-size: 13.5px;
-  color: var(--ui-muted);
 }
 .decidedLine[data-state="approved"] {
-  color: var(--ui-text);
+  color: var(--as-ink);
 }
 .decidedIcon {
   flex: none;
-  margin-top: 2px;
-}
-.decidedLine .inlineLink {
-  flex: none;
-  margin-left: auto;
 }
 .decidedLine[data-state="approved"] .decidedIcon {
-  color: var(--ui-correct);
+  color: var(--as-green);
 }
 .decidedText {
   flex: 1;
@@ -876,102 +797,48 @@
 
 .approvalError {
   margin: 0;
-  padding: 0 14px 10px;
+  padding: 0 14px 12px;
+  color: var(--as-red);
   font-size: 13px;
-  color: var(--ui-wrong);
+  font-weight: 600;
 }
 .approvalActions {
   display: flex;
-  align-items: center;
   flex-wrap: wrap;
+  align-items: center;
   gap: 8px;
-  padding: 11px 14px;
-  border-top: 1px solid var(--ui-line);
-  background: var(--ui-canvas);
+  padding: 12px 14px;
+  border-top: 1px solid var(--as-line);
 }
 .editedNote {
   margin-left: auto;
-  font-size: 12px;
+  color: var(--as-muted);
+  font-size: 12.5px;
   font-weight: 600;
-  color: var(--ui-muted);
-}
-.textButton {
-  align-self: flex-start;
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  padding: 4px 0;
-  border: 0;
-  background: none;
-  color: var(--ui-pink-strong);
-  font-family: inherit;
-  font-size: 13px;
-  font-weight: 700;
-  cursor: pointer;
 }
 
 /* ── Composer ── */
 .composer {
-  border-top: 1px solid var(--ui-line);
-  background: var(--ui-surface);
-  padding: 10px 12px;
-  padding-bottom: max(10px, env(safe-area-inset-bottom));
   display: flex;
   flex-direction: column;
   gap: 8px;
+  padding: 12px 16px;
+  padding-bottom: max(12px, env(safe-area-inset-bottom));
+  border-top: 1px solid var(--as-line);
+  background: var(--as-card);
 }
 .stopButton {
   align-self: center;
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  padding: 4px 12px;
-  border-radius: 999px;
-  border: 1px solid var(--ui-line);
-  background: var(--ui-surface);
-  color: var(--ui-text);
-  font-family: inherit;
-  font-size: 12.5px;
-  font-weight: 600;
-  cursor: pointer;
 }
 .inputRow {
   display: flex;
   align-items: flex-end;
   gap: 8px;
 }
-.inputRow textarea {
+.inputRow .input {
   flex: 1;
+  min-width: 0;
   min-height: 44px;
   max-height: 160px;
   resize: none;
-  padding: 11px 13px;
-  border-radius: 12px;
-  border: 1px solid var(--ui-line);
-  background: var(--ui-canvas, var(--ui-surface));
-  color: var(--ui-text);
-  font-family: inherit;
-  font-size: 14px;
-  line-height: 1.45;
-}
-.inputRow textarea:focus {
-  outline: 2px solid var(--ui-pink);
-  outline-offset: 0;
-  border-color: transparent;
-}
-.sendButton {
-  width: 44px;
-  height: 44px;
-  flex-shrink: 0;
-  border-radius: 12px;
-  border: 0;
-  background: var(--ui-pink-fill, var(--ui-pink));
-  color: var(--ui-on-fill, #fff);
-  display: grid;
-  place-items: center;
-  cursor: pointer;
-}
-.sendButton:disabled {
-  opacity: 0.4;
-  cursor: default;
 }
