@@ -6,6 +6,7 @@ import { ChangePasswordPage, RequireAuth } from "@/modules/auth";
 import { BarTitle, SpacePage, spaceStyles } from "@/shared/components/Space";
 import { ButtonLink } from "@/shared/components/ui";
 import { Plus } from "lucide-react";
+import { AssistantBarButton } from "./assistant/components/AssistantBarButton";
 import { BankBar } from "./components/space/BankBar";
 import { TeacherLayout } from "./components/TeacherLayout";
 import { TeacherBankPage } from "./pages/TeacherBankPage";
@@ -36,7 +37,10 @@ export const teacherRoutes: RouteObject[] = [
       },
       { path: "classes/:classId/gradebook", element: <TeacherGradebookPage /> },
       { path: "bank", element: <TeacherBankPage /> },
-      { path: "messages", element: <MessagingPage portal="teacher" /> },
+      {
+        path: "messages",
+        element: <MessagingPage portal="teacher" barActions={<AssistantBarButton />} />,
+      },
       {
         path: "practice-sets",
         element: (
