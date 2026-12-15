@@ -97,3 +97,10 @@
   --badge-fg: var(--ui-wrong);
   --badge-line: var(--ui-wrong-line);
 }
+
+/* Waiting, late, edited: worth a second look. */
+.badge[data-tone="amber"] {
+  --badge-bg: var(--ui-amber-soft);
+  --badge-fg: var(--ui-amber);
+  --badge-line: var(--ui-amber-line);
+}

@@ -169,6 +169,10 @@
   --ui-wrong-soft: #fcebe7;
   --ui-wrong-line: #eeb3a8;
   --ui-wrong-fill: #b4412f;
+  /* Waiting / late / needs a second look (spec "Space flat" amber). */
+  --ui-amber: #8a5a12;
+  --ui-amber-soft: #fbf0db;
+  --ui-amber-line: #ead09c;
 
   /* Transitions */
   --transition-fast: 0.15s ease;
@@ -249,6 +253,9 @@
   --ui-wrong-soft: #3a1f1b;
   --ui-wrong-line: #7a3a30;
   --ui-wrong-fill: #a63d2c;
+  --ui-amber: #f0c47a;
+  --ui-amber-soft: #352a16;
+  --ui-amber-line: #6e5426;
 
   --bg-app: var(--ui-canvas);
   --bg-surface: var(--ui-surface);
