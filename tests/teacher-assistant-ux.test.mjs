@@ -765,3 +765,22 @@ test("rendering: approval card sections, recipients, errors and escaped model te
     await server.close();
   }
 });
+
+test("a page can dock the assistant entry in its bar; the floating button steps aside", async () => {
+  const { useAssistantDock } =
+    await import("../src/modules/teacher/assistant/hooks/assistantDock.ts");
+  const dock = useAssistantDock.getState();
+  assert.equal(dock.docks, 0);
+  const undock = dock.dock();
+  const undockAgain = useAssistantDock.getState().dock();
+  assert.equal(useAssistantDock.getState().docks, 2);
+  undock();
+  undockAgain();
+  undockAgain();
+  assert.equal(useAssistantDock.getState().docks, 0);
+  useAssistantDock.getState().publish({ pending: 2, busy: false });
+  assert.equal(useAssistantDock.getState().pending, 2);
+  useAssistantDock.getState().setOpen(true);
+  assert.equal(useAssistantDock.getState().open, true);
+  useAssistantDock.getState().setOpen(false);
+});

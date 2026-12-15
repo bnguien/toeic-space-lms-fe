@@ -11,11 +11,21 @@ import {
 import { Loader2, RotateCw, Send, Square, SquarePen, X } from "lucide-react";
 import { useLocation } from "react-router-dom";
 
-import { IconButton, ResizeHandle } from "@/shared/components/ui";
+import mascot from "@/assets/mascot/oy2-hello.png";
+import {
+  Badge,
+  Button,
+  EmptyState,
+  IconButton,
+  ResizeHandle,
+  TextArea,
+} from "@/shared/components/ui";
 import { useResizable } from "@/shared/hooks/useResizable";
+import { timeText } from "@/shared/utils/datetime";
 
 import { AssignmentQuestionsDrawer } from "../../components/questions/AssignmentQuestionsDrawer";
 import { MAX_MESSAGE_LENGTH } from "../api/teacherAssistant.api";
+import { useAssistantDock } from "../hooks/assistantDock";
 import { useTeacherAssistant } from "../hooks/useTeacherAssistant";
 import type { DecisionBody } from "../utils/approvalModel";
 import type {
@@ -48,8 +58,6 @@ const SUGGESTIONS = [
   "Em nào đang cần hỗ trợ thêm?",
 ];
 
-const clock = new Intl.DateTimeFormat("vi-VN", { hour: "2-digit", minute: "2-digit" });
-
 function Typing() {
   return (
     <div className={styles.typing} role="status" aria-label="Trợ lý đang xử lý">
@@ -74,7 +82,8 @@ const cssViewport = (element: HTMLElement | null) =>
 
 /**
  * Floating assistant button (the TOEICSpace shell mascot) and its right-side panel (full screen on phones, resizable
- * by its left edge elsewhere). Every message carries the current page (path and the class / assignment / session /
+ * by its left edge elsewhere). A page may dock the entry in its dark bar instead (AssistantBarButton): the floating
+ * button then steps aside so it never covers that page's content. Every message carries the current page (path and the class / assignment / session /
  * student it shows) so "lớp này" or "buổi này" is understood.
  */
 export function TeacherAssistantWidget({
@@ -85,7 +94,10 @@ export function TeacherAssistantWidget({
   api?: TeacherAssistantPort;
   timing?: Partial<SessionTiming>;
 }) {
-  const [open, setOpen] = useState(false);
+  const open = useAssistantDock((state) => state.open);
+  const setOpen = useAssistantDock((state) => state.setOpen);
+  const docked = useAssistantDock((state) => state.docks > 0);
+  const publish = useAssistantDock((state) => state.publish);
   const [draft, setDraft] = useState("");
   const [questions, setQuestions] = useState<QuestionSource | null>(null);
   const { session, messages, approvals, busy } = useTeacherAssistant(api, timing);
@@ -104,6 +116,9 @@ export function TeacherAssistantWidget({
       : readPanelWidth(window.localStorage, window.innerWidth),
   );
   const [maxWidth, setMaxWidth] = useState(PANEL_MAX);
+
+  // Closed when the shell goes away (sign-out), so the next teacher starts with the panel closed.
+  useEffect(() => () => setOpen(false), [setOpen]);
 
   useEffect(() => {
     if (!open) return;
@@ -125,7 +140,7 @@ export function TeacherAssistantWidget({
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [open, questions]);
+  }, [open, questions, setOpen]);
 
   // A narrower window may push the remembered width past 70 %: clamp it again.
   useEffect(() => {
@@ -170,7 +185,7 @@ export function TeacherAssistantWidget({
   const navigate = useCallback(() => {
     if (typeof window !== "undefined" && window.matchMedia?.("(max-width: 640px)").matches)
       setOpen(false);
-  }, []);
+  }, [setOpen]);
   const links = useMemo(() => ({ showQuestions: setQuestions, navigate }), [navigate]);
 
   const onSubmit = (event: FormEvent) => {
@@ -210,6 +225,7 @@ export function TeacherAssistantWidget({
   const orphanApprovals = looseApprovals.filter((a) => !a.taskId || !taskIds.has(a.taskId));
   const waitingTask = messages.some((m) => m.status === "pending" && m.taskId);
   const pendingCount = approvals.filter((approval) => approval.state === "pending").length;
+  useEffect(() => publish({ pending: pendingCount, busy }), [publish, pendingCount, busy]);
 
   const renderCard = (approval: ApprovalItem) => (
     <ApprovalCard
@@ -223,7 +239,7 @@ export function TeacherAssistantWidget({
   );
 
   const renderMessage = (message: ChatMessage) => {
-    const time = message.at ? clock.format(message.at) : null;
+    const time = message.at ? timeText(new Date(message.at)) : null;
     if (message.role === "user") {
       return (
         <div key={message.id} className={styles.userTurn}>
@@ -258,10 +274,14 @@ export function TeacherAssistantWidget({
             />
           )}
           {message.status === "timeout" && session.canResume(message.id) && (
-            <button type="button" className={styles.textButton} onClick={() => session.resume()}>
-              <RotateCw size={14} aria-hidden="true" />
+            <Button
+              size="sm"
+              variant="secondary"
+              icon={<RotateCw size={14} />}
+              onClick={() => session.resume()}
+            >
               Kiểm tra lại
-            </button>
+            </Button>
           )}
         </>
       );
@@ -281,15 +301,13 @@ export function TeacherAssistantWidget({
 
   return (
     <AssistantLinksContext.Provider value={links}>
-      {!open && (
+      {!open && !docked && (
         <button
           type="button"
           className={styles.fab}
           onClick={() => setOpen(true)}
           aria-haspopup="dialog"
           data-busy={busy ? "true" : undefined}
-          // Above the message composer, so the send button stays reachable.
-          data-raised={location.pathname.startsWith("/teacher/messages") || undefined}
           title="Trợ lý giáo viên"
           aria-label={
             pendingCount
@@ -300,9 +318,9 @@ export function TeacherAssistantWidget({
           <AssistantAvatar size="fab" />
           <span className={styles.fabLabel}>Trợ lý</span>
           {pendingCount > 0 && (
-            <span className={styles.fabBadge} aria-hidden="true">
-              {pendingCount}
-            </span>
+            <Badge tone="amber" className={styles.fabBadge}>
+              <span aria-hidden="true">{pendingCount}</span>
+            </Badge>
           )}
         </button>
       )}
@@ -347,18 +365,20 @@ export function TeacherAssistantWidget({
 
           <div className={styles.thread} aria-live="polite">
             {messages.length === 0 && orphanApprovals.length === 0 && (
-              <div className={styles.empty}>
-                <AssistantAvatar size="lg" />
-                <p className={styles.emptyTitle}>Thầy/cô cần trợ lý giúp gì hôm nay?</p>
-                <p className={styles.emptyHint}>
-                  Giao bài, điểm danh, nhắn học sinh… Trợ lý soạn sẵn, thầy/cô xác nhận mới chạy.
-                </p>
-                <OptionChips
-                  options={SUGGESTIONS.map((label) => ({ label, message: label }))}
-                  disabled={busy}
-                  onPick={send}
-                />
-              </div>
+              <EmptyState
+                className={styles.empty}
+                size="sm"
+                image={mascot}
+                title="Thầy/cô cần trợ lý giúp gì hôm nay?"
+                description="Giao bài, điểm danh, nhắn học sinh… Trợ lý soạn sẵn, thầy/cô xác nhận mới chạy."
+                action={
+                  <OptionChips
+                    options={SUGGESTIONS.map((label) => ({ label, message: label }))}
+                    disabled={busy}
+                    onPick={send}
+                  />
+                }
+              />
             )}
             {messages.map(renderMessage)}
             {orphanApprovals.length > 0 && (
@@ -379,14 +399,19 @@ export function TeacherAssistantWidget({
 
           <form className={styles.composer} onSubmit={onSubmit}>
             {waitingTask && (
-              <button type="button" className={styles.stopButton} onClick={() => session.cancel()}>
-                <Square size={12} aria-hidden="true" />
+              <Button
+                size="sm"
+                className={styles.stopButton}
+                icon={<Square size={12} />}
+                onClick={() => session.cancel()}
+              >
                 Dừng chờ
-              </button>
+              </Button>
             )}
             <div className={styles.inputRow}>
-              <textarea
+              <TextArea
                 ref={inputRef}
+                className={styles.input}
                 value={draft}
                 onChange={(event) => setDraft(event.target.value)}
                 onKeyDown={onKeyDown}
@@ -395,14 +420,15 @@ export function TeacherAssistantWidget({
                 placeholder="Ví dụ: giao bài Part 5 30 câu cho lớp này, hạn thứ 6"
                 aria-label="Tin nhắn cho trợ lý"
               />
-              <button
+              <IconButton
                 type="submit"
-                className={styles.sendButton}
+                variant="primary"
+                size="lg"
+                label="Gửi"
                 disabled={busy || !draft.trim()}
-                aria-label="Gửi"
               >
                 {busy ? <Loader2 size={17} className={styles.spin} /> : <Send size={17} />}
-              </button>
+              </IconButton>
             </div>
           </form>
         </aside>
