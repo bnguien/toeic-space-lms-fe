@@ -222,7 +222,7 @@ test("messaging model, store and realtime client", async (t) => {
       assert.equal(items[4].mine, true);
       assert.equal(
         model.dayLabel(new Date("2026-12-01T10:00:00").toISOString(), now),
-        "01/12/2026",
+        "Thứ Ba, 01/12",
       );
       assert.equal(
         model.listTimeLabel(new Date("2026-12-15T07:05:00").toISOString(), now),

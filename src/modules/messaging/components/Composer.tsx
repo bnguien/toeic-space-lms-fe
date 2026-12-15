@@ -1,5 +1,6 @@
 import { useLayoutEffect, useRef, useState, type FormEvent, type KeyboardEvent } from "react";
 import { SendHorizontal } from "lucide-react";
+import { IconButton, TextArea } from "@/shared/components/ui";
 import { MESSAGE_MAX_LENGTH, draftProblem } from "../model/messagingModel";
 import styles from "./Messaging.module.css";
 
@@ -42,15 +43,16 @@ export function Composer({
 
   return (
     <form className={styles.composer} onSubmit={submit}>
-      <textarea
+      <TextArea
         ref={area}
         rows={1}
+        className={styles.input}
         value={text}
         placeholder={placeholder}
         aria-label="Nội dung tin nhắn"
         onChange={(event) => setText(event.target.value)}
         onKeyDown={onKeyDown}
-        aria-invalid={problem === "too_long" || undefined}
+        invalid={problem === "too_long"}
       />
       {length > COUNTER_FROM && (
         <span
@@ -61,14 +63,9 @@ export function Composer({
           {length}/{MESSAGE_MAX_LENGTH}
         </span>
       )}
-      <button
-        type="submit"
-        className={styles.send}
-        disabled={problem !== null}
-        aria-label="Gửi tin nhắn"
-      >
-        <SendHorizontal size={18} aria-hidden />
-      </button>
+      <IconButton type="submit" variant="primary" label="Gửi tin nhắn" disabled={problem !== null}>
+        <SendHorizontal size={18} />
+      </IconButton>
     </form>
   );
 }

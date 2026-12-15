@@ -13,6 +13,7 @@ import type {
   MessagingChange,
   MessagingRole,
 } from "../api/messaging.api";
+import { dayMonthText, dayTitle, timeText, weekdayShort } from "@/shared/utils/datetime";
 
 export const MESSAGE_MAX_LENGTH = 2000;
 /** Two bubbles of one sender join a group when sent on the same day within this gap. */
@@ -220,34 +221,24 @@ export function threadItems(messages: ViewMessage[], now = new Date()): ThreadIt
   return items;
 }
 
-const pad = (n: number) => String(n).padStart(2, "0");
-
+/** Day separator of the thread (spec §4 day heading): Hôm nay, Hôm qua, then "Thứ Ba, 01/12". */
 export function dayLabel(timestamp: string, now = new Date()) {
-  const date = new Date(timestamp);
   const yesterday = new Date(now);
   yesterday.setDate(now.getDate() - 1);
   if (sameDay(timestamp, now.toISOString())) return "Hôm nay";
   if (sameDay(timestamp, yesterday.toISOString())) return "Hôm qua";
-  return `${pad(date.getDate())}/${pad(date.getMonth() + 1)}/${date.getFullYear()}`;
+  return dayTitle(timestamp, now);
 }
-
-export function timeLabel(timestamp: string) {
-  const date = new Date(timestamp);
-  return `${pad(date.getHours())}:${pad(date.getMinutes())}`;
-}
-
-const WEEKDAYS = ["CN", "T2", "T3", "T4", "T5", "T6", "T7"];
 
 /** Compact time of the inbox: 14:05, Hôm qua, T3 (this week), 08/12 or 08/12/2025. */
 export function listTimeLabel(timestamp: string, now = new Date()) {
   const date = new Date(timestamp);
-  if (sameDay(timestamp, now.toISOString())) return timeLabel(timestamp);
+  if (sameDay(timestamp, now.toISOString())) return timeText(date);
   const startOfToday = new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime();
   const days = Math.ceil((startOfToday - date.getTime()) / 86_400_000);
   if (days <= 1) return "Hôm qua";
-  if (days < 7) return WEEKDAYS[date.getDay()];
-  const short = `${pad(date.getDate())}/${pad(date.getMonth() + 1)}`;
-  return date.getFullYear() === now.getFullYear() ? short : `${short}/${date.getFullYear()}`;
+  if (days < 7) return weekdayShort(date);
+  return dayMonthText(date, now);
 }
 
 // ── Inbox ───────────────────────────────────────────────────────────────────────────────────────
