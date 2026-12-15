@@ -1,12 +1,18 @@
-import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
-import { CheckCheck, MessageCirclePlus, Search } from "lucide-react";
+import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { CheckCheck, MessageCirclePlus } from "lucide-react";
 import { useSearchParams } from "react-router-dom";
 import emptyImage from "@/assets/mascot/oy2-empty.png";
 import helloImage from "@/assets/mascot/oy2-hello.png";
 import searchImage from "@/assets/mascot/oy2-search.png";
-import { Select } from "@/shared/components/Select";
-import { spaceStyles as space } from "@/shared/components/Space";
-import { Button, EmptyState, ErrorState, Skeleton, TextInput } from "@/shared/components/ui";
+import { BarActions, BarTitle, SpaceGrid } from "@/shared/components/Space";
+import {
+  Badge,
+  Button,
+  DataToolbar,
+  EmptyState,
+  ErrorState,
+  Skeleton,
+} from "@/shared/components/ui";
 import { toast } from "@/shared/components/ui/Toast/toast-store";
 import { messagingActions, useMessaging } from "../hooks/useMessaging";
 import {
@@ -25,13 +31,20 @@ import styles from "./Messaging.module.css";
 const ALL = "__all__";
 
 /**
- * "Tin nhắn", in the workspace layout of the other portal pages: the dark bar (title, new message, mark all read),
- * a left column listing every student (teacher) or teacher (student) of the user's classes, with class filter and
- * search, and the open conversation filling the rest. People without a conversation are listed too; picking one
- * starts it. On narrow screens only one pane shows: the list, then the conversation with a back button.
+ * "Tin nhắn", on the same workspace as the class and schedule pages (SpaceGrid): the dark bar (title, mark all read,
+ * new message), the left column listing every student (teacher) or teacher (student) of the user's classes, with
+ * search and class filter, and the open conversation filling the body. People without a conversation are listed too;
+ * picking one starts it. On narrow screens only one pane shows: the list, then the conversation with a back button.
  * The open conversation lives in the URL (?c=<id>); ?with=<userId> opens (or creates) the one with that person.
  */
-export function MessagingPage({ portal }: { portal: "teacher" | "student" }) {
+export function MessagingPage({
+  portal,
+  barActions,
+}: {
+  portal: "teacher" | "student";
+  /** Extra secondary actions of the portal, before the page's own (the teacher assistant entry). */
+  barActions?: ReactNode;
+}) {
   const [params, setParams] = useSearchParams();
   const activeId = params.get("c");
   const withUser = params.get("with");
@@ -46,7 +59,7 @@ export function MessagingPage({ portal }: { portal: "teacher" | "student" }) {
   const [query, setQuery] = useState("");
   const [classFilter, setClassFilter] = useState(ALL);
   const [starting, setStarting] = useState<string | null>(null);
-  const searchRef = useRef<HTMLInputElement>(null);
+  const inboxRef = useRef<HTMLDivElement>(null);
 
   const rows = useMemo(() => inboxRows(conversations, contacts), [conversations, contacts]);
   const classes = useMemo(() => classNamesOf(contacts), [contacts]);
@@ -109,29 +122,10 @@ export function MessagingPage({ portal }: { portal: "teacher" | "student" }) {
   const startNew = () => {
     if (activeId) setParams({});
     setClassFilter(ALL);
-    requestAnimationFrame(() => searchRef.current?.focus());
+    requestAnimationFrame(() =>
+      inboxRef.current?.querySelector<HTMLInputElement>("input[type=search]")?.focus(),
+    );
   };
-
-  // Below 900px the navbar wraps to two rows, so its height is no longer --nav-h: measure where the page starts
-  // and fill exactly the rest of the screen (otherwise the composer falls below the fold).
-  const pageRef = useRef<HTMLElement>(null);
-  useLayoutEffect(() => {
-    const page = pageRef.current;
-    if (!page) return;
-    const narrow = window.matchMedia("(max-width: 900px)");
-    const measure = () => {
-      if (narrow.matches)
-        page.style.setProperty(
-          "--msg-offset",
-          `${Math.round(page.getBoundingClientRect().top + window.scrollY)}px`,
-        );
-      else page.style.removeProperty("--msg-offset");
-    };
-    measure();
-    void document.fonts?.ready.then(measure);
-    window.addEventListener("resize", measure);
-    return () => window.removeEventListener("resize", measure);
-  }, []);
 
   const loading =
     listStatus === "loading" ||
@@ -141,7 +135,7 @@ export function MessagingPage({ portal }: { portal: "teacher" | "student" }) {
   let list;
   if (loading) {
     list = (
-      <div className={styles.skeleton} aria-label="Đang tải">
+      <div aria-label="Đang tải">
         {[0, 1, 2, 3, 4].map((i) => (
           <div key={i} className={styles.skeletonRow}>
             <Skeleton shape="circle" width={40} height={40} />
@@ -156,6 +150,7 @@ export function MessagingPage({ portal }: { portal: "teacher" | "student" }) {
   } else if (listStatus === "error") {
     list = (
       <ErrorState
+        size="sm"
         title={listError ?? "Không tải được tin nhắn."}
         onRetry={() => void messagingActions().loadConversations()}
       />
@@ -163,6 +158,7 @@ export function MessagingPage({ portal }: { portal: "teacher" | "student" }) {
   } else if (rows.length === 0) {
     list = (
       <EmptyState
+        size="sm"
         image={emptyImage}
         title={
           portal === "teacher"
@@ -172,7 +168,7 @@ export function MessagingPage({ portal }: { portal: "teacher" | "student" }) {
       />
     );
   } else if (shown.length === 0) {
-    list = <EmptyState image={searchImage} title={`Không tìm thấy ${people} phù hợp.`} />;
+    list = <EmptyState size="sm" image={searchImage} title={`Không tìm thấy ${people} phù hợp.`} />;
   } else {
     list = (
       <ul className={styles.list}>
@@ -214,9 +210,10 @@ export function MessagingPage({ portal }: { portal: "teacher" | "student" }) {
                           : "Bắt đầu trò chuyện"}
                     </span>
                     {row.unread > 0 && (
-                      <span className={styles.badge} aria-label={`${row.unread} tin chưa đọc`}>
+                      <Badge tone="pink">
                         {row.unread > 99 ? "99+" : row.unread}
-                      </span>
+                        <span className={styles.srOnly}> tin chưa đọc</span>
+                      </Badge>
                     )}
                   </span>
                 </span>
@@ -229,64 +226,70 @@ export function MessagingPage({ portal }: { portal: "teacher" | "student" }) {
   }
 
   return (
-    <main ref={pageRef} className={styles.page} data-view={activeId ? "thread" : "list"}>
-      <header className={`${space.head} ${styles.head}`}>
-        <h1>
-          Tin nhắn
-          <span>{unreadCount > 0 ? `${unreadCount} chưa đọc` : `${rows.length} ${people}`}</span>
-        </h1>
-        <div className={`${space.headEnd} ${styles.headEnd}`}>
-          <button
-            type="button"
-            className={styles.headGhost}
-            onClick={() => void messagingActions().markAllRead()}
-            disabled={unreadCount === 0}
-          >
-            <CheckCheck size={16} aria-hidden /> <span>Đã đọc hết</span>
-          </button>
-          <button type="button" className={space.headButton} onClick={startNew}>
-            <MessageCirclePlus size={16} aria-hidden /> <span>Tin nhắn mới</span>
-          </button>
-        </div>
-      </header>
-
-      <aside className={styles.inbox} aria-label={`Danh sách ${people}`}>
-        <div className={styles.filters}>
-          {portal === "teacher" && classes.length > 1 && (
-            <Select
-              aria-label="Lọc theo lớp"
-              value={classFilter}
-              onChange={setClassFilter}
-              options={[
-                { value: ALL, label: "Tất cả lớp" },
-                ...classes.map((name) => ({ value: name, label: name })),
-              ]}
-            />
-          )}
-          <TextInput
-            ref={searchRef}
-            type="search"
-            icon={<Search size={16} />}
-            value={query}
-            onChange={(event) => setQuery(event.target.value)}
+    <SpaceGrid
+      flush
+      pane={activeId ? "body" : "left"}
+      label={{ left: `Danh sách ${people}`, body: "Cuộc trò chuyện" }}
+      head={
+        <>
+          <BarTitle
+            title="Tin nhắn"
+            context={unreadCount > 0 ? `${unreadCount} chưa đọc` : `${rows.length} ${people}`}
+          />
+          <BarActions>
+            {barActions}
+            <Button
+              icon={<CheckCheck size={16} />}
+              onClick={() => void messagingActions().markAllRead()}
+              disabled={unreadCount === 0}
+            >
+              Đã đọc hết
+            </Button>
+            <Button variant="primary" icon={<MessageCirclePlus size={16} />} onClick={startNew}>
+              Tin nhắn mới
+            </Button>
+          </BarActions>
+        </>
+      }
+      left={
+        <div className={styles.inbox} ref={inboxRef}>
+          <DataToolbar
+            className={styles.filters}
+            search={query}
+            onSearch={setQuery}
             placeholder={
               portal === "teacher" ? "Tìm học sinh, lớp, tin nhắn" : "Tìm giáo viên, lớp"
             }
-            aria-label={`Tìm ${people}`}
+            inlineFilters
+            filters={
+              portal === "teacher" && classes.length > 1
+                ? [
+                    {
+                      key: "class",
+                      label: "Lọc theo lớp",
+                      value: classFilter === ALL ? "" : classFilter,
+                      options: [
+                        { value: "", label: "Tất cả lớp" },
+                        ...classes.map((name) => ({ value: name, label: name })),
+                      ],
+                    },
+                  ]
+                : []
+            }
+            onFilterChange={(_, value) => setClassFilter(value || ALL)}
           />
+          {hubStatus !== "connected" && listStatus === "ready" && (
+            <p className={styles.connection} role="status">
+              {hubStatus === "disconnected"
+                ? "Mất kết nối thời gian thực, đang thử lại…"
+                : "Đang kết nối…"}
+            </p>
+          )}
+          {list}
         </div>
-        {hubStatus !== "connected" && listStatus === "ready" && (
-          <p className={styles.connection} role="status">
-            {hubStatus === "disconnected"
-              ? "Mất kết nối thời gian thực, đang thử lại…"
-              : "Đang kết nối…"}
-          </p>
-        )}
-        <div className={styles.inboxBody}>{list}</div>
-      </aside>
-
-      <section className={styles.thread} aria-label="Cuộc trò chuyện">
-        {activeId ? (
+      }
+      body={
+        activeId ? (
           <MessageThread
             key={activeId}
             conversationId={activeId}
@@ -296,19 +299,18 @@ export function MessagingPage({ portal }: { portal: "teacher" | "student" }) {
           />
         ) : (
           <div className={styles.placeholder}>
-            <img src={helloImage} alt="" />
-            <h2>Chọn một {people} để nhắn tin</h2>
-            <p>
-              {portal === "teacher"
-                ? "Mọi học sinh trong các lớp bạn dạy đều có trong danh sách bên trái."
-                : "Giáo viên của các lớp bạn đang học đều có trong danh sách bên trái."}
-            </p>
-            <Button variant="primary" icon={<MessageCirclePlus size={16} />} onClick={startNew}>
-              Tin nhắn mới
-            </Button>
+            <EmptyState
+              image={helloImage}
+              title={`Chọn một ${people} để nhắn tin`}
+              description={
+                portal === "teacher"
+                  ? "Mọi học sinh trong các lớp bạn dạy đều có trong danh sách bên trái."
+                  : "Giáo viên của các lớp bạn đang học đều có trong danh sách bên trái."
+              }
+            />
           </div>
-        )}
-      </section>
-    </main>
+        )
+      }
+    />
   );
 }

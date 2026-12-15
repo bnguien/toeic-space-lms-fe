@@ -1,132 +1,72 @@
-/* Tin nhắn: same workspace as Lịch giảng dạy / Lớp học — the dark bar on top, the left column (300px, raised paper,
-   2px ink edge) and the conversation filling the rest, flush, separated by 1px lines. Narrow screens show one pane
-   (list → conversation). Colours come from the Space shell variables, with the --ui tokens as fallback. */
-.page {
-  --msg-ink: var(--ink, var(--ui-ink));
-  --msg-muted: var(--muted, var(--ui-muted));
-  --msg-paper: var(--paper, var(--ui-canvas));
-  --msg-raised: var(--raised, var(--ui-hover));
-  --msg-card: var(--card, var(--ui-surface));
-  --msg-box: var(--box, var(--ui-canvas));
-  --msg-line: var(--line, var(--ui-line));
-  --msg-shadow: var(--shadow, rgba(37, 44, 63, 0.85));
-  --msg-blue: var(--blue, var(--ui-blue));
-  --msg-blue-soft: var(--blue-soft, var(--ui-blue-soft));
-  --msg-pink: var(--pink, var(--ui-pink));
-  --msg-pink-soft: var(--pink-soft, var(--ui-pink-soft));
-  position: relative;
-  z-index: 1;
-  display: grid;
-  grid-template-columns: 300px minmax(0, 1fr);
-  grid-template-rows: auto minmax(0, 1fr);
-  height: calc(var(--vh, 100dvh) - var(--msg-offset, var(--nav-h, 64px)));
-  color: var(--msg-ink);
-}
+/* Tin nhắn: the bar, columns and buttons come from the Space workspace (SpaceGrid) and the shared kit. This file only
+   draws what is particular to a chat: the inbox rows, the bubbles and the composer. Flat: 1px lines, no shadows.
+   Colours are the Space shell tokens (spec §2). */
 
-/* ── Thanh tối ── */
-.head h1 span {
-  font-variant-numeric: tabular-nums;
-}
-.headEnd {
-  flex: none;
-}
-.headGhost {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  height: 36px;
-  padding: 0 12px;
-  border: 1.5px solid rgba(255, 255, 255, 0.3);
-  border-radius: 9px;
-  background: transparent;
-  color: #fff;
-  font-size: 13.5px;
-  font-weight: 700;
-  cursor: pointer;
-}
-.headGhost:hover:not(:disabled) {
-  border-color: #fff;
-  background: rgba(255, 255, 255, 0.1);
-}
-.headGhost:disabled {
-  opacity: 0.45;
-  cursor: default;
-}
-
-/* ── Cột trái: mọi học sinh / giáo viên ── */
+/* ── Left column: every student / teacher ── */
 .inbox {
-  grid-column: 1;
-  grid-row: 2;
   display: flex;
+  flex: 1;
   flex-direction: column;
   min-height: 0;
-  border-right: 2px solid var(--msg-ink);
-  background: var(--msg-raised);
 }
 .filters {
-  display: grid;
-  gap: 8px;
-  padding: 12px;
-  border-bottom: 1px solid var(--msg-line);
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  padding: 12px 16px;
+  border-bottom: 1px solid var(--line);
+  background: var(--paper);
+}
+/* The sidebar is narrow: search and class filter each take the full row. */
+.filters > div > * {
+  flex: 1 1 100%;
+  max-width: none;
 }
 .connection {
-  margin: 0;
-  padding: 6px 12px;
-  border-bottom: 1px solid var(--msg-line);
-  color: var(--msg-muted);
-  font-size: 0.8rem;
-}
-.inboxBody {
-  flex: 1;
-  min-height: 0;
-  overflow-y: auto;
+  padding: 6px 16px;
+  border-bottom: 1px solid var(--line);
+  color: var(--muted);
+  font-size: 12.5px;
+  font-weight: 600;
 }
 .list {
-  margin: 0;
   padding: 0;
   list-style: none;
 }
-.list li + li {
-  border-top: 1px solid var(--msg-line);
+.list li {
+  border-bottom: 1px solid var(--line);
 }
+/* One row: avatar, name + time, class, preview + unread count. 3px left bar: blue when open, pink when unread. */
 .item {
-  position: relative;
   display: flex;
   align-items: center;
-  gap: 11px;
+  gap: 10px;
   width: 100%;
-  padding: 10px 12px;
+  min-height: 64px;
+  padding: 10px 16px 10px 13px;
   border: 0;
+  border-left: 3px solid transparent;
   background: transparent;
   color: inherit;
-  font: inherit;
   text-align: left;
   cursor: pointer;
 }
 .item:hover:not(:disabled) {
-  background: color-mix(in srgb, var(--msg-card) 55%, transparent);
+  background: #f4f7fd;
+}
+.item[data-unread] {
+  border-left-color: var(--pink-deep);
 }
 .item[aria-current="true"] {
-  background: var(--msg-card);
-}
-.item[aria-current="true"]::before {
-  content: "";
-  position: absolute;
-  top: 0;
-  bottom: 0;
-  left: 0;
-  width: 3px;
-  background: var(--msg-blue);
+  border-left-color: var(--blue);
+  background: var(--blue-soft);
 }
 .item:disabled {
   cursor: progress;
 }
-.item:focus-visible,
-.send:focus-visible,
-.back:focus-visible,
-.headGhost:focus-visible {
-  outline: 3px solid var(--msg-blue);
-  outline-offset: -3px;
+.item:focus-visible {
+  outline: 2px solid var(--blue);
+  outline-offset: -2px;
 }
 .itemBody {
   display: grid;
@@ -144,20 +84,22 @@
 .itemTop strong {
   flex: 1;
   overflow: hidden;
-  font-size: 0.92rem;
-  font-weight: 700;
+  font-size: 13.5px;
+  font-weight: 800;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 .itemTop time {
   flex: none;
-  color: var(--msg-muted);
-  font-size: 0.74rem;
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
 }
 .itemClass {
   overflow: hidden;
-  color: var(--msg-blue);
-  font-size: 0.74rem;
+  color: var(--blue);
+  font-size: 12px;
   font-weight: 700;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -165,45 +107,37 @@
 .preview {
   flex: 1;
   overflow: hidden;
-  color: var(--msg-muted);
-  font-size: 0.84rem;
+  color: var(--muted);
+  font-size: 12.5px;
+  font-weight: 500;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 .preview[data-empty] {
   font-style: italic;
-  opacity: 0.8;
 }
-.item[data-unread] .preview,
-.item[data-unread] .itemTop strong {
-  color: var(--msg-ink);
-  font-weight: 800;
-}
-.item[data-unread] .itemTop time {
-  color: var(--msg-pink);
+.item[data-unread] .preview {
+  color: var(--ink);
   font-weight: 700;
 }
-.badge {
-  flex: none;
-  min-width: 20px;
-  padding: 0 6px;
-  border-radius: 999px;
-  background: var(--msg-pink);
-  color: #fff;
-  font-size: 0.72rem;
+.item[data-unread] .itemTop time {
+  color: var(--pink-deep);
   font-weight: 800;
-  line-height: 19px;
-  text-align: center;
 }
-.skeleton {
-  display: grid;
+.srOnly {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
 }
 .skeletonRow {
   display: flex;
   align-items: center;
-  gap: 11px;
-  padding: 12px;
-  border-bottom: 1px solid var(--msg-line);
+  gap: 10px;
+  padding: 12px 16px;
+  border-bottom: 1px solid var(--line);
 }
 .skeletonRow > span:last-child {
   display: grid;
@@ -218,17 +152,17 @@
   width: 40px;
   height: 40px;
   overflow: hidden;
-  border: 2px solid var(--msg-ink);
+  border: 1px solid var(--line-strong);
   border-radius: 50%;
-  background: var(--msg-pink-soft);
-  color: var(--msg-ink);
-  font-size: 0.85rem;
+  background: var(--pink-soft);
+  color: var(--pink-deep);
+  font-size: 13px;
   font-weight: 800;
 }
 .avatar[data-size="sm"] {
-  width: 32px;
-  height: 32px;
-  font-size: 0.7rem;
+  width: 28px;
+  height: 28px;
+  font-size: 11px;
 }
 .avatar img {
   width: 100%;
@@ -236,74 +170,32 @@
   object-fit: cover;
 }
 
-/* ── Vùng cuộc trò chuyện ── */
-.thread {
-  grid-column: 2;
-  grid-row: 2;
-  display: flex;
-  flex-direction: column;
-  min-width: 0;
-  min-height: 0;
-  background: var(--msg-card);
-}
-.placeholder,
-.threadEmpty {
-  display: grid;
-  justify-items: center;
-  gap: 10px;
-  padding: 28px 20px;
-  color: var(--msg-muted);
-  text-align: center;
-}
+/* ── Body: the open conversation ── */
 .placeholder {
-  flex: 1;
-  align-content: center;
+  display: grid;
+  height: 100%;
+  place-items: center;
+  padding: 24px 20px;
+  background: var(--card);
 }
-.placeholder img {
-  width: 128px;
-  height: auto;
-}
-.placeholder h2 {
-  margin: 0;
-  color: var(--msg-ink);
-  font-size: 1.1rem;
-}
-.placeholder p,
-.threadEmpty p {
-  margin: 0;
-  max-width: 360px;
-}
-.threadEmpty img {
-  width: 96px;
-  height: auto;
-}
-
-/* ── Cuộc trò chuyện ── */
 .threadInner {
   display: flex;
-  flex: 1;
   flex-direction: column;
+  height: 100%;
   min-height: 0;
+  background: var(--card);
 }
 .threadHead {
   display: flex;
   align-items: center;
-  gap: 12px;
-  min-height: 58px;
-  padding: 8px 16px;
-  border-bottom: 1px solid var(--msg-line);
-  background: var(--msg-card);
+  gap: 10px;
+  min-height: 56px;
+  padding: 8px 20px;
+  border-bottom: 1px solid var(--line);
 }
 .back {
   display: none;
-  place-items: center;
-  width: 36px;
-  height: 36px;
-  border: 2px solid var(--msg-ink);
-  border-radius: 8px;
-  background: var(--msg-card);
-  color: var(--msg-ink);
-  cursor: pointer;
+  margin-left: -6px;
 }
 .threadTitle {
   display: grid;
@@ -311,13 +203,15 @@
 }
 .threadTitle strong {
   overflow: hidden;
-  font-size: 1rem;
+  font-size: 15px;
+  font-weight: 800;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 .threadTitle span {
-  color: var(--msg-muted);
-  font-size: 0.8rem;
+  color: var(--muted);
+  font-size: 12.5px;
+  font-weight: 600;
 }
 .messages {
   display: flex;
@@ -325,41 +219,33 @@
   flex-direction: column;
   gap: 6px;
   min-height: 0;
-  padding: 16px clamp(12px, 2vw, 24px);
+  padding: 16px 20px;
   overflow-y: auto;
   overscroll-behavior: contain;
-  background: var(--msg-paper);
+  background: var(--paper);
 }
 .loadingOlder {
   margin: 0 auto;
-  color: var(--msg-muted);
-  font-size: 0.8rem;
+  color: var(--muted);
+  font-size: 12.5px;
 }
 .olderButton {
   align-self: center;
-  padding: 4px 12px;
-  border: 1px solid var(--msg-line);
-  border-radius: 999px;
-  background: var(--msg-box);
-  color: var(--msg-muted);
-  font: inherit;
-  font-size: 0.8rem;
-  cursor: pointer;
 }
 .day {
   display: flex;
   align-items: center;
   gap: 10px;
   margin: 10px 0 4px;
-  color: var(--msg-muted);
-  font-size: 0.76rem;
+  color: var(--muted);
+  font-size: 12px;
   font-weight: 700;
 }
 .day::before,
 .day::after {
   flex: 1;
   height: 1px;
-  background: var(--msg-line);
+  background: var(--line);
   content: "";
 }
 .group {
@@ -373,52 +259,50 @@
   align-self: flex-end;
   justify-content: flex-end;
 }
-.bubbles {
+.bubbles,
+.bubbleRow {
   display: grid;
   gap: 3px;
   min-width: 0;
 }
-.group[data-mine] .bubbles {
-  justify-items: end;
-}
 .bubbleRow {
-  display: grid;
   gap: 2px;
-  min-width: 0;
 }
-.group[data-mine] .bubbleRow {
+.group[data-mine] :is(.bubbles, .bubbleRow) {
   justify-items: end;
 }
+/* Same bubble as the teacher assistant: theirs white with a 1px line, mine blue. */
 .bubble {
-  margin: 0;
   padding: 8px 12px;
-  border: 2px solid var(--msg-ink);
-  border-radius: 14px 14px 14px 4px;
-  background: var(--msg-card);
-  font-size: 0.93rem;
-  line-height: 1.45;
+  border: 1px solid var(--line);
+  border-radius: 12px 12px 12px 4px;
+  background: var(--card);
+  font-size: 14px;
+  line-height: 1.5;
   white-space: pre-wrap;
   overflow-wrap: anywhere;
 }
 .group[data-mine] .bubble {
-  border-radius: 14px 14px 4px 14px;
-  background: var(--msg-blue);
+  border-color: var(--blue);
+  border-radius: 12px 12px 4px 12px;
+  background: var(--blue);
   color: #fff;
 }
 .bubble[data-status="sending"] {
   opacity: 0.7;
 }
-.bubble[data-status="failed"] {
-  border-color: var(--red, #cf3a54);
-  background: var(--msg-pink-soft) !important;
-  color: var(--msg-ink) !important;
+.group .bubble[data-status="failed"] {
+  border-color: var(--red);
+  background: var(--red-soft);
+  color: var(--ink);
 }
 .meta {
-  color: var(--msg-muted);
-  font-size: 0.72rem;
+  color: var(--muted);
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
 }
 .meta[data-failed] {
-  color: var(--red, #cf3a54);
+  color: var(--red);
 }
 .meta button {
   padding: 0;
@@ -435,8 +319,8 @@
 }
 .threadError {
   margin: 6px auto 0;
-  color: var(--red, #cf3a54);
-  font-size: 0.82rem;
+  color: var(--red);
+  font-size: 13px;
   text-align: center;
 }
 .skeletonBubbles {
@@ -449,8 +333,8 @@
 .skeletonBubbles li {
   width: 46%;
   height: 40px;
-  border-radius: 14px;
-  background: var(--msg-box);
+  border-radius: 12px;
+  background: var(--raised);
 }
 .skeletonBubbles li[data-mine] {
   justify-self: end;
@@ -459,101 +343,49 @@
 .composer {
   display: flex;
   align-items: flex-end;
-  gap: 10px;
-  padding: 10px 16px;
-  padding-bottom: max(10px, env(safe-area-inset-bottom));
-  border-top: 1px solid var(--msg-line);
-  background: var(--msg-card);
+  gap: 8px;
+  padding: 12px 20px;
+  padding-bottom: max(12px, env(safe-area-inset-bottom));
+  border-top: 1px solid var(--line);
+  background: var(--card);
 }
-.composer textarea {
+.composer .input {
   flex: 1;
   min-width: 0;
+  min-height: 36px;
   max-height: 160px;
-  padding: 9px 14px;
-  border: 2px solid var(--msg-ink);
-  border-radius: 18px;
-  outline: 0;
-  background: var(--msg-card);
-  color: var(--msg-ink);
-  font: inherit;
-  font-size: 0.93rem;
-  line-height: 1.4;
   resize: none;
-}
-.composer textarea:focus {
-  border-color: var(--msg-blue);
-  box-shadow: 0 0 0 3px rgb(72 103 168 / 0.18);
-}
-.composer textarea[aria-invalid] {
-  border-color: var(--red, #cf3a54);
 }
 .counter {
   align-self: center;
-  color: var(--msg-muted);
-  font-size: 0.74rem;
+  color: var(--muted);
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
 }
 .counter[data-over] {
-  color: var(--red, #cf3a54);
+  color: var(--red);
   font-weight: 800;
 }
-.send {
-  display: grid;
-  flex: none;
-  place-items: center;
-  width: 42px;
-  height: 42px;
-  border: 2px solid var(--msg-ink);
-  border-radius: 50%;
-  background: var(--msg-pink);
-  color: #fff;
-  cursor: pointer;
-  box-shadow: 2px 2px 0 var(--msg-shadow);
-}
-.send:disabled {
-  background: var(--msg-box);
-  color: var(--msg-muted);
-  box-shadow: none;
-  cursor: not-allowed;
-}
 .readOnly {
-  margin: 0;
-  padding: 14px 18px;
-  border-top: 1px solid var(--msg-line);
-  background: var(--msg-box);
-  color: var(--msg-muted);
-  font-size: 0.86rem;
+  padding: 14px 20px;
+  border-top: 1px solid var(--line);
+  background: var(--paper);
+  color: var(--muted);
+  font-size: 13px;
   text-align: center;
 }
 
-/* ── Màn hẹp: danh sách → cuộc trò chuyện ── */
+/* ── Narrow screens: list → conversation (SpaceGrid pane) ── */
 @media (max-width: 900px) {
-  .page {
-    grid-template-columns: minmax(0, 1fr);
-    grid-template-rows: auto minmax(0, 1fr);
-  }
-  .head {
-    grid-column: 1;
-  }
-  .headEnd {
-    flex: 1 1 100%;
-  }
-  .inbox,
-  .thread {
-    grid-column: 1;
-    grid-row: 2;
-  }
-  .inbox {
-    border-right: 0;
-  }
-  .page[data-view="list"] .thread,
-  .page[data-view="thread"] .inbox {
-    display: none;
-  }
-  .page[data-view="thread"] .head {
-    display: none;
+  .filters,
+  .item,
+  .threadHead,
+  .messages,
+  .composer {
+    padding-inline: 12px;
   }
   .back {
-    display: grid;
+    display: inline-flex;
   }
   .group {
     max-width: 88%;

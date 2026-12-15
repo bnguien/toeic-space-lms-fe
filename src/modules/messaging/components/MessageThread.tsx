@@ -1,6 +1,8 @@
 import { useLayoutEffect, useMemo, useRef } from "react";
 import { ArrowLeft } from "lucide-react";
 import waveImage from "@/assets/mascot/oy2-warm.png";
+import { Button, EmptyState, IconButton } from "@/shared/components/ui";
+import { timeText } from "@/shared/utils/datetime";
 import type { ConversationDto } from "../api/messaging.api";
 import { messagingActions, useMessaging } from "../hooks/useMessaging";
 import {
@@ -10,7 +12,6 @@ import {
   roleLabel,
   seenMessageId,
   threadItems,
-  timeLabel,
 } from "../model/messagingModel";
 import { Composer } from "./Composer";
 import { UserAvatar } from "./UserAvatar";
@@ -70,14 +71,9 @@ export function MessageThread({
   return (
     <div className={styles.threadInner}>
       <header className={styles.threadHead}>
-        <button
-          type="button"
-          className={styles.back}
-          onClick={onBack}
-          aria-label="Quay lại danh sách"
-        >
-          <ArrowLeft size={19} aria-hidden />
-        </button>
+        <IconButton className={styles.back} label="Quay lại danh sách" onClick={onBack}>
+          <ArrowLeft size={18} />
+        </IconButton>
         {conversation ? (
           <>
             <UserAvatar name={name} url={conversation.counterpart.avatarUrl} />
@@ -104,8 +100,8 @@ export function MessageThread({
       >
         {room.loadingOlder && <p className={styles.loadingOlder}>Đang tải tin nhắn cũ hơn…</p>}
         {room.hasMore && !room.loadingOlder && (
-          <button
-            type="button"
+          <Button
+            size="sm"
             className={styles.olderButton}
             onClick={() => {
               const el = scroller.current;
@@ -114,7 +110,7 @@ export function MessageThread({
             }}
           >
             Xem tin nhắn cũ hơn
-          </button>
+          </Button>
         )}
         {!room.loaded ? (
           <ul className={styles.skeletonBubbles} aria-label="Đang tải">
@@ -123,10 +119,12 @@ export function MessageThread({
             ))}
           </ul>
         ) : room.messages.length === 0 && !room.error ? (
-          <div className={styles.threadEmpty}>
-            <img src={waveImage} alt="" />
-            <p>{name ? `Hãy gửi lời chào đầu tiên tới ${name}.` : "Chưa có tin nhắn nào."}</p>
-          </div>
+          <EmptyState
+            className={styles.threadEmpty}
+            size="sm"
+            image={waveImage}
+            title={name ? `Hãy gửi lời chào đầu tiên tới ${name}.` : "Chưa có tin nhắn nào."}
+          />
         ) : (
           items.map((item) =>
             item.kind === "day" ? (
@@ -144,7 +142,7 @@ export function MessageThread({
                       <p
                         className={styles.bubble}
                         data-status={message.status}
-                        title={timeLabel(message.createdAt)}
+                        title={timeText(message.createdAt)}
                       >
                         {message.content}
                       </p>
@@ -173,7 +171,7 @@ export function MessageThread({
                       )}
                       {message.status === "sent" && index === item.messages.length - 1 && (
                         <small className={styles.meta}>
-                          {timeLabel(message.createdAt)}
+                          {timeText(message.createdAt)}
                           {message.id === seen ? " · Đã xem" : ""}
                         </small>
                       )}
