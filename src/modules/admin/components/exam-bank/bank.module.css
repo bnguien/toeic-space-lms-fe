@@ -138,8 +138,12 @@
   color: var(--ui-rose);
 }
 
+/* Pagination under a card grid: framed like the table footer. */
 .cardsPagination {
   margin-top: 16px;
+  border: 1px solid var(--table-line, var(--ui-line));
+  border-radius: 10px;
+  background: var(--ui-surface);
 }
 
 /* The shared pagination draws a top border meant for tables. */

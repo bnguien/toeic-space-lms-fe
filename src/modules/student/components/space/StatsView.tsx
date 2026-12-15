@@ -1,9 +1,16 @@
 import { useMemo, useState } from "react";
 import { ClipboardList } from "lucide-react";
-import { Link, useNavigate } from "react-router-dom";
+import { useNavigate } from "react-router-dom";
 import type { StudentAssignmentState } from "@/modules/assignments";
 import { formatDateTime } from "@/modules/assignments";
-import { Ring, SpaceGrid, spaceStyles as styles } from "@/shared/components/Space";
+import {
+  BarActions,
+  BarTitle,
+  Ring,
+  SpaceGrid,
+  spaceStyles as styles,
+} from "@/shared/components/Space";
+import { Badge, ButtonLink, DataTable, type Tone } from "@/shared/components/ui";
 import {
   attemptPercent,
   useMyAssignmentBoard,
@@ -25,6 +32,14 @@ const stateLabel: Record<StudentAssignmentState, string> = {
   Late: "Nộp trễ",
   Overdue: "Quá hạn",
   Closed: "Đã đóng",
+};
+const stateTone: Record<StudentAssignmentState, Tone> = {
+  Upcoming: "neutral",
+  Open: "blue",
+  Done: "green",
+  Late: "pearl",
+  Overdue: "red",
+  Closed: "neutral",
 };
 const order: StudentAssignmentState[] = ["Overdue", "Open", "Late", "Done", "Upcoming", "Closed"];
 
@@ -77,15 +92,16 @@ export function StatsView({ classId }: { classId: string | null }) {
     <SpaceGrid
       head={
         <>
-          <h1>
-            Thống kê<span>{current?.name ?? "Tất cả lớp"}</span>
-          </h1>
+          <BarTitle title="Thống kê" context={current?.name ?? "Tất cả lớp"} />
           {classId && (
-            <div className={styles.headEnd}>
-              <Link to={`/my-classes/${classId}?tab=results`} className={styles.headButton}>
-                <ClipboardList size={15} /> Sổ điểm chi tiết
-              </Link>
-            </div>
+            <BarActions>
+              <ButtonLink
+                to={`/my-classes/${classId}?tab=results`}
+                icon={<ClipboardList size={16} />}
+              >
+                Sổ điểm chi tiết
+              </ButtonLink>
+            </BarActions>
           )}
         </>
       }
@@ -120,42 +136,66 @@ export function StatsView({ classId }: { classId: string | null }) {
       }
       body={
         <>
-          {board.isPending ? (
-            <p className={styles.status}>Đang tải kết quả…</p>
-          ) : items.length === 0 ? (
-            <p className={styles.status}>Chưa có bài tập nào được giao.</p>
-          ) : (
-            <ul className={styles.tiles}>
-              {items.map((item) => {
-                const attempt = item.progress.attempt;
-                const tone =
-                  item.progress.state === "Overdue"
-                    ? "pink"
-                    : item.progress.state === "Done"
-                      ? "blue"
-                      : undefined;
-                return (
-                  <li key={item.id} className={styles.tile}>
-                    <span className={styles.tileTop}>
-                      <span className={styles.tag} data-tone={tone}>
-                        {stateLabel[item.progress.state]}
-                      </span>
-                      <Ring value={attempt ? attemptPercent(attempt) : null} label="Điểm" />
-                    </span>
-                    <span className={styles.tileName}>{item.title}</span>
-                    <span className={styles.tileFacts}>
-                      <span>{item.className}</span>
-                      <span>
-                        {attempt
-                          ? `Làm lúc ${formatDateTime(attempt.startTime)} · ${attempt.correct}/${attempt.questionCount} câu`
-                          : `${item.questionCount} câu · ${item.durationMinutes} phút`}
-                      </span>
-                    </span>
-                  </li>
-                );
-              })}
-            </ul>
-          )}
+          <DataTable
+            id="student-results"
+            label="Kết quả bài tập"
+            rows={board.isPending ? undefined : items}
+            loading={board.isPending}
+            getRowId={(item) => item.id}
+            onRowClick={(item) => navigate(`/my-classes/${item.classId}/assignments/${item.id}`)}
+            emptyTitle="Chưa có bài tập nào được giao"
+            summary={
+              <>
+                <strong>{items.length}</strong> bài tập · quá hạn và đang mở lên đầu
+              </>
+            }
+            columns={[
+              {
+                key: "title",
+                header: "Bài tập",
+                locked: true,
+                render: (item) => (
+                  <span className={styles.cellMain}>
+                    <strong>{item.title}</strong>
+                    <small>{item.className}</small>
+                  </span>
+                ),
+              },
+              {
+                key: "state",
+                header: "Trạng thái",
+                nowrap: true,
+                render: (item) => (
+                  <Badge tone={stateTone[item.progress.state]} dot>
+                    {stateLabel[item.progress.state]}
+                  </Badge>
+                ),
+              },
+              {
+                key: "score",
+                header: "Điểm",
+                align: "right",
+                render: (item) =>
+                  item.progress.attempt ? `${attemptPercent(item.progress.attempt)}%` : "–",
+              },
+              {
+                key: "correct",
+                header: "Số câu đúng",
+                align: "right",
+                render: (item) =>
+                  item.progress.attempt
+                    ? `${item.progress.attempt.correct}/${item.progress.attempt.questionCount}`
+                    : `– /${item.questionCount}`,
+              },
+              {
+                key: "at",
+                header: "Làm lúc",
+                nowrap: true,
+                render: (item) =>
+                  item.progress.attempt ? formatDateTime(item.progress.attempt.startTime) : "–",
+              },
+            ]}
+          />
           <div className={styles.below}>
             <StudentAttendanceHistory classId={classId ?? undefined} />
           </div>

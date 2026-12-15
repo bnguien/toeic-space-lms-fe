@@ -1,12 +1,11 @@
 import { useEffect } from "react";
-import { Link } from "react-router-dom";
-import { Pagination } from "@/modules/admin";
+import { MediaCardGrid, MediaCardItem, Pagination } from "@/shared/components/ui";
+import { PracticeSetCard } from "../components/PracticeSetCard";
 
 import { usePracticeFilters } from "../hooks/usePracticeFilters";
 import { PracticeFilters } from "../components/PracticeFilters";
 import { PracticeState } from "../components/PracticeState";
 import { usePracticeSets } from "../hooks/usePracticeSets";
-import { kindLabels, partLabel } from "../utils/practice";
 import styles from "../components/Practice.module.css";
 
 export function PracticeSetsPage() {
@@ -32,9 +31,14 @@ export function PracticeSetsPage() {
         <p>Chọn Part, chủ đề hoặc cấp độ và xem câu hỏi kèm lời giải.</p>
         <PracticeFilters
           value={filters}
-          onChange={(next) => {
-            setFilters(next);
-          }}
+          onChange={setFilters}
+          trailing={
+            query.data ? (
+              <span className={styles.count}>
+                <b>{query.data.totalCount}</b> bộ
+              </span>
+            ) : undefined
+          }
         />
         <PracticeState
           pending={query.isPending}
@@ -46,29 +50,22 @@ export function PracticeSetsPage() {
             {query.data.items.length === 0 && (
               <PracticeState empty="Chưa có bộ luyện tập phù hợp." />
             )}
-            <div className={styles.grid}>
-              {query.data.items.map((set) => (
-                <Link className={styles.card} key={set.id} to={`/practice/parts/${set.id}`}>
-                  <span className={styles.eyebrow}>
-                    {partLabel(set.part)} · {kindLabels[set.kind]}
-                  </span>
-                  <h2>{set.title}</h2>
-                  <p>{set.description || "Luyện tập và củng cố kỹ năng TOEIC."}</p>
-                  <div className={styles.meta}>
-                    {set.kind === "Level" && <span>Cấp độ {set.level}</span>}
-                    <span>{set.questionCount} câu hỏi</span>
-                  </div>
-                  <b>Xem chi tiết →</b>
-                </Link>
+            <MediaCardGrid label="Bộ luyện tập">
+              {query.data.items.map((set, index) => (
+                <MediaCardItem key={set.id}>
+                  <PracticeSetCard set={set} index={index} to={`/practice/parts/${set.id}`} />
+                </MediaCardItem>
               ))}
+            </MediaCardGrid>
+            <div className={styles.pager}>
+              <Pagination
+                page={page}
+                pages={query.data.totalPages}
+                total={query.data.totalCount}
+                pageSize={12}
+                onChange={setPage}
+              />
             </div>
-            <Pagination
-              page={page}
-              pages={query.data.totalPages}
-              total={query.data.totalCount}
-              pageSize={12}
-              onChange={setPage}
-            />
           </>
         )}
       </main>

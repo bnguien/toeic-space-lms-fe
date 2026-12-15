@@ -1,10 +1,9 @@
 import { useId, useMemo, useState } from "react";
 import { useMutation, useQueries, useQuery, useQueryClient } from "@tanstack/react-query";
 import { ExternalLink, FileText, Link2, Music2, Plus, Trash2 } from "lucide-react";
-import { Button, ConfirmDialog, Modal, sessionsApi } from "@/modules/admin";
+import { ConfirmDialog, Modal, sessionsApi } from "@/modules/admin";
 import { Select } from "@/shared/components/Select";
-import { spaceStyles } from "@/shared/components/Space";
-import { Segmented } from "@/shared/components/ui";
+import { Button, Segmented } from "@/shared/components/ui";
 import { materialsApi, type ClassroomMaterial } from "../api/materials.api";
 import { MaterialEditor } from "./MaterialEditor";
 import { formatMaterialSession, type MaterialSession } from "./materialSession";
@@ -182,7 +181,7 @@ export function ClassroomMaterials({
               </Button>
               <Button
                 size="sm"
-                variant="danger-outline"
+                variant="danger"
                 disabled={busy}
                 aria-label={`Xóa ${item.title}`}
                 icon={<Trash2 size={15} />}
@@ -218,14 +217,14 @@ export function ClassroomMaterials({
         <header className={styles.heading}>
           {!bare && <h2 id={headingId}>Tài liệu</h2>}
           {canManage && (
-            <button
-              type="button"
-              className={spaceStyles.headButton}
+            <Button
+              variant="primary"
+              icon={<Plus size={16} />}
               disabled={busy}
               onClick={() => setEditor("new")}
             >
-              <Plus size={15} /> {session ? "Chia sẻ tài liệu" : "Thêm tài liệu"}
-            </button>
+              {session ? "Chia sẻ tài liệu" : "Thêm tài liệu"}
+            </Button>
           )}
         </header>
       )}

@@ -11,7 +11,7 @@ import {
   Save,
   Search,
 } from "lucide-react";
-import { Badge, Button, Pagination } from "@/modules/admin";
+import { Badge, Button, Pagination } from "@/shared/components/ui";
 import type { Gradebook } from "../types/teacher-space.types";
 import {
   assignmentErrorMessage,

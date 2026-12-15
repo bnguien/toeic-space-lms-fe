@@ -1,12 +1,21 @@
 import { useMemo, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Link, Navigate, useLocation, useNavigate, useSearchParams } from "react-router-dom";
-import { ArrowLeft, FileText, ListChecks, Paperclip } from "lucide-react";
+import { FileText, ListChecks, Paperclip } from "lucide-react";
 import { sessionsApi } from "@/modules/admin";
 import { formatDueAt } from "@/modules/assignments";
 import { ClassroomMaterials } from "@/modules/classroom";
 import { SessionMeetSection } from "@/modules/teacher";
-import { MonthCalendar, SpaceGrid, dayKey, spaceStyles as styles } from "@/shared/components/Space";
+import {
+  BarTitle,
+  MonthCalendar,
+  SpaceGrid,
+  dayKey,
+  spaceStyles as styles,
+} from "@/shared/components/Space";
+import { ButtonGlyph, EmptyState } from "@/shared/components/ui";
+import { dayTitle, timeText } from "@/shared/utils/datetime";
+import { titleParts } from "@/shared/utils/titleParts";
 import {
   attemptPercent,
   useMyAssignmentBoard,
@@ -15,12 +24,8 @@ import {
   type StudentAssignmentView,
 } from "../../hooks/useStudentSpace";
 
-const time = new Intl.DateTimeFormat("vi-VN", { hour: "2-digit", minute: "2-digit" });
-const today = new Intl.DateTimeFormat("vi-VN", {
-  weekday: "long",
-  day: "2-digit",
-  month: "2-digit",
-});
+const sessionPlace = (item: { mode: string; roomName?: string | null }) =>
+  item.mode === "Online" ? "Online" : (item.roomName ?? "Trực tiếp");
 
 /** Vào học: today's assignment cards (left) · month calendar of sessions (centre) · quick figures (right). */
 export function LearnView({ classId }: { classId: string | null }) {
@@ -90,22 +95,15 @@ export function LearnView({ classId }: { classId: string | null }) {
       <SpaceGrid
         flush={!showMaterials}
         head={
-          <>
-            {showMaterials && (
-              <Link
-                className={styles.back}
-                to="/my-classes?tab=materials"
-                aria-label="Về danh sách lớp"
-                title="Về danh sách lớp"
-              >
-                <ArrowLeft size={17} aria-hidden="true" />
-              </Link>
-            )}
-            <h1>
-              {showMaterials ? (names.get(classId ?? "") ?? "Tài liệu") : "Vào học"}
-              <span>{today.format(new Date()).replace(/^./, (c) => c.toUpperCase())}</span>
-            </h1>
-          </>
+          <BarTitle
+            title={showMaterials ? (names.get(classId ?? "") ?? "Tài liệu") : "Vào học"}
+            context={dayTitle(new Date())}
+            back={
+              showMaterials
+                ? { label: "Về danh sách lớp", to: "/my-classes?tab=materials" }
+                : undefined
+            }
+          />
         }
         left={
           <div className={styles.leftBody}>
@@ -118,52 +116,64 @@ export function LearnView({ classId }: { classId: string | null }) {
             {board.isPending ? (
               <p className={styles.empty}>Đang tải…</p>
             ) : todo.length === 0 ? (
-              <p className={styles.empty}>Không còn bài nào phải làm.</p>
+              <EmptyState size="sm" title="Không còn bài nào phải làm" description="Giỏi lắm!" />
             ) : (
-              <ul className={styles.rows}>
-                {todo.map((item) => (
-                  <li key={item.id}>
-                    <button
-                      type="button"
-                      className={styles.task}
-                      data-tone={item.progress.state === "Overdue" ? "pink" : undefined}
-                      onClick={() => openAssignment(item)}
-                    >
-                      <span className={styles.taskTop}>
-                        <span className={styles.badge} data-tone="blue">
-                          {item.kind === "Test" ? (
-                            <FileText size={17} />
-                          ) : item.kind === "PracticeSet" ? (
-                            <ListChecks size={17} />
-                          ) : (
-                            <Paperclip size={17} />
-                          )}
+              <ul className={styles.tasks}>
+                {todo.map((item) => {
+                  const name = titleParts(item.title);
+                  return (
+                    <li key={item.id}>
+                      <button
+                        type="button"
+                        className={styles.task}
+                        data-tone={item.progress.state === "Overdue" ? "pink" : undefined}
+                        onClick={() => openAssignment(item)}
+                      >
+                        <span className={styles.taskTop}>
+                          <span className={styles.badge} data-tone="blue">
+                            {item.kind === "Test" ? (
+                              <FileText size={17} />
+                            ) : item.kind === "PracticeSet" ? (
+                              <ListChecks size={17} />
+                            ) : (
+                              <Paperclip size={17} />
+                            )}
+                          </span>
+                          <span>
+                            <strong>{name.title}</strong>
+                            <small>{item.className}</small>
+                          </span>
                         </span>
-                        <span>
-                          <strong>{item.title}</strong>
-                          <small>{item.className}</small>
+                        {name.facts.length > 0 && (
+                          <span className={styles.taskChips}>
+                            {name.facts.map((fact) => (
+                              <span key={fact}>{fact}</span>
+                            ))}
+                          </span>
+                        )}
+                        <span className={styles.taskFoot}>
+                          <span>
+                            {item.kind === "FileAssignment"
+                              ? "Nộp bằng tệp"
+                              : `${item.questionCount} câu · ${item.durationMinutes} phút`}
+                          </span>
+                          <em>
+                            {item.progress.state === "Overdue"
+                              ? "Quá hạn"
+                              : formatDueAt(item.dueAt)}
+                          </em>
                         </span>
-                      </span>
-                      <span className={styles.taskFoot}>
-                        <span>
+                        <ButtonGlyph variant="primary" size="sm">
                           {item.kind === "FileAssignment"
-                            ? "Nộp bằng tệp"
-                            : `${item.questionCount} câu · ${item.durationMinutes} phút`}
-                        </span>
-                        <em>
-                          {item.progress.state === "Overdue" ? "Quá hạn" : formatDueAt(item.dueAt)}
-                        </em>
-                      </span>
-                      <span className={styles.taskCta}>
-                        {item.kind === "FileAssignment"
-                          ? item.hasSubmitted
-                            ? "Xem bài nộp"
-                            : "Nộp bài"
-                          : "Làm bài"}
-                      </span>
-                    </button>
-                  </li>
-                ))}
+                            ? item.hasSubmitted
+                              ? "Xem bài nộp"
+                              : "Nộp bài"
+                            : "Làm bài"}
+                        </ButtonGlyph>
+                      </button>
+                    </li>
+                  );
+                })}
               </ul>
             )}
             {done.length > 0 && (
@@ -197,11 +207,11 @@ export function LearnView({ classId }: { classId: string | null }) {
               </>
             )}
             <h3 className={styles.groupTitle}>
-              Buổi học {day.split("-").reverse().slice(0, 2).join("/")}
+              Buổi học · {dayTitle(new Date(`${day}T00:00`))}
               <span>{daySessions.length}</span>
             </h3>
             {daySessions.length === 0 ? (
-              <p className={styles.empty}>Không có buổi học.</p>
+              <p className={styles.empty}>Không có buổi học trong ngày này.</p>
             ) : (
               <ul className={styles.rows}>
                 {daySessions.map((item) => (
@@ -216,9 +226,7 @@ export function LearnView({ classId }: { classId: string | null }) {
                       <span>
                         <strong>{names.get(item.classId)}</strong>
                         <small>
-                          {time.format(new Date(item.startAt))} –{" "}
-                          {time.format(new Date(item.endAt))} ·{" "}
-                          {item.mode === "Online" ? "Online" : (item.roomName ?? "Trực tiếp")}
+                          {timeText(item.startAt)}–{timeText(item.endAt)} · {sessionPlace(item)}
                         </small>
                       </span>
                     </button>
@@ -303,10 +311,7 @@ export function LearnView({ classId }: { classId: string | null }) {
                     <b>{names.get(session.classId)}</b>
                   </span>
                   <span>
-                    {time.format(new Date(session.startAt))} –{" "}
-                    {time.format(new Date(session.endAt))}
-                    {" · "}
-                    {session.mode === "Online" ? "Online" : (session.roomName ?? "Trực tiếp")}
+                    {timeText(session.startAt)}–{timeText(session.endAt)} · {sessionPlace(session)}
                   </span>
                 </p>
                 <SessionMeetSection key={session.id} session={session} role="student" heading />

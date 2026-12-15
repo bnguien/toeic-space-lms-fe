@@ -7,10 +7,9 @@
  */
 import { useState, type ReactNode } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { Link, useSearchParams } from "react-router-dom";
-import { ArrowLeft, Library, Send } from "lucide-react";
+import { useSearchParams } from "react-router-dom";
+import { Send } from "lucide-react";
 import {
-  DataTable,
   Drawer,
   ExamLibraryGrid,
   PART_NAMES,
@@ -21,9 +20,11 @@ import {
   useExams,
   useQuestions,
 } from "@/modules/admin";
-import { SpaceGrid, spaceStyles as styles } from "@/shared/components/Space";
+import { BarActions, BarTitle, SpaceGrid, spaceStyles as styles } from "@/shared/components/Space";
+import { Button, DataTable, DataToolbar, EmptyState } from "@/shared/components/ui";
 import { teacherSpaceApi } from "../api/teacher-space.api";
 import { AssignToClass } from "../components/space/AssignToClass";
+import { BankBar } from "../components/space/BankBar";
 
 const EXAMS_PER_PAGE = 12;
 const QUESTIONS_PER_PAGE = 20;
@@ -40,7 +41,6 @@ export function TeacherBankPage() {
   const page = Math.max(1, Number(params.get("page") ?? "1"));
   const questionId = params.get("question");
   const category = params.get("category") ?? "";
-  const [search, setSearch] = useState(params.get("search") ?? "");
   const update: Update = (next) => {
     const merged = new URLSearchParams(params);
     for (const [key, value] of Object.entries(next))
@@ -54,50 +54,7 @@ export function TeacherBankPage() {
       <ExamView testId={testId} part={part} page={page} questionId={questionId} update={update} />
     );
 
-  const head = (
-    <>
-      <h1>Ngân hàng đề</h1>
-      <div className={styles.headEnd}>
-        <div className={styles.switch} role="group" aria-label="Xem ngân hàng">
-          <button
-            type="button"
-            aria-pressed={view === "exams"}
-            onClick={() => update({ view: null, page: null, question: null })}
-          >
-            Đề thi
-          </button>
-          <button
-            type="button"
-            aria-pressed={view === "parts"}
-            onClick={() => update({ view: "parts", part: String(part), page: null })}
-          >
-            Theo part
-          </button>
-        </div>
-        {view === "exams" && (
-          <form
-            role="search"
-            onSubmit={(event) => {
-              event.preventDefault();
-              update({ search: search.trim() || null, page: null });
-            }}
-          >
-            <input
-              className={styles.headSelect}
-              type="search"
-              aria-label="Tìm đề"
-              placeholder="Tìm đề…"
-              value={search}
-              onChange={(event) => setSearch(event.target.value)}
-            />
-          </form>
-        )}
-        <Link to="/teacher/practice-sets" className={styles.headButton}>
-          <Library size={15} /> Bộ luyện tập của tôi
-        </Link>
-      </div>
-    </>
-  );
+  const head = <BankBar view={view} />;
 
   return view === "parts" ? (
     <PartsView head={head} part={part} page={page} questionId={questionId} update={update} />
@@ -106,7 +63,7 @@ export function TeacherBankPage() {
       head={head}
       category={category}
       page={page}
-      search={params.get("search")}
+      search={params.get("search") ?? ""}
       update={update}
     />
   );
@@ -123,7 +80,7 @@ function ExamsView({
   head: ReactNode;
   category: string;
   page: number;
-  search: string | null;
+  search: string;
   update: Update;
 }) {
   const categories = useQuery({
@@ -172,26 +129,46 @@ function ExamsView({
         </div>
       }
       body={
-        exams.isError ? (
-          <p className={styles.status}>Không tải được ngân hàng đề.</p>
-        ) : exams.data?.items.length === 0 ? (
-          <p className={styles.status}>Không có đề phù hợp.</p>
-        ) : (
-          <ExamLibraryGrid
-            exams={exams.data?.items}
-            fetching={exams.isFetching}
-            pagination={
-              exams.data && {
-                page,
-                pages: exams.data.totalPages,
-                total: exams.data.totalCount,
-                pageSize: EXAMS_PER_PAGE,
-                onChange: (next) => update({ page: String(next) }),
+        <>
+          <div className={styles.toolbar}>
+            <DataToolbar
+              search={search}
+              onSearch={(next) => update({ search: next || null, page: null })}
+              placeholder="Tìm đề theo tên…"
+              trailing={
+                exams.data ? (
+                  <span className={styles.toolbarCount}>
+                    <b>{exams.data.totalCount}</b> đề
+                  </span>
+                ) : undefined
               }
-            }
-            onOpen={(item) => update({ test: item.id, part: "1", page: null })}
-          />
-        )
+            />
+          </div>
+          {exams.isError ? (
+            <EmptyState size="sm" title="Không tải được ngân hàng đề" />
+          ) : exams.data?.items.length === 0 ? (
+            <EmptyState
+              size="sm"
+              title="Không có đề phù hợp"
+              description="Thử từ khoá khác hoặc chọn “Tất cả đề” ở cột trái."
+            />
+          ) : (
+            <ExamLibraryGrid
+              exams={exams.data?.items}
+              fetching={exams.isFetching}
+              pagination={
+                exams.data && {
+                  page,
+                  pages: exams.data.totalPages,
+                  total: exams.data.totalCount,
+                  pageSize: EXAMS_PER_PAGE,
+                  onChange: (next) => update({ page: String(next) }),
+                }
+              }
+              onOpen={(item) => update({ test: item.id, part: "1", page: null })}
+            />
+          )}
+        </>
       }
     />
   );
@@ -263,35 +240,29 @@ function ExamView({
       <SpaceGrid
         head={
           <>
-            <button
-              type="button"
-              className={styles.back}
-              aria-label="Về danh sách đề"
-              onClick={() => update({ test: null, part: null, question: null, page: null })}
-            >
-              <ArrowLeft size={17} />
-            </button>
-            <h1>
-              {detail?.title ?? "Đề thi"}
-              <span>
-                {[
-                  detail?.code,
-                  detail && `${detail.questionCount} câu · ${detail.durationMinutes} phút`,
-                ]
-                  .filter(Boolean)
-                  .join(" · ")}
-              </span>
-            </h1>
-            <div className={styles.headEnd}>
-              <button
-                type="button"
-                className={styles.headButton}
+            <BarTitle
+              title={detail?.title ?? "Đề thi"}
+              context={[
+                detail?.code,
+                detail && `${detail.questionCount} câu · ${detail.durationMinutes} phút`,
+              ]
+                .filter(Boolean)
+                .join(" · ")}
+              back={{
+                label: "Về danh sách đề",
+                onClick: () => update({ test: null, part: null, question: null, page: null }),
+              }}
+            />
+            <BarActions>
+              <Button
+                variant="primary"
+                icon={<Send size={16} />}
                 disabled={detail?.status !== "Active"}
                 onClick={() => setAssigning(true)}
               >
-                <Send size={15} /> Giao cho lớp
-              </button>
-            </div>
+                Giao cho lớp
+              </Button>
+            </BarActions>
           </>
         }
         left={
@@ -399,31 +370,29 @@ function QuestionTable({
   });
   return (
     <>
-      <div className={styles.tableWrap} data-section={part >= 5 ? "reading" : "listening"}>
-        <DataTable
-          id={`teacher-bank-part-${part}`}
-          label={`Câu hỏi Part ${part}`}
-          columns={questionColumns(part)}
-          rows={questions.data?.items}
-          getRowId={(question) => question.id}
-          onRowClick={(question) => update({ question: question.id })}
-          activeRowId={questionId}
-          loading={questions.isPending}
-          fetching={questions.isFetching}
-          error={questions.isError ? "Không tải được câu hỏi." : undefined}
-          onRetry={() => void questions.refetch()}
-          emptyTitle={testId ? `Đề này chưa có câu Part ${part}` : "Chưa có câu hỏi"}
-          pagination={
-            questions.data && {
-              page,
-              pages: questions.data.totalPages,
-              total: questions.data.totalCount,
-              pageSize: QUESTIONS_PER_PAGE,
-              onChange: (next) => update({ page: String(next) }),
-            }
+      <DataTable
+        id={`teacher-bank-part-${part}`}
+        label={`Câu hỏi Part ${part}`}
+        columns={questionColumns(part)}
+        rows={questions.data?.items}
+        getRowId={(question) => question.id}
+        onRowClick={(question) => update({ question: question.id })}
+        activeRowId={questionId}
+        loading={questions.isPending}
+        fetching={questions.isFetching}
+        error={questions.isError ? "Không tải được câu hỏi." : undefined}
+        onRetry={() => void questions.refetch()}
+        emptyTitle={testId ? `Đề này chưa có câu Part ${part}` : "Chưa có câu hỏi"}
+        pagination={
+          questions.data && {
+            page,
+            pages: questions.data.totalPages,
+            total: questions.data.totalCount,
+            pageSize: QUESTIONS_PER_PAGE,
+            onChange: (next) => update({ page: String(next) }),
           }
-        />
-      </div>
+        }
+      />
       <Drawer
         open={Boolean(questionId)}
         size="lg"

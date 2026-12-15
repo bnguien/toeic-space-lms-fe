@@ -4,10 +4,8 @@ import { Download, LayoutGrid, Library, RefreshCw, Rows3 } from "lucide-react";
 import mascot from "@/assets/mascot/oy2-reading.png";
 
 import { STATUS_LABELS } from "../components/exam-bank/bank.constants";
-import bank from "../components/exam-bank/bank.module.css";
 import { ExamDrawer } from "../components/exam-bank/ExamDrawer";
-import library from "../components/exam-bank/ExamLibrary.module.css";
-import { ExamLibraryItem } from "../components/exam-bank/ExamLibraryItem";
+import { ExamLibraryGrid } from "../components/exam-bank/ExamLibraryGrid";
 import { examColumns, exportExams } from "../components/exam-bank/examTable";
 import {
   AdminPage,
@@ -16,11 +14,9 @@ import {
   DataToolbar,
   EmptyState,
   ListHero,
-  Pagination,
   Segmented,
   useListParams,
 } from "../components/ui";
-import uiStyles from "../components/ui/ui.module.css";
 import { useBankOverview, useExams } from "../hooks/useExamBank";
 import { apiErrorMessage } from "../utils/apiError";
 
@@ -157,25 +153,12 @@ export function AdminExamsListPage() {
       ) : exams.data && exams.data.items.length === 0 ? (
         <EmptyState framed title="Không có đề thi phù hợp" />
       ) : (
-        <div className={library.library}>
-          <div className={library.results} aria-busy={exams.isFetching}>
-            {exams.data?.items.map((exam) => (
-              <ExamLibraryItem key={exam.id} exam={exam} onOpen={(item) => openExam(item.id)} />
-            )) ??
-              Array.from({ length: 4 }, (_, index) => (
-                <span
-                  key={index}
-                  className={uiStyles.skeleton}
-                  style={{ width: "100%", height: 260 }}
-                />
-              ))}
-          </div>
-          {pagination && (
-            <div className={`${uiStyles.tableCard} ${bank.cardsPagination}`}>
-              <Pagination {...pagination} />
-            </div>
-          )}
-        </div>
+        <ExamLibraryGrid
+          exams={exams.data?.items}
+          fetching={exams.isFetching}
+          pagination={pagination}
+          onOpen={(item) => openExam(item.id)}
+        />
       )}
 
       <ExamDrawer examId={list.get("exam") || null} onClose={() => list.set("exam", "")} />

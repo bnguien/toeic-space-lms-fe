@@ -19,9 +19,10 @@
   align-items: center;
   gap: 8px;
   min-width: 0;
-  min-height: 40px;
+  max-width: 420px;
+  min-height: 36px;
   padding: 0 6px 0 12px;
-  border: 1px solid var(--ui-line);
+  border: 1px solid var(--toolbar-line, var(--ui-line));
   border-radius: 8px;
   background: var(--ui-surface);
   color: var(--ui-subtle);
@@ -72,9 +73,9 @@
   align-items: center;
   justify-content: center;
   gap: 8px;
-  min-height: 40px;
+  min-height: 36px;
   padding: 0 14px;
-  border: 1px solid var(--ui-line);
+  border: 1px solid var(--toolbar-line, var(--ui-line));
   border-radius: 8px;
   background: var(--ui-surface);
   color: var(--ui-text);
@@ -96,7 +97,7 @@
 }
 
 .ghost {
-  min-height: 38px;
+  min-height: 36px;
   border-color: transparent;
   background: none;
   color: var(--theme-strong, var(--ui-blue-strong));
@@ -246,4 +247,17 @@
   height: 1px;
   margin: 4px 0;
   background: var(--ui-line);
+}
+
+/* Filters shown in the row (inlineFilters). */
+.inlineFilter {
+  flex: 0 1 180px;
+  min-width: 140px;
+}
+
+.inlineFilter > div > button:first-child {
+  min-height: 36px;
+  padding-block: 7px;
+  border-color: var(--toolbar-line, var(--ui-line));
+  font-size: 14px;
 }

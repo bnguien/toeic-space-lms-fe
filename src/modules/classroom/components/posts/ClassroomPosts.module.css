@@ -37,7 +37,7 @@
   border: 1px solid var(--ui-line);
   border-radius: 16px;
   background: var(--ui-surface);
-  box-shadow: var(--ui-shadow);
+  box-shadow: none;
   scroll-margin-top: calc(var(--nav-h, 64px) + 1rem);
   transition:
     box-shadow 0.3s ease,
@@ -49,7 +49,7 @@
 .card[data-highlight],
 .reply[data-highlight] {
   border-color: var(--ui-blue);
-  box-shadow: var(--ui-focus), var(--ui-shadow-raised);
+  box-shadow: var(--ui-focus);
 }
 .card:focus-visible {
   outline: none;

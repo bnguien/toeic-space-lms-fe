@@ -1,14 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { useEffect, useReducer, useState } from "react";
-import {
-  Button,
-  ConfirmDialog,
-  Drawer,
-  examBankApi,
-  Pagination,
-  PART_NAMES,
-  QuestionPreview,
-} from "@/modules/admin";
+import { ConfirmDialog, Drawer, examBankApi, PART_NAMES, QuestionPreview } from "@/modules/admin";
+import { Button, Pagination } from "@/shared/components/ui";
 import { practiceSetsApi, type PracticeSetDetail } from "../api/practice-sets.api";
 import { useCurrentUser } from "@/modules/auth";
 import { useDebouncedValue } from "../hooks/usePracticeFilters";

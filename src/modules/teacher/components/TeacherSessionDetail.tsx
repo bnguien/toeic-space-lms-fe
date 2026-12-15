@@ -12,7 +12,8 @@ import {
   X,
   XCircle,
 } from "lucide-react";
-import { Button, Modal, sessionsApi, classErrorMessage, type SessionView } from "@/modules/admin";
+import { Modal, sessionsApi, classErrorMessage, type SessionView } from "@/modules/admin";
+import { Button } from "@/shared/components/ui";
 import { ClassroomMaterials } from "@/modules/classroom";
 import { SessionAttendance } from "./SessionAttendance";
 import { SessionMeetSection } from "./calendar/SessionMeetSection";
@@ -221,7 +222,7 @@ export function TeacherSessionDetail({
             </Button>
             {canComplete && (
               <Button
-                variant="default"
+                variant="secondary"
                 icon={<CheckCircle2 size={15} />}
                 onClick={() => onComplete?.(session)}
               >
@@ -231,7 +232,7 @@ export function TeacherSessionDetail({
           </div>
         )}
         <Button
-          variant="default"
+          variant="secondary"
           icon={<ClipboardList size={15} />}
           onClick={() => setAttendanceOpen(true)}
         >
@@ -293,7 +294,7 @@ export function TeacherSessionDetail({
           </Button>
           {canComplete && (
             <Button
-              variant="default"
+              variant="secondary"
               icon={<CheckCircle2 size={15} />}
               onClick={() => onComplete?.(session)}
             >

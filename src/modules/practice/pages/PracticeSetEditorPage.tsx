@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { useBeforeUnload, useBlocker, useNavigate, useParams } from "react-router-dom";
-import { Button, ButtonLink, ConfirmDialog } from "@/modules/admin";
+import { ConfirmDialog } from "@/modules/admin";
+import { Button, ButtonLink } from "@/shared/components/ui";
 import { useCurrentUser } from "@/modules/auth";
 import {
   practiceSetsApi,

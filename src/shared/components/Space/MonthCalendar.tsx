@@ -1,4 +1,5 @@
 import { ChevronLeft, ChevronRight } from "lucide-react";
+import { Button, IconButton } from "../ui/Button/Button";
 import { dayKey } from "./space";
 import styles from "./Space.module.css";
 
@@ -55,21 +56,21 @@ export function MonthCalendar({
       <div className={styles.calHead}>
         <h2>{monthTitle.format(month).replace(/^./, (c) => c.toUpperCase())}</h2>
         <div className={styles.calNav}>
-          <button type="button" onClick={() => shift(-1)} aria-label="Tháng trước">
+          <IconButton variant="secondary" size="sm" label="Tháng trước" onClick={() => shift(-1)}>
             <ChevronLeft size={16} />
-          </button>
-          <button
-            type="button"
+          </IconButton>
+          <Button
+            size="sm"
             onClick={() => {
               onMonth(new Date());
               onPickDay(today);
             }}
           >
             Hôm nay
-          </button>
-          <button type="button" onClick={() => shift(1)} aria-label="Tháng sau">
+          </Button>
+          <IconButton variant="secondary" size="sm" label="Tháng sau" onClick={() => shift(1)}>
             <ChevronRight size={16} />
-          </button>
+          </IconButton>
         </div>
       </div>
       <div className={styles.calGrid} role="grid" aria-label="Lịch tháng">

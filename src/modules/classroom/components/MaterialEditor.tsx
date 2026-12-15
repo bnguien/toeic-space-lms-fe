@@ -1,7 +1,8 @@
 import { useId, useRef, useState, type FormEvent } from "react";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { isAxiosError } from "axios";
-import { Button, Modal, sessionsApi, type SessionView } from "@/modules/admin";
+import { Modal, sessionsApi, type SessionView } from "@/modules/admin";
+import { Button } from "@/shared/components/ui";
 import { Select } from "@/shared/components/Select";
 import { materialsApi, type ClassroomMaterial, type MaterialInput } from "../api/materials.api";
 import styles from "./ClassroomMaterials.module.css";

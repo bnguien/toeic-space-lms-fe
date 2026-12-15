@@ -1,13 +1,8 @@
 import { useState } from "react";
 import type { SessionView } from "@/modules/admin";
 import { spaceStyles as styles } from "@/shared/components/Space";
-
-const time = new Intl.DateTimeFormat("vi-VN", { hour: "2-digit", minute: "2-digit" });
-const dayTitle = new Intl.DateTimeFormat("vi-VN", {
-  weekday: "long",
-  day: "2-digit",
-  month: "2-digit",
-});
+import { EmptyState } from "@/shared/components/ui";
+import { dayTitle, timeText } from "@/shared/utils/datetime";
 
 // A Scheduled session stays Scheduled until the teacher closes it, so the clock decides the label.
 const sessionLabel = (session: SessionView, now: number) => {
@@ -39,15 +34,13 @@ export function DaySessions({
     <div className={styles.leftBody}>
       <div>
         <p className={styles.eyebrow}>Buổi dạy</p>
-        <h2 className={styles.leftTitle}>
-          {dayTitle.format(new Date(year, month - 1, date)).replace(/^./, (c) => c.toUpperCase())}
-        </h2>
+        <h2 className={styles.leftTitle}>{dayTitle(new Date(year, month - 1, date))}</h2>
       </div>
       <p className={styles.total}>
         <b>{active.length}</b>buổi
       </p>
       {sessions.length === 0 ? (
-        <p className={styles.empty}>Không có buổi dạy.</p>
+        <EmptyState size="sm" title="Không có buổi dạy" description="Chọn ngày khác trên lịch." />
       ) : (
         <ul className={styles.rows}>
           {sessions.map((session) => (
@@ -56,14 +49,19 @@ export function DaySessions({
                 type="button"
                 className={styles.row}
                 aria-pressed={selectedId === session.id}
-                data-tone={session.status === "Cancelled" ? "muted" : undefined}
+                data-tone={
+                  session.status === "Cancelled"
+                    ? "muted"
+                    : session.status === "Completed"
+                      ? "green"
+                      : undefined
+                }
                 onClick={() => onPick(session)}
               >
                 <span>
                   <strong>{classNames.get(session.classId) ?? session.title}</strong>
                   <small>
-                    {time.format(new Date(session.startAt))} –{" "}
-                    {time.format(new Date(session.endAt))}
+                    {timeText(session.startAt)}–{timeText(session.endAt)}
                     {" · "}
                     {session.mode === "Online" ? "Online" : (session.roomName ?? "Trực tiếp")}
                   </small>

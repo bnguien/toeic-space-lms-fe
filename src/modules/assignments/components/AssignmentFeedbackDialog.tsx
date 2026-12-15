@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { AlertCircle, CheckCircle2, MessageSquareText, Save } from "lucide-react";
-import { Button, Modal } from "@/modules/admin";
+import { Modal } from "@/modules/admin";
+import { Button } from "@/shared/components/ui";
 import {
   assignmentErrorMessage,
   useAssignmentFeedback,

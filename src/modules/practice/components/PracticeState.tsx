@@ -1,4 +1,4 @@
-import { Button, EmptyState } from "@/modules/admin";
+import { Button, EmptyState } from "@/shared/components/ui";
 import { practiceError } from "../utils/practice";
 
 export function PracticeState({
@@ -20,5 +20,5 @@ export function PracticeState({
         {retry && <Button onClick={retry}>Thử lại</Button>}
       </div>
     );
-  return empty ? <EmptyState title={empty} image={false} /> : null;
+  return empty ? <EmptyState title={empty} size="sm" /> : null;
 }
