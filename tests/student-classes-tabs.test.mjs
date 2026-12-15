@@ -51,7 +51,7 @@ test("student space: class tabs and standalone assignment page open the exam", a
   };
   const server = await createServer({
     cacheDir: "node_modules/.vite-student-space-tests",
-    server: { middlewareMode: true, hmr: false, watch: null },
+    server: { middlewareMode: true, ws: false, hmr: false, watch: null },
     appType: "custom",
   });
   try {

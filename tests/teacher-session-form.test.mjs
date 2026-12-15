@@ -44,7 +44,7 @@ async function harness() {
   };
   const server = await createServer({
     cacheDir: "node_modules/.vite-teacher-session-form-tests",
-    server: { middlewareMode: true, hmr: false, watch: null },
+    server: { middlewareMode: true, ws: false, hmr: false, watch: null },
     appType: "custom",
   });
   return { dom, server };

@@ -33,7 +33,7 @@ const attempt = (startTime, extra = {}) => ({
 });
 
 test("assignment progress follows the gradebook window rule", async () => {
-  const server = await createServer({ server: { middlewareMode: true, hmr: false, watch: null } });
+  const server = await createServer({ server: { middlewareMode: true, ws: false, hmr: false, watch: null } });
   try {
     const { assignmentProgress, attemptScore } = await server.ssrLoadModule(
       "/src/modules/assignments/utils/assignmentProgress.ts",
@@ -81,7 +81,7 @@ test("assignment progress follows the gradebook window rule", async () => {
 });
 
 test("assignment notices open the class assignments tab for students", async () => {
-  const server = await createServer({ server: { middlewareMode: true, hmr: false, watch: null } });
+  const server = await createServer({ server: { middlewareMode: true, ws: false, hmr: false, watch: null } });
   try {
     const { destination } = await server.ssrLoadModule("/src/modules/notifications/destination.ts");
     assert.equal(
@@ -114,7 +114,7 @@ test("assignment notices open the class assignments tab for students", async () 
 });
 
 test("file assignments contribute progress and the edit body preserves omitted fields", async () => {
-  const server = await createServer({ server: { middlewareMode: true, hmr: false, watch: null } });
+  const server = await createServer({ server: { middlewareMode: true, ws: false, hmr: false, watch: null } });
   try {
     const { assignmentProgress } = await server.ssrLoadModule(
       "/src/modules/assignments/utils/assignmentProgress.ts",

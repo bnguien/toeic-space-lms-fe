@@ -12,7 +12,7 @@ function axiosError(status, data = {}) {
 test("first-login password errors distinguish an expired session from a weak password", async () => {
   const server = await createServer({
     cacheDir: "node_modules/.vite-activation-error-tests",
-    server: { middlewareMode: true, hmr: false, watch: null },
+    server: { middlewareMode: true, ws: false, hmr: false, watch: null },
     appType: "custom",
   });
   try {
@@ -54,7 +54,7 @@ test("first-login password errors distinguish an expired session from a weak pas
 test("admin resend activation explains 429 without promising a fixed retry window", async () => {
   const server = await createServer({
     cacheDir: "node_modules/.vite-activation-error-tests",
-    server: { middlewareMode: true, hmr: false, watch: null },
+    server: { middlewareMode: true, ws: false, hmr: false, watch: null },
     appType: "custom",
   });
   try {

@@ -43,7 +43,7 @@ const mondayIct = new Date(weekStart.getTime() - 7 * HOUR);
 const at = (hours) => new Date(mondayIct.getTime() + hours * HOUR).toISOString();
 
 test("calendar renders the backend week with ICT times and status indicators", async () => {
-  const server = await createServer({ server: { middlewareMode: true }, appType: "custom" });
+  const server = await createServer({ server: { middlewareMode: true, ws: false, hmr: false }, appType: "custom" });
   try {
     const { ClassScheduleCalendar } = await server.ssrLoadModule(
       "/src/modules/teacher/components/ClassScheduleCalendar.tsx",
@@ -107,7 +107,7 @@ test("calendar renders the backend week with ICT times and status indicators", a
 });
 
 test("calendar shows an empty state instead of fake sessions", async () => {
-  const server = await createServer({ server: { middlewareMode: true }, appType: "custom" });
+  const server = await createServer({ server: { middlewareMode: true, ws: false, hmr: false }, appType: "custom" });
   try {
     const { ClassScheduleCalendar } = await server.ssrLoadModule(
       "/src/modules/teacher/components/ClassScheduleCalendar.tsx",
@@ -133,7 +133,7 @@ test("calendar shows an empty state instead of fake sessions", async () => {
 });
 
 test("student calendar hides cancelled sessions while the calendar remains available to teachers", async () => {
-  const server = await createServer({ server: { middlewareMode: true }, appType: "custom" });
+  const server = await createServer({ server: { middlewareMode: true, ws: false, hmr: false }, appType: "custom" });
   try {
     const { ClassScheduleCalendar } = await server.ssrLoadModule(
       "/src/modules/teacher/components/ClassScheduleCalendar.tsx",
@@ -202,7 +202,7 @@ test("student calendar hides cancelled sessions while the calendar remains avail
 });
 
 test("popover exposes a Meet join action only when the backend reports canJoin", async () => {
-  const server = await createServer({ server: { middlewareMode: true }, appType: "custom" });
+  const server = await createServer({ server: { middlewareMode: true, ws: false, hmr: false }, appType: "custom" });
   try {
     const { SessionSchedulePopover } = await server.ssrLoadModule(
       "/src/modules/teacher/components/calendar/SessionSchedulePopover.tsx",
@@ -302,7 +302,7 @@ test("popover exposes a Meet join action only when the backend reports canJoin",
 });
 
 test("offline popover shows room and center instead of a Meet action", async () => {
-  const server = await createServer({ server: { middlewareMode: true }, appType: "custom" });
+  const server = await createServer({ server: { middlewareMode: true, ws: false, hmr: false }, appType: "custom" });
   try {
     const { SessionSchedulePopover } = await server.ssrLoadModule(
       "/src/modules/teacher/components/calendar/SessionSchedulePopover.tsx",
