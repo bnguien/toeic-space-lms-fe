@@ -15,6 +15,8 @@ const envSchema = z.object({
   // Classroom Posts only exists on Development/Testing backends. Development builds enable it by
   // default; any other build must opt in explicitly so Production never calls the hidden routes.
   VITE_CLASSROOM_POSTS: z.enum(["true", "false"]).optional(),
+  // Teacher AI assistant widget (Identity /api/v1/teacher/assistant → SeasonedAgents). Off unless "true".
+  VITE_TEACHER_ASSISTANT: z.enum(["true", "false"]).optional(),
 });
 
 const parsedEnv = envSchema.parse(import.meta.env);
@@ -25,4 +27,5 @@ export const env = {
   classroomPosts: parsedEnv.VITE_CLASSROOM_POSTS
     ? parsedEnv.VITE_CLASSROOM_POSTS === "true"
     : Boolean(import.meta.env.DEV),
+  teacherAssistant: parsedEnv.VITE_TEACHER_ASSISTANT === "true",
 } as const;
