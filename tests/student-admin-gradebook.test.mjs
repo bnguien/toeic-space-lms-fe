@@ -14,7 +14,7 @@ test("Student results tab, unpublished score hiding, and Admin class reports", a
   globalThis.localStorage = dom.window.localStorage;
   const server = await createServer({
     cacheDir: "node_modules/.vite-student-admin-gradebook-tests",
-    server: { middlewareMode: true, hmr: false, watch: null },
+    server: { middlewareMode: true, ws: false, hmr: false, watch: null },
   });
 
   try {

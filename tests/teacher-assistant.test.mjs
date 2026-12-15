@@ -430,7 +430,7 @@ const ANSWER = [
 test("TeacherAnswer renders stat, table actions, router links, option chips and approval cards", async () => {
   const server = await createServer({
     cacheDir: "node_modules/.vite-teacher-assistant-ssr",
-    server: { middlewareMode: true, hmr: false, watch: null },
+    server: { middlewareMode: true, ws: false, hmr: false, watch: null },
     appType: "custom",
   });
   try {

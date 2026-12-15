@@ -38,7 +38,7 @@ test("creation persists only on Save/Publish; discard and failed requests leave 
   };
   const server = await createServer({
     cacheDir: "node_modules/.vite-practice-creation-tests",
-    server: { middlewareMode: true, hmr: false, watch: null },
+    server: { middlewareMode: true, ws: false, hmr: false, watch: null },
     appType: "custom",
   });
   let fixture;

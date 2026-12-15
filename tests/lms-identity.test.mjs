@@ -37,7 +37,7 @@ test("Identity session, role guards and post-login routing", async () => {
     return { data, status: 200, statusText: "OK", headers: {}, config };
   };
   const server = await createServer({
-    server: { middlewareMode: true, watch: null },
+    server: { middlewareMode: true, ws: false, watch: null },
     appType: "custom",
   });
   try {

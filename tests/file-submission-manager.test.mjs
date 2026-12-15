@@ -7,7 +7,7 @@ import { MemoryRouter } from "react-router-dom";
 import { createServer } from "vite";
 
 test("file submission desk lists versions, shows the score and locks the published effective grade", async () => {
-  const server = await createServer({ server: { middlewareMode: true, hmr: false, watch: null } });
+  const server = await createServer({ server: { middlewareMode: true, ws: false, hmr: false, watch: null } });
   try {
     const { FileSubmissionManager } = await server.ssrLoadModule(
       "/src/modules/teacher/components/FileSubmissionManager.tsx",
@@ -164,7 +164,7 @@ test("file submission desk lists versions, shows the score and locks the publish
 });
 
 test("private assessment feedback is editable for teachers and read-only for students", async () => {
-  const server = await createServer({ server: { middlewareMode: true, hmr: false, watch: null } });
+  const server = await createServer({ server: { middlewareMode: true, ws: false, hmr: false, watch: null } });
   try {
     const { AssignmentFeedbackDialog } = await server.ssrLoadModule(
       "/src/modules/assignments/index.ts",

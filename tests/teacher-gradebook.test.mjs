@@ -13,7 +13,7 @@ test("Teacher gradebook route, Blob interceptor guard, utils and ClassGradebookV
   globalThis.window = dom.window;
   globalThis.document = dom.window.document;
   globalThis.localStorage = dom.window.localStorage;
-  const server = await createServer({ server: { middlewareMode: true, hmr: false, watch: null } });
+  const server = await createServer({ server: { middlewareMode: true, ws: false, hmr: false, watch: null } });
 
   try {
     const { router } = await server.ssrLoadModule("/src/app/router.tsx");
