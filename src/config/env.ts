@@ -17,6 +17,8 @@ const envSchema = z.object({
   VITE_CLASSROOM_POSTS: z.enum(["true", "false"]).optional(),
   // Teacher AI assistant widget (Identity /api/v1/teacher/assistant → SeasonedAgents). Off unless "true".
   VITE_TEACHER_ASSISTANT: z.enum(["true", "false"]).optional(),
+  // Demo only: a small badge under each assistant answer saying how it was made (tier, calls, time). Off unless "true".
+  VITE_ASSISTANT_TRACE: z.enum(["true", "false"]).optional(),
 });
 
 const parsedEnv = envSchema.parse(import.meta.env);
@@ -28,4 +30,5 @@ export const env = {
     ? parsedEnv.VITE_CLASSROOM_POSTS === "true"
     : Boolean(import.meta.env.DEV),
   teacherAssistant: parsedEnv.VITE_TEACHER_ASSISTANT === "true",
+  assistantTrace: parsedEnv.VITE_ASSISTANT_TRACE === "true",
 } as const;

@@ -3,6 +3,7 @@
  * send a message, follow the task with backoff, surface pending confirmations, decide them and keep following.
  * The React hook (useTeacherAssistant) only subscribes to it.
  */
+import type { AnswerTrace } from "./answerTrace.ts";
 import type { DecisionBody } from "./approvalModel.ts";
 import {
   changesOf,
@@ -29,6 +30,8 @@ export interface AssistantTaskState {
   steps?: string[];
   /** While running: a block it already has (a report's table), shown before the answer. */
   previewLines?: string[];
+  /** Done, demo servers only: how the answer was made. */
+  trace?: AnswerTrace;
 }
 
 /** One earlier turn of THIS widget's conversation, sent as data so a follow-up ("còn lớp kia?") is understood. */
@@ -79,6 +82,8 @@ export interface ChatMessage {
   steps?: string[];
   /** While the task runs: the block the server already has, rendered above the steps. */
   preview?: string;
+  /** How the answer was made (demo badge). */
+  trace?: AnswerTrace;
   taskId?: string;
   /** When the turn was sent / answered (epoch ms), shown faintly on hover. */
   at?: number;
@@ -361,7 +366,12 @@ export class AssistantSession {
       this.finish(
         active.messageId,
         status === "done" && text
-          ? { status: "done", text, ...(task.choices?.length ? { choices: task.choices } : {}) }
+          ? {
+              status: "done",
+              text,
+              ...(task.choices?.length ? { choices: task.choices } : {}),
+              ...(task.trace ? { trace: task.trace } : {}),
+            }
           : { status: "error", text: text || MESSAGES.noAnswer },
       );
       void this.refreshApprovals();

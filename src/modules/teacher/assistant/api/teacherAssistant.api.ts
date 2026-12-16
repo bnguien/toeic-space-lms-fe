@@ -56,6 +56,17 @@ const taskSchema = z
         .array(z.string())
         .nullish()
         .transform((value) => (value ?? []).slice(0, 3)),
+      trace: z
+        .object({
+          tier: z.string().max(40),
+          calls: z.number(),
+          ms: z.number(),
+          inTok: z.number().optional(),
+          outTok: z.number().optional(),
+        })
+        .nullish()
+        .catch(null)
+        .transform((value) => value ?? undefined),
     }),
   })
   .transform(({ task }) => task);

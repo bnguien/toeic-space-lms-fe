@@ -12,6 +12,7 @@ import { Check, Loader2, RotateCw, Send, Square, SquarePen, X } from "lucide-rea
 import { useLocation } from "react-router-dom";
 
 import mascot from "@/assets/mascot/oy2-hello.png";
+import { env } from "@/config/env";
 import {
   Badge,
   Button,
@@ -34,6 +35,7 @@ import type {
   SessionTiming,
   TeacherAssistantPort,
 } from "../utils/assistantSession";
+import { traceLabel } from "../utils/answerTrace";
 import { choicesActive } from "../utils/assistantSession";
 import {
   PANEL_DEFAULT,
@@ -312,6 +314,11 @@ export function TeacherAssistantWidget({
               disabled={!choicesActive(messages, message.id, busy)}
               onPick={send}
             />
+          )}
+          {env.assistantTrace && message.trace && (
+            <span className={styles.traceBadge} data-tier={message.trace.tier}>
+              {traceLabel(message.trace)}
+            </span>
           )}
           {message.status === "timeout" && session.canResume(message.id) && (
             <Button

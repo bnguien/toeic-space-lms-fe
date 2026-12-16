@@ -23,6 +23,7 @@ import {
   AssistantSession,
   MESSAGES,
 } from "../src/modules/teacher/assistant/utils/assistantSession.ts";
+import { traceLabel } from "../src/modules/teacher/assistant/utils/answerTrace.ts";
 
 const CLASS = "3f2a7c1e-1b2c-4d5e-8f90-0a1b2c3d4e5f";
 const ASSIGNMENT = "9b8a7c6d-5e4f-4a3b-8c2d-1e0f9a8b7c6d";
@@ -684,10 +685,22 @@ test("a running task shows its steps and the early table, both gone once it answ
   assert.equal(answer.status, "pending");
   assert.equal(answer.steps.at(-1), "Đang suy nghĩ");
   assert.equal(answer.preview, table);
-  state = { status: "done", resultLines: ["Dạ lớp có 1 học sinh ạ.", table], steps: [], previewLines: [] };
+  const trace = { tier: "cli", calls: 1, ms: 9800, inTok: 11000, outTok: 300 };
+  state = { status: "done", resultLines: ["Dạ lớp có 1 học sinh ạ.", table], steps: [], previewLines: [], trace };
   await timers.runNext();
   answer = session.getState().messages.at(-1);
   assert.equal(answer.status, "done");
   assert.equal(answer.steps, undefined);
   assert.equal(answer.preview, undefined);
+  assert.deepEqual(answer.trace, trace, "the demo badge's facts ride on the answer");
+});
+
+test("the trace badge says 0 token for code answers and calls, time, tokens for model ones", () => {
+  assert.equal(traceLabel({ tier: "recipe", calls: 0, ms: 140 }), "⚡ 0 token · 140 ms · công thức đã học");
+  assert.equal(traceLabel({ tier: "chip", calls: 0, ms: 1200 }), "⚡ 0 token · 1,2 s · chip hỏi tiếp");
+  assert.equal(
+    traceLabel({ tier: "cli", calls: 1, ms: 9800, inTok: 12000, outTok: 300 }),
+    "CLI · 1 lượt · 9,8 s · 12,3k token",
+  );
+  assert.equal(traceLabel({ tier: "api", calls: 2, ms: 5300 }), "API · 2 lượt · 5,3 s");
 });
