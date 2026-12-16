@@ -261,3 +261,57 @@
   border-color: var(--toolbar-line, var(--ui-line));
   font-size: 14px;
 }
+
+/* "Bộ lọc" button and its panel (filterButton). */
+.trigger[data-active] {
+  border-color: var(--ui-blue-line);
+  color: var(--ui-blue-strong);
+}
+
+.trigger[data-active] svg {
+  color: var(--ui-blue);
+}
+
+.filterPopover {
+  position: absolute;
+  top: calc(100% + 6px);
+  left: 0;
+  z-index: 30;
+  display: grid;
+  gap: 12px;
+  width: 300px;
+  max-width: calc(100vw - 24px);
+  padding: 14px;
+  border: 1px solid var(--ui-line);
+  border-radius: 10px;
+  background: var(--ui-surface);
+  box-shadow: var(--ui-shadow-raised);
+}
+
+.filterPopover .filterField > div > button[role="combobox"] {
+  min-height: 36px;
+  padding-block: 7px;
+  font-size: 14px;
+}
+
+.filterPopoverFoot {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  padding-top: 12px;
+  border-top: 1px solid var(--ui-line);
+}
+
+.filterPopoverFoot .trigger {
+  margin-left: auto;
+  min-height: 32px;
+}
+
+.ghost:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+
+.ghost:disabled:hover {
+  background: none;
+}

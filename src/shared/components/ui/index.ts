@@ -26,6 +26,12 @@ export {
   type Segment,
   type TrendSeries,
 } from "./Charts/Charts";
+export {
+  ChartPanel,
+  type ChartKind,
+  type ChartPanelMetric,
+  type ChartPanelProps,
+} from "./ChartPanel/ChartPanel";
 export { Card, type CardPadding, type CardProps, type CardVariant } from "./Card/Card";
 export { ChoiceGrid, type ChoiceGridProps, type ChoiceOption } from "./ChoiceGrid/ChoiceGrid";
 export { DataTable, type Column, type DataTableProps } from "./DataTable/DataTable";
@@ -79,6 +85,13 @@ export { Toast, ToastViewport } from "./Toast/ToastViewport";
 export { Snowfall, type SnowfallProps } from "./Snowfall/Snowfall";
 export { Stat, type StatProps } from "./Stat/Stat";
 export { Switch, type SwitchProps } from "./Switch/Switch";
+export {
+  Tooltip,
+  TooltipBubble,
+  type TooltipPlacement,
+  type TooltipProps,
+} from "./Tooltip/Tooltip";
+export { tooltipHostClass } from "./Tooltip/tooltipHost";
 export { StudentConflictWarningDialog } from "./StudentConflictWarningDialog";
 export { EmptyState, type EmptyStateProps } from "./StatusView/EmptyState";
 export { ErrorState, type ErrorStateProps } from "./StatusView/ErrorState";
