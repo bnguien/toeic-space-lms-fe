@@ -294,6 +294,23 @@
   font-size: 14px;
 }
 
+/* Phones: the panel spans the toolbar row instead of hanging off the button. */
+@media (max-width: 640px) {
+  .toolbarRow {
+    position: relative;
+  }
+
+  .filterAnchor {
+    position: static;
+  }
+
+  .filterPopover {
+    right: 0;
+    width: auto;
+    max-width: none;
+  }
+}
+
 .filterPopoverFoot {
   display: flex;
   justify-content: space-between;
