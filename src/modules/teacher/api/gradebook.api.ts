@@ -7,6 +7,9 @@ import type {
 
 const base = "/classroom/api/v1/classes";
 
+/** The gradebook endpoint clamps pageSize to this (GradebookQueryOptions.MaxPageSize). */
+export const GRADEBOOK_MAX_PAGE_SIZE = 100;
+
 export const gradebookApi = {
   getGradebook: async (
     classId: string,
@@ -26,6 +29,24 @@ export const gradebookApi = {
         signal,
       })
     ).data,
+
+  /**
+   * Every row of a class gradebook, unfiltered and sorted by name: the first page at the
+   * server's largest page size, then the remaining pages in parallel.
+   */
+  getFullGradebook: async (classId: string, signal?: AbortSignal): Promise<GradebookDto> => {
+    const pageSize = GRADEBOOK_MAX_PAGE_SIZE;
+    const first = await gradebookApi.getGradebook(classId, { page: 1, pageSize }, signal);
+    const pages = Math.ceil(first.total / pageSize);
+    if (pages <= 1) return first;
+    const rest = await Promise.all(
+      Array.from({ length: pages - 1 }, (_, index) =>
+        gradebookApi.getGradebook(classId, { page: index + 2, pageSize }, signal),
+      ),
+    );
+    const rows = [...first.rows, ...rest.flatMap((board) => board.rows)];
+    return { ...first, rows, page: 1, pageSize: rows.length };
+  },
 
   getStudentProgress: async (
     classId: string,

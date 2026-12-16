@@ -19,14 +19,14 @@ import {
 } from "@/shared/components/ui";
 import { gradebookApi } from "../api/gradebook.api";
 import { useClassGradebook, useToggleGradebookPublication } from "../hooks/useGradebook";
-import type {
-  GradebookAssignment,
-  GradebookFilter,
-  GradebookRow,
-  GradebookSort,
-  GradebookSortDir,
-} from "../types/gradebook.types";
+import type { GradebookAssignment, GradebookRow } from "../types/gradebook.types";
 import { gradebookMetrics } from "../utils/gradebookCharts";
+import {
+  DEFAULT_LIST_STATE,
+  gradebookFilterFields,
+  nextListState,
+  type GradebookListState,
+} from "../utils/gradebookFilters";
 import {
   cellStatusLabel,
   cellStatusTone,
@@ -37,6 +37,7 @@ import {
   gradingStatusLabels,
   triggerBlobDownload,
 } from "../utils/gradebook.utils";
+import { GradebookSummaryCells, GradebookSummaryHeads } from "./GradebookSummaryCells";
 import { StudentProgressDrawer } from "./StudentProgressDrawer";
 import styles from "./ClassGradebookView.module.css";
 
@@ -54,17 +55,6 @@ interface ClassGradebookViewProps {
   classOptions?: SelectOption[];
   onClassChange?: (classId: string) => void;
 }
-
-const filterOptions: { value: Exclude<GradebookFilter, "all">; label: string }[] = [
-  { value: "overdue", label: "Có bài quá hạn" },
-  { value: "incomplete", label: "Chưa hoàn thành hết" },
-  { value: "lowAttendance", label: "Chuyên cần dưới 80%" },
-];
-
-const dirOptions: { value: GradebookSortDir; label: string }[] = [
-  { value: "asc", label: "Tăng dần" },
-  { value: "desc", label: "Giảm dần" },
-];
 
 /** "Hạn 18/12 · TB 65%" (the year only when it is not this year). */
 function assignmentMeta(assignment: GradebookAssignment) {
@@ -85,14 +75,6 @@ function visibilityStatus(assignment: GradebookAssignment) {
     : { label: "Chưa công bố điểm", tone: "hidden", icon: <EyeOff size={13} /> };
 }
 
-const sortOptions: { value: GradebookSort; label: string }[] = [
-  { value: "name", label: "Tên học viên" },
-  { value: "average", label: "Điểm trung bình" },
-  { value: "completion", label: "Tỷ lệ hoàn thành" },
-  { value: "attendance", label: "Chuyên cần" },
-  { value: "overdue", label: "Số bài quá hạn" },
-];
-
 export function ClassGradebookView({
   classId,
   readOnly = false,
@@ -103,9 +85,8 @@ export function ClassGradebookView({
   onClassChange,
 }: ClassGradebookViewProps) {
   const [search, setSearch] = useState("");
-  const [filter, setFilter] = useState<GradebookFilter>("all");
-  const [sort, setSort] = useState<GradebookSort>("name");
-  const [dir, setDir] = useState<GradebookSortDir>("asc");
+  const [list, setList] = useState<GradebookListState>(DEFAULT_LIST_STATE);
+  const { filter, sort, dir } = list;
   const [page, setPage] = useState(1);
   const pageSize = 25;
 
@@ -129,18 +110,8 @@ export function ClassGradebookView({
     setPage(1);
   };
 
-  const handleFilterChange = (next: GradebookFilter) => {
-    setFilter(next);
-    setPage(1);
-  };
-
-  const handleSortChange = (next: GradebookSort) => {
-    setSort(next);
-    setPage(1);
-  };
-
-  const handleDirChange = (next: GradebookSortDir) => {
-    setDir(next);
+  const handleListChange = (next: GradebookListState) => {
+    setList(next);
     setPage(1);
   };
 
@@ -236,7 +207,7 @@ export function ClassGradebookView({
     classOptions && onClassChange
       ? classOptions.some((option) => option.value === classId)
         ? classOptions
-        : [{ value: classId, label: `${data.class.code} · ${data.class.name}` }, ...classOptions]
+        : [...classOptions, { value: classId, label: `${data.class.code} · ${data.class.name}` }]
       : undefined;
 
   const banner = !renderHead && (
@@ -287,47 +258,15 @@ export function ClassGradebookView({
         onSearch={handleSearchChange}
         placeholder="Tìm tên hoặc email học viên"
         filterButton
-        filters={[
-          ...(classChoices
-            ? [{ key: "class", label: "Lớp", value: classId, options: classChoices, scope: true }]
-            : []),
-          {
-            key: "filter",
-            label: "Học viên",
-            value: filter === "all" ? "" : filter,
-            options: [{ value: "", label: "Tất cả học viên" }, ...filterOptions],
-          },
-          {
-            key: "sort",
-            label: "Sắp xếp",
-            value: sort === "name" ? "" : sort,
-            options: sortOptions.map((option) => ({
-              value: option.value === "name" ? "" : option.value,
-              label: option.label,
-            })),
-          },
-          {
-            key: "dir",
-            label: "Thứ tự",
-            value: dir === "asc" ? "" : dir,
-            options: dirOptions.map((option) => ({
-              value: option.value === "asc" ? "" : option.value,
-              label: option.label,
-            })),
-          },
-        ]}
+        filters={gradebookFilterFields(
+          list,
+          classChoices && { value: classId, options: classChoices },
+        )}
         onFilterChange={(key, value) => {
-          if (key === "class") {
-            if (value && value !== classId) onClassChange?.(value);
-          } else if (key === "filter") handleFilterChange((value || "all") as GradebookFilter);
-          else if (key === "sort") handleSortChange((value || "name") as GradebookSort);
-          else handleDirChange((value || "asc") as GradebookSortDir);
+          if (key !== "class") handleListChange(nextListState(list, key, value));
+          else if (value && value !== classId) onClassChange?.(value);
         }}
-        onClearFilters={() => {
-          handleFilterChange("all");
-          handleSortChange("name");
-          handleDirChange("asc");
-        }}
+        onClearFilters={() => handleListChange(DEFAULT_LIST_STATE)}
       />
 
       {actionError && (
@@ -364,8 +303,7 @@ export function ClassGradebookView({
               <Button
                 onClick={() => {
                   setSearch("");
-                  setFilter("all");
-                  setPage(1);
+                  handleListChange({ ...list, filter: "all" });
                 }}
               >
                 Xóa bộ lọc
@@ -380,10 +318,7 @@ export function ClassGradebookView({
               <thead>
                 <tr>
                   <th className={styles.stickyCol}>Học viên</th>
-                  <th>Hoàn thành</th>
-                  <th data-align="right">Quá hạn</th>
-                  <th data-align="right">Điểm TB</th>
-                  <th data-align="right">Chuyên cần</th>
+                  <GradebookSummaryHeads />
                   {data.assignments.map((assignment) => {
                     const status = visibilityStatus(assignment);
                     const canGrade = assignment.kind === "FileAssignment" && !readOnly;
@@ -466,40 +401,7 @@ export function ClassGradebookView({
                         <span>{row.email}</span>
                       </button>
                     </td>
-                    <td>
-                      <div className={styles.miniBarWrap}>
-                        <span>
-                          {row.completed}/{row.assigned} ({formatPercent(row.completionRate)})
-                        </span>
-                        <div className={styles.miniBarTrack}>
-                          <div
-                            className={styles.miniBarFill}
-                            style={{
-                              width: `${Math.min(100, Math.max(0, row.completionRate))}%`,
-                            }}
-                          />
-                        </div>
-                      </div>
-                    </td>
-                    <td data-align="right">
-                      {row.overdue > 0 ? <Badge tone="red">{row.overdue}</Badge> : <span>0</span>}
-                    </td>
-                    <td data-align="right">
-                      <strong>{formatPercent(row.averagePercent)}</strong>
-                    </td>
-                    <td data-align="right">
-                      <Badge
-                        tone={
-                          row.attendanceRate == null
-                            ? "neutral"
-                            : row.attendanceRate < 80
-                              ? "red"
-                              : "green"
-                        }
-                      >
-                        {formatPercent(row.attendanceRate)}
-                      </Badge>
-                    </td>
+                    <GradebookSummaryCells row={row} />
                     {data.assignments.map((assignment, index) => {
                       const cell = row.cells[index];
                       if (!cell) return <td key={assignment.id}>—</td>;

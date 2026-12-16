@@ -11,6 +11,7 @@ import { BankBar } from "./components/space/BankBar";
 import { TeacherLayout } from "./components/TeacherLayout";
 import { TeacherBankPage } from "./pages/TeacherBankPage";
 import { TeacherClassesPage } from "./pages/TeacherClassesPage";
+import { TeacherAllGradebookPage } from "./pages/TeacherAllGradebookPage";
 import { TeacherGradebookPage } from "./pages/TeacherGradebookPage";
 import { TeacherSchedulePage } from "./pages/TeacherSchedulePage";
 import { TeacherProfilePage } from "./pages/TeacherProfilePage";
@@ -36,6 +37,7 @@ export const teacherRoutes: RouteObject[] = [
         element: <TeacherAssignmentGradingPage />,
       },
       { path: "classes/:classId/gradebook", element: <TeacherGradebookPage /> },
+      { path: "gradebook", element: <TeacherAllGradebookPage /> },
       { path: "bank", element: <TeacherBankPage /> },
       {
         path: "messages",
