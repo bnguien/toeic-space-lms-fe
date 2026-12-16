@@ -48,6 +48,14 @@ const taskSchema = z
         .nullish()
         .transform((value) => value ?? []),
       choices: z.unknown().transform(readChoices),
+      steps: z
+        .array(z.string())
+        .nullish()
+        .transform((value) => (value ?? []).slice(0, 8)),
+      previewLines: z
+        .array(z.string())
+        .nullish()
+        .transform((value) => (value ?? []).slice(0, 3)),
     }),
   })
   .transform(({ task }) => task);
