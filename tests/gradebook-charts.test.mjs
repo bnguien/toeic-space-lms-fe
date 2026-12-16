@@ -411,3 +411,214 @@ test("DataToolbar filterButton: one Bộ lọc button, a panel of selects, chips
     dom.window.close();
   }
 });
+
+test("all-classes gradebook: weighted totals, per-class metrics, the student query and paging", async () => {
+  const dom = new JSDOM("", { url: "http://localhost/" });
+  globalThis.window = dom.window;
+  globalThis.document = dom.window.document;
+  const server = await startServer();
+  try {
+    const all = await server.ssrLoadModule("/src/modules/teacher/utils/allClassesGradebook.ts");
+    const cell = (scorePercent) => ({ assignmentId: "x", status: "Completed", scorePercent });
+    const board = (classId, code, summary, rows) =>
+      gradebook({
+        class: { classId, code, name: `Lớp ${code}`, status: "Active" },
+        summary: { assignmentCount: 2, overdueCount: 0, ...summary },
+        rows,
+        total: rows.length,
+      });
+    const a = board(
+      "c1",
+      "A1",
+      {
+        studentCount: 2,
+        averagePercent: 80,
+        completionRate: 50,
+        overdueCount: 2,
+        attendanceRate: 90,
+      },
+      [
+        { ...row("s1", "Bùi An", 90, 90), cells: [cell(90), cell(70)], attendanceRecorded: 3 },
+        {
+          ...row("s2", "Lê Bình", 80, 90),
+          overdue: 2,
+          cells: [cell(80), cell(null)],
+          attendanceRecorded: 3,
+        },
+      ],
+    );
+    const b = board(
+      "c2",
+      "B2",
+      {
+        studentCount: 1,
+        averagePercent: 40,
+        completionRate: 100,
+        overdueCount: 1,
+        attendanceRate: 60,
+      },
+      [
+        {
+          ...row("s1", "Bùi An", 40, 60),
+          cells: [cell(40)],
+          attendanceRecorded: 1,
+          completed: 1,
+          assigned: 1,
+        },
+      ],
+    );
+    const empty = board(
+      "c3",
+      "C3",
+      {
+        studentCount: 0,
+        assignmentCount: 0,
+        averagePercent: null,
+        completionRate: 0,
+        attendanceRate: null,
+      },
+      [],
+    );
+
+    assert.equal(
+      all.weightedAverage([
+        { value: 80, weight: 3 },
+        { value: 40, weight: 1 },
+      ]),
+      70,
+    );
+    assert.equal(
+      all.weightedAverage([
+        { value: null, weight: 3 },
+        { value: 50, weight: 0 },
+      ]),
+      null,
+    );
+
+    const totals = all.classTotals([a, b, empty]);
+    // Average over scored cells (3 in A1, 1 in B2), completion over slots (4 and 2), attendance
+    // over records (6 and 1); the same student in two classes counts once.
+    assert.equal(totals.averagePercent, 70);
+    assert.equal(totals.completionRate, 66.7);
+    assert.equal(totals.attendanceRate, 85.7);
+    assert.equal(totals.overdueCount, 3);
+    assert.equal(totals.students, 2);
+    assert.equal(totals.enrolments, 3);
+
+    const metrics = all.allClassesMetrics([a, b, empty], 4);
+    assert.deepEqual(
+      metrics.map((metric) => metric.label),
+      [
+        "Điểm TB theo lớp",
+        "Tỉ lệ nộp theo lớp",
+        "Lượt quá hạn theo lớp",
+        "Chuyên cần theo lớp",
+        "Số học viên theo lớp",
+      ],
+    );
+    assert.deepEqual(
+      metrics[0].data.map((point) => [point.label, point.tooltip, point.values.value]),
+      [
+        ["A1", "A1 · Lớp A1", 80],
+        ["B2", "B2 · Lớp B2", 40],
+        ["C3", "C3 · Lớp C3", null],
+      ],
+    );
+    assert.deepEqual(metrics[0].headline, { label: "TB các lớp", value: "70%" });
+    assert.equal(metrics[0].reference.value, 70);
+    assert.match(metrics[0].note, /3\/4 lớp đã tải/);
+    // A class without students or assignments has no completion rate.
+    assert.deepEqual(
+      metrics[1].data.map((point) => point.values.value),
+      [50, 100, null],
+    );
+    assert.equal(metrics[4].headline.value, "2");
+    assert.match(metrics[4].note, /3 lượt ghi danh, 2 học viên khác nhau/);
+
+    const rows = all.allClassesRows([a, b, empty]);
+    assert.deepEqual(
+      rows.map((item) => `${item.classCode}:${item.name}`),
+      ["A1:Bùi An", "A1:Lê Bình", "B2:Bùi An"],
+    );
+    const query = (patch) =>
+      all
+        .applyRowQuery(rows, { search: "", filter: "all", sort: "name", dir: "asc", ...patch })
+        .map((item) => `${item.classCode}:${item.name}`);
+    assert.deepEqual(query({ sort: "average", dir: "desc" }), [
+      "A1:Bùi An",
+      "A1:Lê Bình",
+      "B2:Bùi An",
+    ]);
+    assert.deepEqual(query({ sort: "average" }), ["B2:Bùi An", "A1:Lê Bình", "A1:Bùi An"]);
+    assert.deepEqual(query({ filter: "overdue" }), ["A1:Lê Bình"]);
+    assert.deepEqual(query({ filter: "lowAttendance" }), ["B2:Bùi An"]);
+    assert.deepEqual(query({ filter: "incomplete" }), ["A1:Bùi An", "A1:Lê Bình"]);
+    assert.deepEqual(query({ search: "binh" }), [], "search is accent-sensitive like the server");
+    assert.deepEqual(query({ search: "BÌNH" }), ["A1:Lê Bình"]);
+
+    const filters = await server.ssrLoadModule("/src/modules/teacher/utils/gradebookFilters.ts");
+    const fields = filters.gradebookFilterFields(filters.DEFAULT_LIST_STATE, {
+      value: all.ALL_CLASSES,
+      options: [{ value: all.ALL_CLASSES, label: "Tất cả lớp" }],
+    });
+    assert.deepEqual(
+      fields.map((field) => [field.key, field.value, field.scope ?? false]),
+      [
+        ["class", "all", true],
+        ["filter", "", false],
+        ["sort", "", false],
+        ["dir", "", false],
+      ],
+    );
+    assert.deepEqual(filters.nextListState(filters.DEFAULT_LIST_STATE, "dir", "desc"), {
+      filter: "all",
+      sort: "name",
+      dir: "desc",
+    });
+    assert.equal(
+      filters.nextListState({ ...filters.DEFAULT_LIST_STATE, sort: "average" }, "sort", "").sort,
+      "name",
+    );
+
+    // A class larger than the server's page size is read page by page.
+    const { gradebookApi, GRADEBOOK_MAX_PAGE_SIZE } = await server.ssrLoadModule(
+      "/src/modules/teacher/api/gradebook.api.ts",
+    );
+    assert.equal(GRADEBOOK_MAX_PAGE_SIZE, 100);
+    const original = gradebookApi.getGradebook;
+    const calls = [];
+    gradebookApi.getGradebook = async (classId, params) => {
+      calls.push(params);
+      const count = params.page === 3 ? 30 : 100;
+      return gradebook({
+        rows: Array.from({ length: count }, (_, i) => row(`p${params.page}-${i}`, "X", 50, 50)),
+        total: 230,
+        page: params.page,
+        pageSize: params.pageSize,
+      });
+    };
+    try {
+      const full = await gradebookApi.getFullGradebook("c1");
+      assert.equal(full.rows.length, 230);
+      assert.deepEqual(
+        calls.map((params) => [params.page, params.pageSize]),
+        [
+          [1, 100],
+          [2, 100],
+          [3, 100],
+        ],
+      );
+    } finally {
+      gradebookApi.getGradebook = original;
+    }
+
+    const { router } = await server.ssrLoadModule("/src/app/router.tsx");
+    const { matchRoutes } = await import("react-router-dom");
+    const matched = matchRoutes(router.routes, "/teacher/gradebook");
+    assert.ok(matched?.some((match) => match.route.path === "gradebook"));
+    router.dispose();
+  } finally {
+    await server.close();
+    dom.window.close();
+  }
+});

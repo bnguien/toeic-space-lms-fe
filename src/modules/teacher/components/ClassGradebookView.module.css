@@ -132,6 +132,11 @@
   white-space: nowrap;
 }
 
+/* Tables without assignment columns (all classes): a plain 40px header row. */
+.table[data-compact] thead th {
+  height: 40px;
+}
+
 .table tbody tr:hover td {
   background: color-mix(in srgb, var(--ui-blue-soft) 60%, var(--ui-surface));
 }
@@ -181,6 +186,61 @@
 .studentBtn span {
   color: var(--ui-subtle);
   font-size: 0.72rem;
+}
+
+/* All-classes table: a row opens its class gradebook. */
+.clickableRow {
+  cursor: pointer;
+}
+
+.classBtn {
+  display: grid;
+  gap: 0.1rem;
+  max-width: 220px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--ui-text);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.classBtn strong {
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.classBtn span {
+  overflow: hidden;
+  color: var(--ui-subtle);
+  font-size: 0.72rem;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.classBtn:hover strong {
+  color: var(--ui-blue-strong);
+  text-decoration: underline;
+}
+
+.studentBtn:focus-visible,
+.classBtn:focus-visible {
+  border-radius: 4px;
+  outline: none;
+  box-shadow: var(--ui-focus);
+}
+
+/* Progress of the per-class loads (all-classes view). */
+.loadingLine {
+  display: grid;
+  grid-template-columns: max-content minmax(120px, 280px);
+  align-items: center;
+  gap: 12px;
+  color: var(--ui-muted);
+  font-size: 12.5px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
 }
 
 .miniBarWrap {

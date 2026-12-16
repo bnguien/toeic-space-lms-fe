@@ -217,10 +217,17 @@ export function TeacherClassesPage() {
       <>
         <SpaceGrid
           head={
-            <BarTitle
-              title="Lớp học"
-              context={summaries.data ? `${summaries.data.length} lớp` : undefined}
-            />
+            <>
+              <BarTitle
+                title="Lớp học"
+                context={summaries.data ? `${summaries.data.length} lớp` : undefined}
+              />
+              <BarActions>
+                <ButtonLink to="/teacher/gradebook" icon={<ClipboardList size={16} />}>
+                  Sổ điểm
+                </ButtonLink>
+              </BarActions>
+            </>
           }
           left={
             <DaySessions
