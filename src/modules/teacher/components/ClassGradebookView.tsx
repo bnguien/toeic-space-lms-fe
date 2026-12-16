@@ -1,6 +1,7 @@
 import { useState, type ReactNode } from "react";
 import { ArrowDown, ArrowUp, Download, Eye, EyeOff, RefreshCw } from "lucide-react";
 import { SpacePage } from "@/shared/components/Space";
+import { useDragScroll } from "@/shared/hooks/useDragScroll";
 import {
   Badge,
   Button,
@@ -74,6 +75,7 @@ export function ClassGradebookView({
   const [selectedStudent, setSelectedStudent] = useState<{ id: string; name: string } | null>(null);
   const [exporting, setExporting] = useState(false);
   const [actionError, setActionError] = useState<string | null>(null);
+  const dragScroll = useDragScroll<HTMLDivElement>();
 
   const queryParams = { search, filter, sort, dir, page, pageSize };
   const gradebook = useClassGradebook(classId, queryParams);
@@ -338,7 +340,7 @@ export function ClassGradebookView({
         />
       ) : (
         <div className={styles.tableCard}>
-          <div className={styles.tableScroll}>
+          <div className={styles.tableScroll} {...dragScroll}>
             <table className={styles.table}>
               <thead>
                 <tr>

@@ -121,13 +121,25 @@
   overflow: hidden;
 }
 
+/* The matrix scrolls inside its own box, as tall as the screen under the two bars, so the horizontal scrollbar and the
+   header row are always in reach; drag with the mouse to pan (useDragScroll). */
 .tableScroll {
-  overflow-x: auto;
+  max-height: calc(var(--vh, 100dvh) - var(--nav-h, 64px) - 56px - 32px);
+  overflow: auto;
+  overscroll-behavior: contain;
+  cursor: grab;
+}
+
+.tableScroll[data-dragging] {
+  cursor: grabbing;
+  user-select: none;
 }
 
 .table {
-  width: 100%;
-  border-collapse: collapse;
+  width: max-content;
+  min-width: 100%;
+  border-collapse: separate;
+  border-spacing: 0;
   font-size: 0.8rem;
 }
 
@@ -146,6 +158,9 @@
 }
 
 .table thead th {
+  position: sticky;
+  top: 0;
+  z-index: 2;
   height: 40px;
   background: var(--table-head, var(--ui-canvas));
   color: var(--ui-muted);
@@ -173,7 +188,7 @@
 }
 
 .table thead .stickyCol {
-  z-index: 3;
+  z-index: 4;
   background: var(--table-head, var(--ui-canvas));
 }
 
@@ -228,7 +243,7 @@
 .assignmentHead {
   display: grid;
   gap: 0.3rem;
-  min-width: 155px;
+  width: 210px;
   white-space: normal;
 }
 
