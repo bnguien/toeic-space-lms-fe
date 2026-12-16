@@ -290,6 +290,20 @@ export function readOptions(raw: unknown): OptionsBlock | null {
   return options.length ? { question: text(raw.question, 300), options } : null;
 }
 
+export const MAX_CHOICES = 5;
+export const MAX_CHOICE_LABEL = 40;
+
+/**
+ * The chips of a question the assistant asked back (`task.choices`: [{label, message}], at most 5, labels of at most
+ * 40 characters). `message` is the whole sentence sent as the teacher's next turn.
+ */
+export function readChoices(raw: unknown): BlockAction[] {
+  return readActions(raw, MAX_CHOICES).map((choice) => ({
+    label: choice.label.slice(0, MAX_CHOICE_LABEL),
+    message: choice.message,
+  }));
+}
+
 export function readLink(raw: unknown): LinkBlock | null {
   if (!isRecord(raw)) return null;
   const href = teacherPath(firstOf(raw, ["href", "to", "path", "url"]));

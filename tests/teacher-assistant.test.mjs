@@ -605,3 +605,54 @@ test("widget: sends page context, option chips and table actions send messages, 
     await server.close();
   }
 });
+
+test("a question asked back carries choice chips, live only on the newest turn", async () => {
+  const { readChoices } = await import("../src/modules/teacher/assistant/utils/teacherBlocks.ts");
+  const { choicesActive } =
+    await import("../src/modules/teacher/assistant/utils/assistantSession.ts");
+  const raw = [
+    { label: "TOEIC 650 Tối", message: "giao bài cho lớp TOEIC 650 Tối" },
+    { label: "L".repeat(70), message: "m2" },
+    { label: "", message: "bỏ" },
+    ...Array.from({ length: 6 }, (_, i) => ({ label: `Lớp ${i}`, message: `m-${i}` })),
+  ];
+  const choices = readChoices(raw);
+  assert.equal(choices.length, 5, "at most five chips");
+  assert.deepEqual(choices[0], raw[0]);
+  assert.equal(choices[1].label.length, 40);
+  assert.deepEqual(readChoices(undefined), [], "an older server sends none");
+
+  const timers = fakeTimers();
+  const asked = [];
+  let turn = 0;
+  const api = {
+    ask: async (text) => {
+      asked.push(text);
+      turn += 1;
+      return { taskId: `t-${turn}`, reply: "", route: "", question: "", options: [] };
+    },
+    task: async (id) =>
+      id === "t-1"
+        ? { status: "done", resultLines: ["Thầy/cô muốn giao bài cho lớp nào ạ?"], choices }
+        : { status: "done", resultLines: ["Thầy/cô muốn giao phần nào ạ?"] },
+    approvals: async () => [],
+    decide: async () => {},
+  };
+  const session = new AssistantSession({ api, describeError: () => "lỗi", ...timers });
+  await session.send("giao bài", { path: "/teacher" });
+  if (timers.pending()) await timers.runNext();
+  await settle();
+  let { messages, busy } = session.getState();
+  assert.equal(messages[1].text, "Thầy/cô muốn giao bài cho lớp nào ạ?");
+  assert.deepEqual(messages[1].choices, choices);
+  assert.equal(choicesActive(messages, messages[1].id, busy), true);
+  assert.equal(choicesActive(messages, messages[1].id, true), false, "not while a request runs");
+
+  await session.send(messages[1].choices[0].message, { path: "/teacher" });
+  if (timers.pending()) await timers.runNext();
+  await settle();
+  ({ messages, busy } = session.getState());
+  assert.equal(asked[1], "giao bài cho lớp TOEIC 650 Tối", "the chip's message is the next turn");
+  assert.equal(choicesActive(messages, messages[1].id, busy), false, "a newer turn retires them");
+  assert.equal(messages[3].choices, undefined);
+});
