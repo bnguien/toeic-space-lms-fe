@@ -24,6 +24,13 @@ import styles from "./TeacherAssistant.module.css";
 
 const highlight = (text: string) => <Highlighted text={text} />;
 
+/** Text without markdown marks or extra spaces, to compare what was already said. */
+const plainOf = (text: string) =>
+  text
+    .replace(/[*_`#>]/g, "")
+    .replace(/\s+/g, " ")
+    .trim();
+
 export function OptionChips({
   options,
   question,
@@ -237,6 +244,12 @@ export function TeacherAnswer({
   items?: ChangeItem[];
 }) {
   const segments = useMemo(() => splitTeacherAnswer(tidyAnswer(text)), [text]);
+  // the model often repeats its question inside [[options:]]: shown once, as the text above the chips
+  const said = useMemo(
+    () =>
+      plainOf(segments.map((segment) => (segment.kind === "markup" ? segment.text : "")).join(" ")),
+    [segments],
+  );
   return (
     <div className={styles.answer}>
       {segments.map((segment, index) => {
@@ -249,6 +262,7 @@ export function TeacherAnswer({
                 tone={tone}
                 onNavigate={onNavigate}
                 decorate={tone === "error" ? undefined : highlight}
+                variant="flat"
               />
             );
           case "table":
@@ -258,7 +272,11 @@ export function TeacherAnswer({
               <OptionChips
                 key={index}
                 options={segment.options.options}
-                question={segment.options.question}
+                question={
+                  segment.options.question && !said.includes(plainOf(segment.options.question))
+                    ? plainOf(segment.options.question)
+                    : undefined
+                }
                 disabled={busy}
                 onPick={onSend}
               />
