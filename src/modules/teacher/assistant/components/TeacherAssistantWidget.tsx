@@ -37,6 +37,7 @@ import type {
 } from "../utils/assistantSession";
 import { traceLabel } from "../utils/answerTrace";
 import { choicesActive } from "../utils/assistantSession";
+import { isGenericStep, waitingHint } from "../utils/waitingHint";
 import {
   PANEL_DEFAULT,
   PANEL_MAX,
@@ -61,6 +62,16 @@ const SUGGESTIONS = [
   "Em nào đang cần hỗ trợ thêm?",
 ];
 
+function useElapsed(): number {
+  const [started] = useState(() => Date.now());
+  const [now, setNow] = useState(started);
+  useEffect(() => {
+    const timer = window.setInterval(() => setNow(Date.now()), 1000);
+    return () => window.clearInterval(timer);
+  }, []);
+  return now - started;
+}
+
 function Typing() {
   return (
     <div className={styles.typing} role="status" aria-label="Trợ lý đang xử lý">
@@ -71,9 +82,24 @@ function Typing() {
   );
 }
 
-/** What a running task is doing (Docs/25 §7.11): finished steps ticked, the current one moving. */
-function WorkSteps({ steps }: { steps: string[] }) {
+/** What a running task is doing (Docs/25 §7.11): finished steps ticked, the current one moving, and a reassuring
+ * line that changes as time goes by (owner 16/12: never stuck on "Đang suy nghĩ"). */
+function Waiting({ steps }: { steps?: string[] }) {
+  const hint = waitingHint(useElapsed());
+  if (!steps || steps.length === 0) {
+    return hint ? (
+      <ol className={styles.workSteps} role="status" aria-live="polite" aria-label="Trợ lý đang xử lý">
+        <li data-current="">
+          <Loader2 size={13} aria-hidden="true" className={styles.workSpin} />
+          <span>{hint}</span>
+        </li>
+      </ol>
+    ) : (
+      <Typing />
+    );
+  }
   const current = steps.length - 1;
+  const swap = hint !== null && isGenericStep(steps[current]);
   return (
     <ol className={styles.workSteps} role="status" aria-live="polite" aria-label="Trợ lý đang xử lý">
       {steps.map((step, index) => (
@@ -83,9 +109,10 @@ function WorkSteps({ steps }: { steps: string[] }) {
           ) : (
             <Check size={13} aria-hidden="true" />
           )}
-          <span>{step}</span>
+          <span>{index === current && swap ? hint : step}</span>
         </li>
       ))}
+      {hint && !swap && <li className={styles.waitHint}>{hint}</li>}
     </ol>
   );
 }
@@ -286,7 +313,7 @@ export function TeacherAssistantWidget({
               onNavigate={navigate}
             />
           )}
-          {message.steps && message.steps.length > 0 ? <WorkSteps steps={message.steps} /> : <Typing />}
+          <Waiting steps={message.steps} />
         </>
       ) : (
         <>
