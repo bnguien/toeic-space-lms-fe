@@ -510,3 +510,38 @@
   clip: rect(0 0 0 0);
   white-space: nowrap;
 }
+
+/* ── Flat variant (teacher assistant, owner 16/12): text flows like a document, data sits in square cards ── */
+.bubbles[data-variant="flat"] {
+  align-items: stretch;
+  gap: 12px;
+}
+.bubbles[data-variant="flat"] .bubble {
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  font-size: 14.5px;
+  line-height: 1.7;
+}
+.bubbles[data-variant="flat"] .bubble[data-tone="error"] {
+  padding: 10px 12px;
+  border-left: 3px solid var(--ui-rose-line);
+  background: var(--ui-rose-soft);
+}
+.bubbles[data-variant="flat"] .stat,
+.bubbles[data-variant="flat"] .chart,
+.bubbles[data-variant="flat"] .tableWrap {
+  border: 1px solid var(--ui-line);
+  border-radius: 0;
+  background: var(--ui-surface);
+}
+.bubbles[data-variant="flat"] .chart {
+  padding: 12px 14px;
+}
+.bubbles[data-variant="flat"] .stats {
+  gap: 0;
+}
+.bubbles[data-variant="flat"] .stats .stat + .stat {
+  border-left: 0;
+}

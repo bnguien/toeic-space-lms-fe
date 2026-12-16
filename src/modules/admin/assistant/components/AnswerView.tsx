@@ -235,6 +235,7 @@ export function AnswerView({
   tone,
   onNavigate,
   decorate,
+  variant,
 }: {
   text: string;
   tone?: "error";
@@ -242,11 +243,13 @@ export function AnswerView({
   onNavigate?: () => void;
   /** Renders each plain text run (React nodes only; the text is never parsed as HTML). */
   decorate?: (text: string) => ReactNode;
+  /** "flat": text flows on the page (no bubble), charts / tables / stats in square cards (teacher assistant). */
+  variant?: "flat";
 }) {
   const sections = useMemo(() => parseAnswer(text), [text]);
   return (
     <DecorateText.Provider value={decorate ?? null}>
-      <div className={styles.bubbles}>
+      <div className={styles.bubbles} data-variant={variant}>
         {sections.map((section, index) => (
           <section
             key={index}
