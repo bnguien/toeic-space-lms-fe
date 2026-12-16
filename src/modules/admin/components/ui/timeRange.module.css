@@ -1,0 +1,39 @@
+/* The admin time-range picker (24 giờ · 7 ngày · …), themed by AdminPage. */
+
+.ranges {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 2px;
+  padding: 3px;
+  border: 1px solid var(--ui-line);
+  border-radius: 9px;
+  background: var(--ui-canvas);
+}
+
+.ranges button {
+  min-height: 28px;
+  padding: 0 10px;
+  border: none;
+  border-radius: 6px;
+  background: none;
+  color: var(--ui-muted);
+  font: inherit;
+  font-size: 12px;
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.ranges button:hover {
+  color: var(--ui-text);
+}
+
+.ranges button[aria-checked="true"] {
+  background: var(--theme-fill, var(--ui-blue));
+  color: #fff;
+}
+
+.ranges button:focus-visible {
+  outline: none;
+  box-shadow: var(--ui-focus);
+}

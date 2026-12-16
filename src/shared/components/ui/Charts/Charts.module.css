@@ -1,44 +1,4 @@
-/* Charts follow the page theme (--theme-* variables set by AdminPage). */
-
-/* ---------- Range picker ---------- */
-
-.ranges {
-  display: inline-flex;
-  flex-wrap: wrap;
-  gap: 2px;
-  padding: 3px;
-  border: 1px solid var(--ui-line);
-  border-radius: 9px;
-  background: var(--ui-canvas);
-}
-
-.ranges button {
-  min-height: 28px;
-  padding: 0 10px;
-  border: none;
-  border-radius: 6px;
-  background: none;
-  color: var(--ui-muted);
-  font: inherit;
-  font-size: 12px;
-  font-weight: 600;
-  white-space: nowrap;
-  cursor: pointer;
-}
-
-.ranges button:hover {
-  color: var(--ui-text);
-}
-
-.ranges button[aria-checked="true"] {
-  background: var(--theme-fill);
-  color: #fff;
-}
-
-.ranges button:focus-visible {
-  outline: none;
-  box-shadow: var(--ui-focus);
-}
+/* Charts follow the page theme (--theme-* set by AdminPage); elsewhere (Space shell) they fall back to the --ui-* blue. */
 
 /* ---------- Trend ---------- */
 
@@ -197,7 +157,7 @@
 }
 
 .xAxis span[data-last="true"] {
-  color: var(--theme-strong);
+  color: var(--theme-strong, var(--ui-blue-strong));
   font-weight: 700;
 }
 
@@ -246,7 +206,7 @@
 }
 
 .trendLegend small[data-direction="up"] {
-  color: var(--theme-strong);
+  color: var(--theme-strong, var(--ui-blue-strong));
 }
 
 /* ---------- Shares ---------- */
@@ -847,4 +807,41 @@
   from {
     opacity: 0;
   }
+}
+
+/* Reference line (BarChart, LineChart): a dashed guide such as the average, labelled on the right. */
+
+.reference {
+  position: absolute;
+  right: 0;
+  left: 0;
+  z-index: 1;
+  height: 0;
+  border-top: 1px dashed var(--ui-muted);
+  pointer-events: none;
+}
+
+.reference em {
+  position: absolute;
+  right: 0;
+  bottom: 2px;
+  padding: 0 4px;
+  border-radius: 4px;
+  background: color-mix(in srgb, var(--chart-surface, var(--ui-surface)) 85%, transparent);
+  color: var(--ui-muted);
+  font-size: 11px;
+  font-style: normal;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+/* Wide bars (histograms, a handful of categories): most of the band, still a gap between bars. */
+.figure[data-bars="wide"] .bar {
+  flex-basis: 72%;
+  max-width: 96px;
+}
+
+.figure[data-bars="wide"] .stack {
+  width: min(96px, 72%);
 }

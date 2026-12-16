@@ -1,7 +1,9 @@
 import { useState, type CSSProperties } from "react";
 
-import styles from "./charts.module.css";
-import { formatCompact, formatNumber, withUnit } from "./numberFormat";
+import { formatCompact, formatNumber, withUnit } from "@/shared/utils/numberFormat";
+
+import { referenceText, type ChartReference } from "./chartText";
+import styles from "./Charts.module.css";
 
 const number = formatNumber;
 const cssVars = (vars: Record<string, string | number>) => vars as CSSProperties;
@@ -14,8 +16,15 @@ function niceStep(max: number) {
   return Math.max(1, (fraction <= 1 ? 1 : fraction <= 2 ? 2 : fraction <= 5 ? 5 : 10) * power);
 }
 
-/** Value axis: four to five round ticks that cover the largest value. */
-function valueScale(max: number) {
+/**
+ * Value axis: four to five round ticks that cover the largest value. A fixed `domain` (100 for
+ * percentages) is used whenever the data fit under it, so charts of the same measure line up.
+ */
+function valueScale(max: number, domain?: number) {
+  if (domain && domain > 0 && max <= domain) {
+    const step = domain / 4;
+    return { top: domain, ticks: [0, step, step * 2, step * 3, domain] };
+  }
   const step = niceStep(max);
   const top = Math.max(step * 4, step * Math.ceil(max / step));
   const ticks = Array.from({ length: Math.round(top / step) + 1 }, (_, index) => index * step);
@@ -286,9 +295,20 @@ export interface ChartSeries {
 }
 
 export interface ChartDatum {
+  /** Short axis label. */
   label: string;
+  /** Full name for the tooltip and assistive technology, when the axis label is shortened. */
+  tooltip?: string;
   values: Record<string, number | null>;
 }
+
+export type { ChartReference } from "./chartText";
+
+const pointName = (point: ChartDatum) => point.tooltip ?? point.label;
+
+/** Axis ticks: compact figures; percentages carry their sign ("25%"). */
+const tickText = (tick: number, unit?: string) =>
+  unit === "%" ? `${formatCompact(tick)}%` : formatCompact(tick);
 
 export interface LegendItem {
   key: string;
@@ -315,7 +335,7 @@ function summarize(label: string, series: ChartSeries[], data: ChartDatum[], uni
     .slice(0, MAX_SUMMARY_POINTS)
     .map(
       (point) =>
-        `${point.label}: ${series
+        `${pointName(point)}: ${series
           .map((item) => `${item.name} ${withUnit(point.values[item.key], unit)}`)
           .join(", ")}`,
     );
@@ -403,6 +423,28 @@ export function ChartLegend({
   );
 }
 
+/** Dashed reference line across a vertical plot, labelled at its right end unless hidden. */
+function ReferenceLine({
+  reference,
+  top,
+  unit,
+}: {
+  reference: ChartReference;
+  top: number;
+  unit?: string;
+}) {
+  if (reference.value < 0 || reference.value > top) return null;
+  return (
+    <span
+      className={styles.reference}
+      style={{ bottom: `${(reference.value / top) * 100}%` }}
+      aria-hidden="true"
+    >
+      {!reference.hideLabel && <em>{referenceText(reference, unit)}</em>}
+    </span>
+  );
+}
+
 interface BarChartProps {
   series: ChartSeries[];
   data: ChartDatum[];
@@ -411,6 +453,12 @@ interface BarChartProps {
   stacked?: boolean;
   /** Plot height of a vertical chart; horizontal charts grow with their rows. */
   height?: number;
+  /** Fixed top of the value axis when the data fit under it (100 for percentages). */
+  max?: number;
+  /** Dashed guide across a vertical chart, e.g. the average. */
+  reference?: ChartReference;
+  /** "wide": bars fill most of their band, for histograms and few categories. */
+  barWidth?: "thin" | "wide";
   label: string;
 }
 
@@ -426,6 +474,9 @@ export function BarChart({
   layout = "vertical",
   stacked = false,
   height = 200,
+  max,
+  reference,
+  barWidth = "thin",
   label,
 }: BarChartProps) {
   const [hovered, setHovered] = useState<number | null>(null);
@@ -435,7 +486,7 @@ export function BarChart({
       ? series.reduce((sum, item) => sum + positive(point.values[item.key]), 0)
       : Math.max(0, ...series.map((item) => positive(point.values[item.key]))),
   );
-  const { top, ticks } = valueScale(Math.max(0, ...totals));
+  const { top, ticks } = valueScale(Math.max(0, ...totals), max);
   const size = (value: number | null | undefined) => (positive(value) / top) * 100;
   const single = series.length === 1;
   const peak =
@@ -459,7 +510,7 @@ export function BarChart({
         <span
           key={index}
           tabIndex={0}
-          aria-label={`${point.label}: ${series
+          aria-label={`${pointName(point)}: ${series
             .map((item) => `${item.name} ${withUnit(point.values[item.key], unit)}`)
             .join(", ")}`}
           onMouseEnter={() => setHovered(index)}
@@ -557,7 +608,7 @@ export function BarChart({
               <ChartTooltip
                 left={Math.min(100, size(totals[hovered]))}
                 top={(hovered / data.length) * 100}
-                title={data[hovered].label}
+                title={pointName(data[hovered])}
                 rows={tooltipRows(series, colors, data[hovered], unit)}
               />
             )}
@@ -585,12 +636,13 @@ export function BarChart({
     <figure
       className={styles.figure}
       aria-label={label}
+      data-bars={barWidth === "wide" ? "wide" : undefined}
       style={cssVars({ "--chart-height": `${height}px`, "--k": series.length })}
     >
       <div className={styles.trend}>
         <div className={styles.yAxis} aria-hidden="true">
           {[...ticks].reverse().map((tick) => (
-            <span key={tick}>{formatCompact(tick)}</span>
+            <span key={tick}>{tickText(tick, unit)}</span>
           ))}
         </div>
         <div className={styles.plot}>
@@ -651,16 +703,17 @@ export function BarChart({
                 )}
                 {index === peak && (
                   <em className={styles.columnValue} style={{ bottom: `${size(totals[index])}%` }}>
-                    {formatCompact(totals[index])}
+                    {tickText(totals[index], unit)}
                   </em>
                 )}
               </div>
             ))}
           </div>
+          {reference && <ReferenceLine reference={reference} top={top} unit={unit} />}
           {hovered !== null && (
             <ChartTooltip
               left={((hovered + 0.5) / data.length) * 100}
-              title={data[hovered].label}
+              title={pointName(data[hovered])}
               rows={tooltipRows(series, colors, data[hovered], unit)}
             />
           )}
@@ -671,7 +724,7 @@ export function BarChart({
             <span
               key={index}
               data-hidden={index % labelEvery === 0 ? undefined : "true"}
-              title={point.label}
+              title={pointName(point)}
             >
               {point.label}
             </span>
@@ -699,7 +752,9 @@ function runs(values: (number | null)[]) {
 
 /**
  * Lines (or washed areas) by category. Shares the frame of TrendChart; missing values break
- * the line, and up to 16 points every point gets a marker.
+ * the line, and up to 16 points every point gets a marker. With `points="band"` each point sits
+ * in the middle of its category band, exactly where a BarChart of the same data puts its bar, so
+ * a bar/line switch keeps the axis still.
  */
 export function LineChart({
   series,
@@ -707,6 +762,9 @@ export function LineChart({
   unit,
   area = false,
   height = 200,
+  max,
+  reference,
+  points: placement = "edge",
   label,
 }: {
   series: ChartSeries[];
@@ -714,6 +772,12 @@ export function LineChart({
   unit?: string;
   area?: boolean;
   height?: number;
+  /** Fixed top of the value axis when the data fit under it (100 for percentages). */
+  max?: number;
+  /** Dashed guide across the plot, e.g. the average. */
+  reference?: ChartReference;
+  /** "edge": first and last point on the plot edges; "band": centred in category bands. */
+  points?: "edge" | "band";
   label: string;
 }) {
   const [hovered, setHovered] = useState<number | null>(null);
@@ -721,10 +785,17 @@ export function LineChart({
   const colors = series.map((item, index) => seriesColor(item, index, series.length));
   const { top, ticks } = valueScale(
     Math.max(0, ...data.flatMap((point) => series.map((item) => positive(point.values[item.key])))),
+    max,
   );
-  const x = (index: number) => (count > 1 ? (index / (count - 1)) * 100 : 50);
+  const band = placement === "band";
+  const x = (index: number) =>
+    band
+      ? ((index + 0.5) / Math.max(1, count)) * 100
+      : count > 1
+        ? (index / (count - 1)) * 100
+        : 50;
   const y = (value: number | null | undefined) => 100 - (positive(value) / top) * 100;
-  const labelEvery = Math.max(1, Math.ceil(count / 8));
+  const labelEvery = Math.max(1, Math.ceil(count / (band ? 12 : 8)));
   const dotted = count <= DOTTED_POINTS;
   const single = series.length === 1;
 
@@ -737,7 +808,7 @@ export function LineChart({
       <div className={styles.trend}>
         <div className={styles.yAxis} aria-hidden="true">
           {[...ticks].reverse().map((tick) => (
-            <span key={tick}>{formatCompact(tick)}</span>
+            <span key={tick}>{tickText(tick, unit)}</span>
           ))}
         </div>
 
@@ -806,6 +877,8 @@ export function LineChart({
               ),
             )}
 
+          {reference && <ReferenceLine reference={reference} top={top} unit={unit} />}
+
           {hovered !== null && (
             <>
               <span className={styles.guide} style={{ left: `${x(hovered)}%` }} />
@@ -826,19 +899,19 @@ export function LineChart({
               )}
               <ChartTooltip
                 left={x(hovered)}
-                title={data[hovered].label}
+                title={pointName(data[hovered])}
                 rows={tooltipRows(series, colors, data[hovered], unit)}
                 mark="line"
               />
             </>
           )}
 
-          <div className={styles.hits} onMouseLeave={() => setHovered(null)}>
+          <div className={band ? styles.bands : styles.hits} onMouseLeave={() => setHovered(null)}>
             {data.map((point, index) => (
               <span
                 key={index}
                 tabIndex={0}
-                aria-label={`${point.label}: ${series
+                aria-label={`${pointName(point)}: ${series
                   .map((item) => `${item.name} ${withUnit(point.values[item.key], unit)}`)
                   .join(", ")}`}
                 onMouseEnter={() => setHovered(index)}
@@ -849,22 +922,36 @@ export function LineChart({
           </div>
         </div>
 
-        <div className={styles.xAxis} aria-hidden="true">
-          {data.map((point, index) => {
-            const last = index === count - 1;
-            const shown = last || (count - 1 - index) % labelEvery === 0;
-            return (
+        {band ? (
+          <div className={styles.columnAxis} aria-hidden="true">
+            {data.map((point, index) => (
               <span
                 key={index}
-                style={{ left: `${x(index)}%` }}
-                data-hidden={shown ? undefined : "true"}
-                data-edge={index === 0 ? "start" : last ? "end" : undefined}
+                data-hidden={index % labelEvery === 0 ? undefined : "true"}
+                title={pointName(point)}
               >
                 {point.label}
               </span>
-            );
-          })}
-        </div>
+            ))}
+          </div>
+        ) : (
+          <div className={styles.xAxis} aria-hidden="true">
+            {data.map((point, index) => {
+              const last = index === count - 1;
+              const shown = last || (count - 1 - index) % labelEvery === 0;
+              return (
+                <span
+                  key={index}
+                  style={{ left: `${x(index)}%` }}
+                  data-hidden={shown ? undefined : "true"}
+                  data-edge={index === 0 ? "start" : last ? "end" : undefined}
+                >
+                  {point.label}
+                </span>
+              );
+            })}
+          </div>
+        )}
       </div>
       {!single && (
         <ChartLegend
