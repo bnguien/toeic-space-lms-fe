@@ -8,6 +8,24 @@ export {
   type ButtonProps,
   type IconButtonProps,
 } from "./Button/Button";
+export {
+  BarChart,
+  Breakdown,
+  ChartLegend,
+  DonutChart,
+  LineChart,
+  SegmentBar,
+  TrendChart,
+  TrendLegend,
+  type BreakdownRow,
+  type ChartDatum,
+  type ChartReference,
+  type ChartSeries,
+  type DonutSlice,
+  type LegendItem as ChartLegendItem,
+  type Segment,
+  type TrendSeries,
+} from "./Charts/Charts";
 export { Card, type CardPadding, type CardProps, type CardVariant } from "./Card/Card";
 export { ChoiceGrid, type ChoiceGridProps, type ChoiceOption } from "./ChoiceGrid/ChoiceGrid";
 export { DataTable, type Column, type DataTableProps } from "./DataTable/DataTable";
