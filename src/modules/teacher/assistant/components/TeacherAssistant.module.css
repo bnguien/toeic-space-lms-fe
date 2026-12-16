@@ -882,3 +882,24 @@
     transform: rotate(360deg);
   }
 }
+
+/* Demo badge: how an answer was made (VITE_ASSISTANT_TRACE). */
+.traceBadge {
+  align-self: flex-start;
+  margin-top: 4px;
+  padding: 1px 8px;
+  border-radius: 999px;
+  font-size: 11px;
+  line-height: 18px;
+  color: var(--as-muted);
+  background: color-mix(in srgb, var(--as-muted) 10%, transparent);
+  font-variant-numeric: tabular-nums;
+}
+
+.traceBadge[data-tier="recipe"],
+.traceBadge[data-tier="chip"],
+.traceBadge[data-tier="cache"],
+.traceBadge[data-tier="template"] {
+  color: var(--as-blue);
+  background: color-mix(in srgb, var(--as-blue) 10%, transparent);
+}
