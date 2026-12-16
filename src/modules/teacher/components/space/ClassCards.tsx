@@ -98,22 +98,22 @@ export function ClassCards({
               }
               chips={[
                 <>
-                  <b>{item.studentCount}</b> học viên
+                  <b>{item.studentCount}</b> HV
                 </>,
                 <>
-                  <b>{work?.count ?? "–"}</b> bài tuần này
+                  <b>{work?.count ?? "–"}</b> bài/tuần
                   {work && work.count > 0 && !work.allDone ? " · chưa xong" : ""}
                 </>,
                 <>
                   <b>
                     {item.sessionsTaught}/{item.sessionsPlanned}
                   </b>{" "}
-                  buổi đã dạy
+                  buổi
                 </>,
               ]}
               footer={
                 <span data-tone={next.today ? "today" : undefined}>
-                  <CalendarDays size={15} aria-hidden="true" /> {next.text}
+                  <CalendarDays size={13} aria-hidden="true" /> {next.text}
                 </span>
               }
               action="Mở lớp"
