@@ -34,6 +34,7 @@ import type {
   SessionTiming,
   TeacherAssistantPort,
 } from "../utils/assistantSession";
+import { choicesActive } from "../utils/assistantSession";
 import {
   PANEL_DEFAULT,
   PANEL_MAX,
@@ -270,6 +271,13 @@ export function TeacherAssistantWidget({
             <OptionChips
               options={message.options.map((option) => ({ label: option, message: option }))}
               disabled={busy}
+              onPick={send}
+            />
+          )}
+          {message.choices && message.choices.length > 0 && (
+            <OptionChips
+              options={message.choices}
+              disabled={!choicesActive(messages, message.id, busy)}
               onPick={send}
             />
           )}

@@ -6,6 +6,7 @@
 import type { DecisionBody } from "./approvalModel.ts";
 import {
   changesOf,
+  type BlockAction,
   type ApprovalView,
   type TeacherChange,
   type TeacherPageContext,
@@ -22,12 +23,26 @@ export interface AssistantReply {
 export interface AssistantTaskState {
   status: string;
   resultLines: string[];
+  /** Chips of a question asked back; absent on older servers. */
+  choices?: BlockAction[];
 }
 
 /** One earlier turn of THIS widget's conversation, sent as data so a follow-up ("còn lớp kia?") is understood. */
 export interface ChatTurn {
   role: "user" | "assistant";
   text: string;
+}
+
+/**
+ * Whether a turn's choice chips can still be clicked: only on the newest turn, and not while a request runs. Clicking
+ * one adds a turn, so the chips it belonged to go inactive at once.
+ */
+export function choicesActive(
+  messages: readonly ChatMessage[],
+  messageId: string,
+  busy: boolean,
+): boolean {
+  return !busy && messages.length > 0 && messages[messages.length - 1].id === messageId;
 }
 
 export const HISTORY_TURNS = 6;
@@ -54,6 +69,8 @@ export interface ChatMessage {
   text: string;
   status: MessageStatus;
   options?: string[];
+  /** Chips under an assistant turn that asked back; a click sends `message` as the next turn. */
+  choices?: BlockAction[];
   taskId?: string;
   /** When the turn was sent / answered (epoch ms), shown faintly on hover. */
   at?: number;
@@ -335,7 +352,7 @@ export class AssistantSession {
       this.finish(
         active.messageId,
         status === "done" && text
-          ? { status: "done", text }
+          ? { status: "done", text, ...(task.choices?.length ? { choices: task.choices } : {}) }
           : { status: "error", text: text || MESSAGES.noAnswer },
       );
       void this.refreshApprovals();

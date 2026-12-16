@@ -7,7 +7,7 @@ import type {
   ChatTurn,
   TeacherAssistantPort,
 } from "../utils/assistantSession";
-import { readApprovals, type TeacherPageContext } from "../utils/teacherBlocks";
+import { readApprovals, readChoices, type TeacherPageContext } from "../utils/teacherBlocks";
 
 /**
  * Teacher assistant widget. The Identity API forwards to SeasonedAgents for the signed-in teacher (acting role
@@ -47,6 +47,7 @@ const taskSchema = z
         .array(z.string())
         .nullish()
         .transform((value) => value ?? []),
+      choices: z.unknown().transform(readChoices),
     }),
   })
   .transform(({ task }) => task);
