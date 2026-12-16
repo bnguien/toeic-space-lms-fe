@@ -1,29 +1,37 @@
-import { useState, type ReactNode } from "react";
-import { ArrowDown, ArrowUp, Download, Eye, EyeOff, RefreshCw } from "lucide-react";
+import { useMemo, useState, type ReactNode } from "react";
+import { ClipboardPen, Download, Eye, EyeOff, RefreshCw } from "lucide-react";
+import { useNavigate } from "react-router-dom";
+import type { SelectOption } from "@/shared/components/Select";
+import { Select } from "@/shared/components/Select";
 import { SpacePage } from "@/shared/components/Space";
 import { useDragScroll } from "@/shared/hooks/useDragScroll";
+import { dayMonthText } from "@/shared/utils/datetime";
 import {
   Badge,
   Button,
   ButtonLink,
+  ChartPanel,
   DataToolbar,
   EmptyState,
+  IconButton,
   Pagination,
+  Tooltip,
 } from "@/shared/components/ui";
 import { gradebookApi } from "../api/gradebook.api";
 import { useClassGradebook, useToggleGradebookPublication } from "../hooks/useGradebook";
 import type {
+  GradebookAssignment,
   GradebookFilter,
   GradebookRow,
   GradebookSort,
   GradebookSortDir,
 } from "../types/gradebook.types";
+import { gradebookMetrics } from "../utils/gradebookCharts";
 import {
   cellStatusLabel,
   cellStatusTone,
   classStatusLabels,
   formatCellDetail,
-  formatDate,
   formatPercent,
   gradebookErrorMessage,
   gradingStatusLabels,
@@ -42,13 +50,40 @@ interface ClassGradebookViewProps {
    * title, context and actions (Xuất Excel) to the bar instead of drawing its own banner.
    */
   renderHead?: (bar: { title: string; context?: string; actions?: ReactNode }) => ReactNode;
+  /** Classes to switch between (teacher portal); shown in the chart header and the filters. */
+  classOptions?: SelectOption[];
+  onClassChange?: (classId: string) => void;
 }
 
 const filterOptions: { value: Exclude<GradebookFilter, "all">; label: string }[] = [
   { value: "overdue", label: "Có bài quá hạn" },
   { value: "incomplete", label: "Chưa hoàn thành hết" },
-  { value: "lowAttendance", label: "Chuyên cần < 80%" },
+  { value: "lowAttendance", label: "Chuyên cần dưới 80%" },
 ];
+
+const dirOptions: { value: GradebookSortDir; label: string }[] = [
+  { value: "asc", label: "Tăng dần" },
+  { value: "desc", label: "Giảm dần" },
+];
+
+/** "Hạn 18/12 · TB 65%" (the year only when it is not this year). */
+function assignmentMeta(assignment: GradebookAssignment) {
+  const due = assignment.dueAt ? `Hạn ${dayMonthText(assignment.dueAt)}` : "Không hạn";
+  const figure =
+    assignment.kind === "FileAssignment"
+      ? `Tối đa ${(assignment.maxScore ?? 100).toLocaleString("vi-VN")}`
+      : `TB ${formatPercent(assignment.averagePercent)}`;
+  return `${due} · ${figure}`;
+}
+
+/** Who sees the scores: a small eye with the answer on hover. */
+function visibilityStatus(assignment: GradebookAssignment) {
+  if (!assignment.requiresPublication)
+    return { label: "Học viên tự thấy điểm", tone: "auto", icon: <Eye size={13} /> };
+  return assignment.isPublished
+    ? { label: "Đã công bố điểm", tone: "published", icon: <Eye size={13} /> }
+    : { label: "Chưa công bố điểm", tone: "hidden", icon: <EyeOff size={13} /> };
+}
 
 const sortOptions: { value: GradebookSort; label: string }[] = [
   { value: "name", label: "Tên học viên" },
@@ -64,6 +99,8 @@ export function ClassGradebookView({
   backTo,
   backLabel = "Quay lại",
   renderHead,
+  classOptions,
+  onClassChange,
 }: ClassGradebookViewProps) {
   const [search, setSearch] = useState("");
   const [filter, setFilter] = useState<GradebookFilter>("all");
@@ -76,6 +113,7 @@ export function ClassGradebookView({
   const [exporting, setExporting] = useState(false);
   const [actionError, setActionError] = useState<string | null>(null);
   const dragScroll = useDragScroll<HTMLDivElement>();
+  const navigate = useNavigate();
 
   const queryParams = { search, filter, sort, dir, page, pageSize };
   const gradebook = useClassGradebook(classId, queryParams);
@@ -84,6 +122,7 @@ export function ClassGradebookView({
   const data = gradebook.data;
   const err = gradebook.isError ? gradebookErrorMessage(gradebook.error) : null;
   const totalPages = data ? Math.max(1, Math.ceil(data.total / data.pageSize)) : 1;
+  const metrics = useMemo(() => (data ? gradebookMetrics(data) : []), [data]);
 
   const handleSearchChange = (value: string) => {
     setSearch(value);
@@ -100,8 +139,8 @@ export function ClassGradebookView({
     setPage(1);
   };
 
-  const handleToggleDir = () => {
-    setDir((prev) => (prev === "asc" ? "desc" : "asc"));
+  const handleDirChange = (next: GradebookSortDir) => {
+    setDir(next);
     setPage(1);
   };
 
@@ -192,6 +231,14 @@ export function ClassGradebookView({
 
   const hasFilters = search.trim().length > 0 || filter !== "all";
 
+  // The class switch lists the current class even when it is not among the options loaded.
+  const classChoices =
+    classOptions && onClassChange
+      ? classOptions.some((option) => option.value === classId)
+        ? classOptions
+        : [{ value: classId, label: `${data.class.code} · ${data.class.name}` }, ...classOptions]
+      : undefined;
+
   const banner = !renderHead && (
     <div className={styles.classBanner}>
       <div>
@@ -217,51 +264,36 @@ export function ClassGradebookView({
     <div className={styles.container} data-page={renderHead ? "" : undefined}>
       {banner}
 
-      <dl className={styles.kpiGrid}>
-        <div className={styles.kpiCard}>
-          <dt className={styles.kpiLabel}>Sĩ số</dt>
-          <dd className={styles.kpiValue}>{data.summary.studentCount}</dd>
-        </div>
-        <div className={styles.kpiCard}>
-          <dt className={styles.kpiLabel}>Điểm TB lớp</dt>
-          <dd className={styles.kpiValue}>{formatPercent(data.summary.averagePercent)}</dd>
-        </div>
-        <div className={styles.kpiCard}>
-          <dt className={styles.kpiLabel}>Hoàn thành bài tập</dt>
-          <dd className={styles.kpiValue}>{formatPercent(data.summary.completionRate)}</dd>
-        </div>
-        <div className={styles.kpiCard}>
-          <dt className={styles.kpiLabel}>Lượt bài quá hạn</dt>
-          <dd
-            className={`${styles.kpiValue} ${data.summary.overdueCount > 0 ? styles.kpiDanger : ""}`}
-          >
-            {data.summary.overdueCount}
-          </dd>
-        </div>
-        <div className={styles.kpiCard}>
-          <dt className={styles.kpiLabel}>Chuyên cần lớp</dt>
-          <dd
-            className={`${styles.kpiValue} ${
-              data.summary.attendanceRate != null && data.summary.attendanceRate < 80
-                ? styles.kpiDanger
-                : ""
-            }`}
-          >
-            {formatPercent(data.summary.attendanceRate)}
-          </dd>
-        </div>
-      </dl>
+      <ChartPanel
+        title="Biểu đồ lớp"
+        storageKey="teacher.gradebook"
+        metrics={metrics}
+        emptyDescription="Số liệu sẽ hiện khi lớp có bài tập và bài nộp."
+        controls={
+          classChoices && (
+            <Select
+              aria-label="Lớp"
+              value={classId}
+              options={classChoices}
+              onChange={(value) => value && value !== classId && onClassChange?.(value)}
+            />
+          )
+        }
+      />
 
       <DataToolbar
         className={styles.toolbar}
         search={search}
         onSearch={handleSearchChange}
         placeholder="Tìm tên hoặc email học viên"
-        inlineFilters
+        filterButton
         filters={[
+          ...(classChoices
+            ? [{ key: "class", label: "Lớp", value: classId, options: classChoices, scope: true }]
+            : []),
           {
             key: "filter",
-            label: "Lọc học viên",
+            label: "Học viên",
             value: filter === "all" ? "" : filter,
             options: [{ value: "", label: "Tất cả học viên" }, ...filterOptions],
           },
@@ -271,28 +303,31 @@ export function ClassGradebookView({
             value: sort === "name" ? "" : sort,
             options: sortOptions.map((option) => ({
               value: option.value === "name" ? "" : option.value,
-              label: `Sắp xếp: ${option.label}`,
+              label: option.label,
+            })),
+          },
+          {
+            key: "dir",
+            label: "Thứ tự",
+            value: dir === "asc" ? "" : dir,
+            options: dirOptions.map((option) => ({
+              value: option.value === "asc" ? "" : option.value,
+              label: option.label,
             })),
           },
         ]}
         onFilterChange={(key, value) => {
-          if (key === "filter") handleFilterChange((value || "all") as GradebookFilter);
-          else handleSortChange((value || "name") as GradebookSort);
+          if (key === "class") {
+            if (value && value !== classId) onClassChange?.(value);
+          } else if (key === "filter") handleFilterChange((value || "all") as GradebookFilter);
+          else if (key === "sort") handleSortChange((value || "name") as GradebookSort);
+          else handleDirChange((value || "asc") as GradebookSortDir);
         }}
         onClearFilters={() => {
           handleFilterChange("all");
           handleSortChange("name");
+          handleDirChange("asc");
         }}
-        trailing={
-          <Button
-            variant="secondary"
-            onClick={handleToggleDir}
-            icon={dir === "asc" ? <ArrowUp size={16} /> : <ArrowDown size={16} />}
-            aria-label={dir === "asc" ? "Đang sắp xếp tăng dần" : "Đang sắp xếp giảm dần"}
-          >
-            {dir === "asc" ? "Tăng dần" : "Giảm dần"}
-          </Button>
-        }
       />
 
       {actionError && (
@@ -349,56 +384,73 @@ export function ClassGradebookView({
                   <th data-align="right">Quá hạn</th>
                   <th data-align="right">Điểm TB</th>
                   <th data-align="right">Chuyên cần</th>
-                  {data.assignments.map((assignment) => (
-                    <th key={assignment.id}>
-                      <div className={styles.assignmentHead}>
-                        <span className={styles.assignmentTitle}>{assignment.title}</span>
-                        <span className={styles.assignmentMeta}>
-                          Hạn: {formatDate(assignment.dueAt)} ·{" "}
-                          {assignment.kind === "FileAssignment"
-                            ? `Tối đa: ${(assignment.maxScore ?? 100).toLocaleString("vi-VN")}`
-                            : `TB: ${formatPercent(assignment.averagePercent)}`}
-                        </span>
-                        <div className={styles.assignmentActions}>
-                          {assignment.kind === "FileAssignment" && !readOnly && (
-                            <ButtonLink
-                              size="sm"
-                              to={`/teacher/classes?class=${classId}&view=assignments&assignment=${assignment.id}&grade=1`}
-                            >
-                              Chấm bài
-                            </ButtonLink>
-                          )}
-                          {assignment.requiresPublication ? (
-                            <>
-                              <Badge tone={assignment.isPublished ? "green" : "pearl"}>
-                                {assignment.isPublished ? "Đã công bố" : "Chưa công bố"}
-                              </Badge>
-                              {!readOnly && (
-                                <Button
+                  {data.assignments.map((assignment) => {
+                    const status = visibilityStatus(assignment);
+                    const canGrade = assignment.kind === "FileAssignment" && !readOnly;
+                    const canPublish = assignment.requiresPublication && !readOnly;
+                    return (
+                      <th key={assignment.id} className={styles.assignmentTh}>
+                        <div className={styles.assignmentHead}>
+                          <span className={styles.assignmentTitle} title={assignment.title}>
+                            {assignment.title}
+                          </span>
+                          {(canGrade || canPublish) && (
+                            <div className={styles.assignmentTools}>
+                              {canGrade && (
+                                <IconButton
+                                  className={styles.headAction}
+                                  variant="secondary"
                                   size="sm"
-                                  disabled={togglePublication.isPending}
-                                  icon={
-                                    assignment.isPublished ? (
-                                      <EyeOff size={13} />
-                                    ) : (
-                                      <Eye size={13} />
+                                  tooltip="bottom-end"
+                                  label="Chấm bài"
+                                  onClick={() =>
+                                    navigate(
+                                      `/teacher/classes?class=${classId}&view=assignments&assignment=${assignment.id}&grade=1`,
                                     )
                                   }
+                                >
+                                  <ClipboardPen size={14} />
+                                </IconButton>
+                              )}
+                              {canPublish && (
+                                <IconButton
+                                  className={styles.headAction}
+                                  variant="secondary"
+                                  size="sm"
+                                  tooltip="bottom-end"
+                                  label={assignment.isPublished ? "Ẩn điểm" : "Công bố điểm"}
+                                  disabled={togglePublication.isPending}
                                   onClick={() =>
                                     void handleTogglePublish(assignment.id, assignment.isPublished)
                                   }
                                 >
-                                  {assignment.isPublished ? "Gỡ công bố" : "Công bố điểm"}
-                                </Button>
+                                  {assignment.isPublished ? (
+                                    <EyeOff size={14} />
+                                  ) : (
+                                    <Eye size={14} />
+                                  )}
+                                </IconButton>
                               )}
-                            </>
-                          ) : (
-                            <Badge tone="blue">Tự động hiển thị</Badge>
+                            </div>
                           )}
+                          <div className={styles.assignmentMeta}>
+                            <Tooltip label={status.label} placement="bottom-start">
+                              <span
+                                className={styles.visibility}
+                                data-tone={status.tone}
+                                role="img"
+                                aria-label={status.label}
+                                tabIndex={0}
+                              >
+                                {status.icon}
+                              </span>
+                            </Tooltip>
+                            <span>{assignmentMeta(assignment)}</span>
+                          </div>
                         </div>
-                      </div>
-                    </th>
-                  ))}
+                      </th>
+                    );
+                  })}
                 </tr>
               </thead>
               <tbody>
