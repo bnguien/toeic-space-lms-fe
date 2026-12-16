@@ -165,7 +165,7 @@ export function DataToolbar({
           </button>
         )}
         {filterButton && filters.length > 0 && (
-          <div className={styles.popoverAnchor} ref={filtersAnchorRef}>
+          <div className={cx(styles.popoverAnchor, styles.filterAnchor)} ref={filtersAnchorRef}>
             <button
               ref={filtersTriggerRef}
               type="button"
