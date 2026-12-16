@@ -25,6 +25,10 @@ export interface AssistantTaskState {
   resultLines: string[];
   /** Chips of a question asked back; absent on older servers. */
   choices?: BlockAction[];
+  /** While running: what the assistant is doing, oldest first (Docs/25 §7.11). */
+  steps?: string[];
+  /** While running: a block it already has (a report's table), shown before the answer. */
+  previewLines?: string[];
 }
 
 /** One earlier turn of THIS widget's conversation, sent as data so a follow-up ("còn lớp kia?") is understood. */
@@ -71,6 +75,10 @@ export interface ChatMessage {
   options?: string[];
   /** Chips under an assistant turn that asked back; a click sends `message` as the next turn. */
   choices?: BlockAction[];
+  /** While the task runs: its steps so far (the last one is the current one). */
+  steps?: string[];
+  /** While the task runs: the block the server already has, rendered above the steps. */
+  preview?: string;
   taskId?: string;
   /** When the turn was sent / answered (epoch ms), shown faintly on hover. */
   at?: number;
@@ -102,9 +110,10 @@ export interface SessionTiming {
 }
 
 export const DEFAULT_TIMING: SessionTiming = {
-  firstDelayMs: 1000,
-  factor: 1.5,
-  maxDelayMs: 8000,
+  // Quick polls while a task runs: its steps and early table show as they happen (Docs/25 §7.11).
+  firstDelayMs: 700,
+  factor: 1.25,
+  maxDelayMs: 2500,
   limitMs: 6 * 60_000,
 };
 
@@ -299,7 +308,7 @@ export class AssistantSession {
   private finish(messageId: string, update: Partial<ChatMessage>) {
     this.stopTimer();
     if (this.active?.messageId === messageId) this.active = null;
-    this.patchMessage(messageId, { at: this.now(), ...update });
+    this.patchMessage(messageId, { at: this.now(), steps: undefined, preview: undefined, ...update });
     this.set({ busy: false });
     const changes = update.text ? changesOf(update.text) : [];
     if (changes.length) {
@@ -366,7 +375,12 @@ export class AssistantSession {
       // Paused until the teacher decides: no polling and no timeout meanwhile.
       active.spentMs += this.now() - active.since;
       this.stopTimer();
-      this.patchMessage(active.messageId, { status: "waiting", text: MESSAGES.waiting });
+      this.patchMessage(active.messageId, {
+        status: "waiting",
+        text: MESSAGES.waiting,
+        steps: undefined,
+        preview: undefined,
+      });
       this.set({ busy: false });
       return;
     }
@@ -378,7 +392,11 @@ export class AssistantSession {
       this.set({ busy: false });
       return;
     }
-    this.patchMessage(active.messageId, { status: "pending" });
+    this.patchMessage(active.messageId, {
+      status: "pending",
+      ...(task.steps?.length ? { steps: task.steps } : {}),
+      ...(task.previewLines?.length ? { preview: task.previewLines.join("\n") } : {}),
+    });
     this.schedule(generation);
   }
 

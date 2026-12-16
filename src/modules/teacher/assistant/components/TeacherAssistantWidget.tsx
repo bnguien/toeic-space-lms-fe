@@ -8,7 +8,7 @@ import {
   type FormEvent,
   type KeyboardEvent,
 } from "react";
-import { Loader2, RotateCw, Send, Square, SquarePen, X } from "lucide-react";
+import { Check, Loader2, RotateCw, Send, Square, SquarePen, X } from "lucide-react";
 import { useLocation } from "react-router-dom";
 
 import mascot from "@/assets/mascot/oy2-hello.png";
@@ -66,6 +66,25 @@ function Typing() {
       <span />
       <span />
     </div>
+  );
+}
+
+/** What a running task is doing (Docs/25 §7.11): finished steps ticked, the current one moving. */
+function WorkSteps({ steps }: { steps: string[] }) {
+  const current = steps.length - 1;
+  return (
+    <ol className={styles.workSteps} role="status" aria-live="polite" aria-label="Trợ lý đang xử lý">
+      {steps.map((step, index) => (
+        <li key={`${index}-${step}`} data-current={index === current ? "" : undefined}>
+          {index === current ? (
+            <Loader2 size={13} aria-hidden="true" className={styles.workSpin} />
+          ) : (
+            <Check size={13} aria-hidden="true" />
+          )}
+          <span>{step}</span>
+        </li>
+      ))}
+    </ol>
   );
 }
 
@@ -253,7 +272,20 @@ export function TeacherAssistantWidget({
     const decided = cards.length > 0 && cards.every((card) => DECIDED.has(card.state));
     const body =
       message.status === "pending" && !message.text ? (
-        <Typing />
+        <>
+          {message.preview && (
+            <TeacherAnswer
+              text={message.preview}
+              busy={busy}
+              approvals={approvals}
+              items={created}
+              onSend={send}
+              onDecide={decide}
+              onNavigate={navigate}
+            />
+          )}
+          {message.steps && message.steps.length > 0 ? <WorkSteps steps={message.steps} /> : <Typing />}
+        </>
       ) : (
         <>
           <TeacherAnswer

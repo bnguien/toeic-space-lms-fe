@@ -842,3 +842,43 @@
   max-height: 160px;
   resize: none;
 }
+
+/* What a running task is doing (Docs/25 §7.11): finished steps ticked, the current one moving. */
+.workSteps {
+  display: grid;
+  gap: 4px;
+  margin: 6px 0 0;
+  padding: 9px 12px;
+  border: 1px solid var(--as-line);
+  border-radius: 4px 12px 12px 12px;
+  background: var(--as-card);
+  list-style: none;
+  font-size: 12.5px;
+  color: var(--as-muted);
+}
+.workSteps li {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+.workSteps li svg {
+  flex: none;
+  color: var(--as-muted);
+}
+.workSteps li[data-current] {
+  color: var(--as-ink);
+  font-weight: 600;
+}
+.workSteps li[data-current] svg {
+  color: var(--as-blue);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .workSpin {
+    animation: as-spin 0.9s linear infinite;
+  }
+}
+@keyframes as-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}

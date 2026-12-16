@@ -309,11 +309,11 @@ test("approval flow: task waits for confirmation, decide approves, polling resum
   await settle();
   assert.deepEqual(calls[0], ["ask", "giao bài Part 5 30 câu", context]);
   assert.equal(session.getState().busy, true);
-  assert.deepEqual(timers.delays(), [1000]);
+  assert.deepEqual(timers.delays(), [700]);
 
   await timers.runNext();
   await timers.runNext();
-  assert.deepEqual(timers.delays(), [2250], "backoff grows by 1.5x");
+  assert.deepEqual(timers.delays(), [1093.75], "backoff grows by 1.25x");
 
   status = "awaiting_approval";
   approvals = [
@@ -343,7 +343,7 @@ test("approval flow: task waits for confirmation, decide approves, polling resum
   assert.equal(state.approvals[0].state, "approved");
   assert.equal(state.messages[1].text, MESSAGES.approved);
   assert.equal(state.busy, true);
-  assert.deepEqual(timers.delays(), [1000], "backoff restarts after the decision");
+  assert.deepEqual(timers.delays(), [700], "backoff restarts after the decision");
 
   status = "done";
   await timers.runNext();
@@ -655,4 +655,39 @@ test("a question asked back carries choice chips, live only on the newest turn",
   assert.equal(asked[1], "giao bài cho lớp TOEIC 650 Tối", "the chip's message is the next turn");
   assert.equal(choicesActive(messages, messages[1].id, busy), false, "a newer turn retires them");
   assert.equal(messages[3].choices, undefined);
+});
+
+
+test("a running task shows its steps and the early table, both gone once it answers", async () => {
+  const timers = fakeTimers();
+  const table = '[[table:{"title":"Học sinh","columns":[{"key":"c0","label":"Học sinh"}],"rows":[{"c0":"Lê An"}]}]]';
+  let state = { status: "running", resultLines: [], steps: ["Đang xem các lớp của thầy/cô"], previewLines: [] };
+  const api = {
+    ask: async () => ({ taskId: "t-9", reply: "", route: "", question: "", options: [] }),
+    task: async () => state,
+    approvals: async () => [],
+    decide: async () => {},
+  };
+  const session = new AssistantSession({ api, describeError: () => "lỗi", ...timers });
+  await session.send("lớp 600 có bao nhiêu học sinh", {});
+  await settle();
+  let answer = session.getState().messages.at(-1);
+  assert.deepEqual(answer.steps, ["Đang xem các lớp của thầy/cô"]);
+  state = {
+    status: "running",
+    resultLines: [],
+    steps: ["Đang xem các lớp của thầy/cô", "Đang đọc: Báo cáo một lớp", "Đang suy nghĩ"],
+    previewLines: [table],
+  };
+  await timers.runNext();
+  answer = session.getState().messages.at(-1);
+  assert.equal(answer.status, "pending");
+  assert.equal(answer.steps.at(-1), "Đang suy nghĩ");
+  assert.equal(answer.preview, table);
+  state = { status: "done", resultLines: ["Dạ lớp có 1 học sinh ạ.", table], steps: [], previewLines: [] };
+  await timers.runNext();
+  answer = session.getState().messages.at(-1);
+  assert.equal(answer.status, "done");
+  assert.equal(answer.steps, undefined);
+  assert.equal(answer.preview, undefined);
 });
