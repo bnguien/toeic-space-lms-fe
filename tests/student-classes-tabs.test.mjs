@@ -298,7 +298,12 @@ test("student space: class tabs and standalone assignment page open the exam", a
     assert.ok(confirm, "start button appears with the Backend status");
     assert.equal(confirm.disabled, false, "start is enabled once the status loads");
     await act(async () => confirm.click());
-    await flush();
+    // the start call is async: wait for the navigation instead of assuming one tick is enough (slow CI runners)
+    const target = `/practice/tests/${openTest}/exam?attemptId=${openAttempt}`;
+    for (let i = 0; i < 50; i += 1) {
+      if (globalThis.document.querySelector("#location").textContent === target) break;
+      await flush();
+    }
     assert.equal(
       globalThis.document.querySelector("#location").textContent,
       `/practice/tests/${openTest}/exam?attemptId=${openAttempt}`,
