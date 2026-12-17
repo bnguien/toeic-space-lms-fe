@@ -24,7 +24,10 @@ const ANSWER = [
 ].join("\n");
 
 test("AnswerView renders every block kind without throwing", async () => {
-  const server = await createServer({ server: { middlewareMode: true, ws: false, hmr: false }, appType: "custom" });
+  const server = await createServer({
+    server: { middlewareMode: true, ws: false, hmr: false },
+    appType: "custom",
+  });
   try {
     const { AnswerView } = await server.ssrLoadModule(
       "/src/modules/admin/assistant/components/AnswerView.tsx",

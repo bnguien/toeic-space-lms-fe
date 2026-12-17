@@ -313,7 +313,12 @@ export class AssistantSession {
   private finish(messageId: string, update: Partial<ChatMessage>) {
     this.stopTimer();
     if (this.active?.messageId === messageId) this.active = null;
-    this.patchMessage(messageId, { at: this.now(), steps: undefined, preview: undefined, ...update });
+    this.patchMessage(messageId, {
+      at: this.now(),
+      steps: undefined,
+      preview: undefined,
+      ...update,
+    });
     this.set({ busy: false });
     const changes = update.text ? changesOf(update.text) : [];
     if (changes.length) {

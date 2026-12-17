@@ -658,11 +658,16 @@ test("a question asked back carries choice chips, live only on the newest turn",
   assert.equal(messages[3].choices, undefined);
 });
 
-
 test("a running task shows its steps and the early table, both gone once it answers", async () => {
   const timers = fakeTimers();
-  const table = '[[table:{"title":"Học sinh","columns":[{"key":"c0","label":"Học sinh"}],"rows":[{"c0":"Lê An"}]}]]';
-  let state = { status: "running", resultLines: [], steps: ["Đang xem các lớp của thầy/cô"], previewLines: [] };
+  const table =
+    '[[table:{"title":"Học sinh","columns":[{"key":"c0","label":"Học sinh"}],"rows":[{"c0":"Lê An"}]}]]';
+  let state = {
+    status: "running",
+    resultLines: [],
+    steps: ["Đang xem các lớp của thầy/cô"],
+    previewLines: [],
+  };
   const api = {
     ask: async () => ({ taskId: "t-9", reply: "", route: "", question: "", options: [] }),
     task: async () => state,
@@ -686,7 +691,13 @@ test("a running task shows its steps and the early table, both gone once it answ
   assert.equal(answer.steps.at(-1), "Đang suy nghĩ");
   assert.equal(answer.preview, table);
   const trace = { tier: "cli", calls: 1, ms: 9800, inTok: 11000, outTok: 300 };
-  state = { status: "done", resultLines: ["Dạ lớp có 1 học sinh ạ.", table], steps: [], previewLines: [], trace };
+  state = {
+    status: "done",
+    resultLines: ["Dạ lớp có 1 học sinh ạ.", table],
+    steps: [],
+    previewLines: [],
+    trace,
+  };
   await timers.runNext();
   answer = session.getState().messages.at(-1);
   assert.equal(answer.status, "done");
@@ -696,8 +707,14 @@ test("a running task shows its steps and the early table, both gone once it answ
 });
 
 test("the trace badge says 0 token for code answers and calls, time, tokens for model ones", () => {
-  assert.equal(traceLabel({ tier: "recipe", calls: 0, ms: 140 }), "⚡ 0 token · 140 ms · công thức đã học");
-  assert.equal(traceLabel({ tier: "chip", calls: 0, ms: 1200 }), "⚡ 0 token · 1,2 s · chip hỏi tiếp");
+  assert.equal(
+    traceLabel({ tier: "recipe", calls: 0, ms: 140 }),
+    "⚡ 0 token · 140 ms · công thức đã học",
+  );
+  assert.equal(
+    traceLabel({ tier: "chip", calls: 0, ms: 1200 }),
+    "⚡ 0 token · 1,2 s · chip hỏi tiếp",
+  );
   assert.equal(
     traceLabel({ tier: "cli", calls: 1, ms: 9800, inTok: 12000, outTok: 300 }),
     "CLI · 1 lượt · 9,8 s · 12,3k token",

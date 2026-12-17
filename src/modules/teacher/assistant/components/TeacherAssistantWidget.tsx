@@ -88,7 +88,12 @@ function Waiting({ steps }: { steps?: string[] }) {
   const hint = waitingHint(useElapsed());
   if (!steps || steps.length === 0) {
     return hint ? (
-      <ol className={styles.workSteps} role="status" aria-live="polite" aria-label="Trợ lý đang xử lý">
+      <ol
+        className={styles.workSteps}
+        role="status"
+        aria-live="polite"
+        aria-label="Trợ lý đang xử lý"
+      >
         <li data-current="">
           <Loader2 size={13} aria-hidden="true" className={styles.workSpin} />
           <span>{hint}</span>
@@ -101,7 +106,12 @@ function Waiting({ steps }: { steps?: string[] }) {
   const current = steps.length - 1;
   const swap = hint !== null && isGenericStep(steps[current]);
   return (
-    <ol className={styles.workSteps} role="status" aria-live="polite" aria-label="Trợ lý đang xử lý">
+    <ol
+      className={styles.workSteps}
+      role="status"
+      aria-live="polite"
+      aria-label="Trợ lý đang xử lý"
+    >
       {steps.map((step, index) => (
         <li key={`${index}-${step}`} data-current={index === current ? "" : undefined}>
           {index === current ? (

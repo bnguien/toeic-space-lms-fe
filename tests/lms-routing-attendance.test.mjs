@@ -12,7 +12,9 @@ test("LMS routes, login destinations and class-scoped attendance", async () => {
   globalThis.window = dom.window;
   globalThis.document = dom.window.document;
   globalThis.localStorage = dom.window.localStorage;
-  const server = await createServer({ server: { middlewareMode: true, ws: false, hmr: false, watch: null } });
+  const server = await createServer({
+    server: { middlewareMode: true, ws: false, hmr: false, watch: null },
+  });
   try {
     const { router } = await server.ssrLoadModule("/src/app/router.tsx");
     for (const path of [
