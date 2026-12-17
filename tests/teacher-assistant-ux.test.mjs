@@ -645,7 +645,8 @@ test("rendering: approval card sections, recipients, errors and escaped model te
     );
     assert.match(card, /Tạo bài tập/);
     assert.match(card, />Lớp E2E 192851</);
-    assert.match(card, /21:00 · T6 18\/12/);
+    // relative to the real clock: "Ngày mai" / "Hôm nay" near the date, the weekday and date otherwise
+    assert.match(card, /21:00 · (T6 18\/12|Hôm qua|Hôm nay|Ngày mai)/);
     assert.match(card, /aria-label="Sửa Hạn nộp"/);
     assert.doesNotMatch(card, /aria-label="Sửa Câu hỏi"/);
     // "Câu hỏi" and "Số câu" are one row; its pencil edits the count.
