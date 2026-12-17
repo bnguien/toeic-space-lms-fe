@@ -43,6 +43,7 @@ jobs:
           VITE_LMS_API_BASE_URL: ${{ vars.VITE_LMS_API_BASE_URL }}
           VITE_AVATAR_CDN_URL: ${{ vars.VITE_AVATAR_CDN_URL }}
           VITE_CLASSROOM_POSTS: ${{ vars.VITE_CLASSROOM_POSTS }}
+          VITE_TEACHER_ASSISTANT: ${{ vars.VITE_TEACHER_ASSISTANT }}
         run: npm run build
 
       - name: Upload production bundle
