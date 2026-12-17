@@ -28,8 +28,13 @@ function tokens(count: number): string {
 
 /** "⚡ 0 token · 140 ms · công thức đã học" or "CLI · 1 lượt · 9,8 s · 12,3k token". */
 export function traceLabel(trace: AnswerTrace): string {
-  if (trace.calls === 0) return `⚡ 0 token · ${duration(trace.ms)} · ${FREE[trace.tier] ?? trace.tier}`;
+  if (trace.calls === 0)
+    return `⚡ 0 token · ${duration(trace.ms)} · ${FREE[trace.tier] ?? trace.tier}`;
   const engine = trace.tier === "cli" ? "CLI" : "API";
   const spent = (trace.inTok ?? 0) + (trace.outTok ?? 0);
-  return [`${engine} · ${trace.calls} lượt`, duration(trace.ms), ...(spent ? [tokens(spent)] : [])].join(" · ");
+  return [
+    `${engine} · ${trace.calls} lượt`,
+    duration(trace.ms),
+    ...(spent ? [tokens(spent)] : []),
+  ].join(" · ");
 }
