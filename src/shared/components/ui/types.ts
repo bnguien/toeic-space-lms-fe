@@ -1,5 +1,15 @@
 export type Tone =
-  "blue" | "rose" | "green" | "pearl" | "neutral" | "mark" | "outline" | "pink" | "tone";
+  | "blue"
+  | "rose"
+  | "green"
+  | "pearl"
+  | "red"
+  | "amber"
+  | "neutral"
+  | "mark"
+  | "outline"
+  | "pink"
+  | "tone";
 
 export type ButtonVariant =
   "primary" | "secondary" | "ghost" | "danger" | "mark" | "ink" | "outline" | "tone";

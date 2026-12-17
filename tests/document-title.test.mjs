@@ -23,7 +23,7 @@ test("the tab title does not keep the previous page's reader title", async () =>
 
   const server = await createServer({
     cacheDir: "node_modules/.vite-document-title-tests",
-    server: { middlewareMode: true, hmr: false, watch: null },
+    server: { middlewareMode: true, ws: false, hmr: false, watch: null },
     appType: "custom",
   });
 

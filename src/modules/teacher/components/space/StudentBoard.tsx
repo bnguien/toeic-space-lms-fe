@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 import { X } from "lucide-react";
 import { spaceStyles as styles } from "@/shared/components/Space";
+import { IconButton } from "@/shared/components/ui";
 import { attendanceStatusLabels, type AttendanceRosterEntry } from "../../api/attendance.api";
 import type { Gradebook, GradebookCell, GradebookRow } from "../../types/teacher-space.types";
 
@@ -9,7 +10,7 @@ interface Line {
   name: string;
   note: string;
   value?: string;
-  tone?: "pink";
+  tone?: "pink" | "green";
 }
 
 const percent = (value: number | null) => (value === null ? "–" : `${Math.round(value)}%`);
@@ -107,6 +108,7 @@ export function StudentBoard({
         name: titles.get(cell.assignmentId)!,
         note: resultNote(cell),
         value: resultLabel(cell),
+        tone: "green",
       }));
   } else if (assignmentId) {
     const withCell = rows.map((row) => ({
@@ -131,6 +133,7 @@ export function StudentBoard({
         name: row.name,
         note: resultNote(cell!),
         value: resultLabel(cell!),
+        tone: "green",
       }));
   } else {
     pending = rows
@@ -151,6 +154,7 @@ export function StudentBoard({
         name: row.name,
         note: `${presence(row)}${row.assigned ? `Đã làm ${row.completed}/${row.assigned}` : "Chưa có bài"}`,
         value: percent(row.averagePercent),
+        tone: "green",
       }));
   }
 
@@ -177,7 +181,7 @@ export function StudentBoard({
                     <strong>{line.name}</strong>
                     <small>{line.note}</small>
                   </span>
-                  {line.tone ? <em>{line.value}</em> : <b>{line.value}</b>}
+                  {line.tone === "pink" ? <em>{line.value}</em> : <b>{line.value}</b>}
                 </button>
               ) : (
                 <div className={styles.row} data-tone={line.tone}>
@@ -185,7 +189,7 @@ export function StudentBoard({
                     <strong>{line.name}</strong>
                     <small>{line.note}</small>
                   </span>
-                  {line.tone ? <em>{line.value}</em> : <b>{line.value}</b>}
+                  {line.tone === "pink" ? <em>{line.value}</em> : <b>{line.value}</b>}
                 </div>
               )}
             </li>
@@ -204,9 +208,9 @@ export function StudentBoard({
             <h2 className={styles.leftTitle}>{title}</h2>
           </div>
           {onClose && (
-            <button type="button" className={styles.close} onClick={onClose} aria-label="Đóng">
+            <IconButton variant="secondary" size="sm" label="Đóng" onClick={onClose}>
               <X size={16} />
-            </button>
+            </IconButton>
           )}
         </div>
         <p className={styles.total}>

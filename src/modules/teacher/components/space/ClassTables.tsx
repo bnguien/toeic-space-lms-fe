@@ -1,12 +1,18 @@
 import { useState, type ReactNode } from "react";
-import { DataTable, type Column } from "@/modules/admin";
 import type { ClassAssignment } from "@/modules/assignments";
 import { spaceStyles as styles } from "@/shared/components/Space";
+import { Badge, DataTable, type Column } from "@/shared/components/ui";
 import type { Gradebook, GradebookRow } from "../../types/teacher-space.types";
 import { shortDateTime, weekdayText } from "../../utils/classDisplay";
 
 const percent = (value: number | null | undefined) =>
   value === null || value === undefined ? "–" : `${Math.round(value)}%`;
+/** Scores under half are the ones to look at ("ai tụt?"). */
+const scoreCell = (value: number | null | undefined) => (
+  <span className={value != null && value < 50 ? styles.cellDue : undefined}>{percent(value)}</span>
+);
+const kindLabel = (item: ClassAssignment) =>
+  item.kind === "Test" ? "Đề thi" : item.kind === "PracticeSet" ? "Luyện tập" : "Nộp file";
 const todayLabel = (at: number) => {
   const now = new Date(at);
   return `Hôm nay · ${weekdayText(now)}, ${String(now.getDate()).padStart(2, "0")}/${String(now.getMonth() + 1).padStart(2, "0")}`;
@@ -28,6 +34,7 @@ export function AssignmentTable({
   selectedId,
   onSelect,
   actions,
+  emptyAction,
 }: {
   assignments: ClassAssignment[];
   gradebook?: Gradebook;
@@ -35,6 +42,8 @@ export function AssignmentTable({
   selectedId: string | null;
   onSelect: (item: ClassAssignment) => void;
   actions: (item: ClassAssignment) => ReactNode;
+  /** Shown under "no assignment in this period" (e.g. the "Giao bài" button). */
+  emptyAction?: ReactNode;
 }) {
   const [now] = useState(() => Date.now());
   const rows = [...assignments].sort((a, b) => dueOf(a) - dueOf(b));
@@ -51,11 +60,9 @@ export function AssignmentTable({
         <span className={styles.cellMain}>
           <strong>{item.title}</strong>
           <small>
-            {item.kind === "Test"
-              ? "Đề thi"
-              : item.kind === "PracticeSet"
-                ? "Bộ luyện tập"
-                : "Bài tập bằng file"}
+            {kindLabel(item)}
+            {item.kind !== "FileAssignment" &&
+              ` · ${item.questionCount} câu · ${item.durationMinutes} phút`}
           </small>
         </span>
       ),
@@ -92,29 +99,27 @@ export function AssignmentTable({
       align: "right",
       render: (item) => {
         const count = progress(item.id)?.overdueCount ?? 0;
-        return count ? <span className={styles.cellDue}>{count}</span> : 0;
+        return count ? <span className={styles.cellDue}>{count}</span> : "0";
       },
     },
     {
       key: "average",
       header: "Điểm TB",
       align: "right",
-      render: (item) => percent(progress(item.id)?.averagePercent),
-    },
-    {
-      key: "size",
-      header: "Số câu · thời lượng",
-      defaultHidden: true,
-      render: (item) => `${item.questionCount} câu · ${item.durationMinutes} phút`,
+      render: (item) => scoreCell(progress(item.id)?.averagePercent),
     },
     {
       key: "status",
       header: "Trạng thái",
-      render: (item) => (
-        <span className={styles.tag} data-tone={item.status === "Published" ? "blue" : undefined}>
-          {item.status === "Published" ? "Đã giao" : "Nháp"}
-        </span>
-      ),
+      nowrap: true,
+      render: (item) =>
+        item.status === "Published" ? (
+          <Badge tone="blue" dot>
+            Đã giao
+          </Badge>
+        ) : (
+          <Badge>Nháp</Badge>
+        ),
     },
     {
       key: "actions",
@@ -127,29 +132,27 @@ export function AssignmentTable({
   ];
 
   return (
-    <div className={styles.tableWrap}>
-      <DataTable
-        id="teacher-class-assignments"
-        label="Bài tập của lớp"
-        columns={columns}
-        rows={loading ? undefined : rows}
-        loading={loading}
-        getRowId={(item) => item.id}
-        onRowClick={onSelect}
-        activeRowId={selectedId}
-        emptyTitle="Không có bài tập trong khoảng thời gian này"
-        summary={
-          <>
-            <strong>{rows.length}</strong> bài tập
-          </>
-        }
-        rowDivider={(_, index) =>
-          index === firstUpcoming ? (
-            <span className={styles.todayMark}>{todayLabel(now)}</span>
-          ) : null
-        }
-      />
-    </div>
+    <DataTable
+      id="teacher-class-assignments"
+      label="Bài tập của lớp"
+      columns={columns}
+      rows={loading ? undefined : rows}
+      loading={loading}
+      getRowId={(item) => item.id}
+      onRowClick={onSelect}
+      activeRowId={selectedId}
+      emptyTitle="Không có bài tập trong khoảng thời gian này"
+      emptyDescription="Đổi khoảng thời gian ở cột phải, hoặc giao bài mới."
+      emptyAction={emptyAction}
+      summary={
+        <>
+          <strong>{rows.length}</strong> bài tập
+        </>
+      }
+      rowDivider={(_, index) =>
+        index === firstUpcoming ? <span className={styles.todayMark}>{todayLabel(now)}</span> : null
+      }
+    />
   );
 }
 
@@ -199,7 +202,10 @@ export function StudentTable({
       key: "overdue",
       header: "Quá hạn",
       align: "right",
-      render: (row) => inPeriod(row).filter((cell) => cell.status === "Overdue").length,
+      render: (row) => {
+        const count = inPeriod(row).filter((cell) => cell.status === "Overdue").length;
+        return count ? <span className={styles.cellDue}>{count}</span> : "0";
+      },
     },
     {
       key: "average",
@@ -209,14 +215,22 @@ export function StudentTable({
         const scores = inPeriod(row).flatMap((cell) =>
           cell.scorePercent === null ? [] : [cell.scorePercent],
         );
-        return percent(scores.length ? scores.reduce((a, b) => a + b, 0) / scores.length : null);
+        return scoreCell(scores.length ? scores.reduce((a, b) => a + b, 0) / scores.length : null);
       },
     },
     {
       key: "attendance",
       header: "Chuyên cần",
       align: "right",
-      render: (row) => percent(row.attendanceRate),
+      render: (row) => (
+        <span
+          className={
+            row.attendanceRate != null && row.attendanceRate < 80 ? styles.cellDue : undefined
+          }
+        >
+          {percent(row.attendanceRate)}
+        </span>
+      ),
     },
     {
       key: "overall",
@@ -233,23 +247,21 @@ export function StudentTable({
       a.name.localeCompare(b.name, "vi"),
   );
   return (
-    <div className={styles.tableWrap}>
-      <DataTable
-        id="teacher-class-students"
-        label="Danh sách học sinh"
-        columns={columns}
-        rows={loading ? undefined : rows}
-        loading={loading}
-        getRowId={(row) => row.studentId}
-        onRowClick={onSelect}
-        activeRowId={selectedId}
-        emptyTitle="Lớp chưa có học viên"
-        summary={
-          <>
-            <strong>{rows.length}</strong> học sinh
-          </>
-        }
-      />
-    </div>
+    <DataTable
+      id="teacher-class-students"
+      label="Danh sách học sinh"
+      columns={columns}
+      rows={loading ? undefined : rows}
+      loading={loading}
+      getRowId={(row) => row.studentId}
+      onRowClick={onSelect}
+      activeRowId={selectedId}
+      emptyTitle="Lớp chưa có học viên"
+      summary={
+        <>
+          <strong>{rows.length}</strong> học sinh · ai còn nợ bài lên đầu
+        </>
+      }
+    />
   );
 }

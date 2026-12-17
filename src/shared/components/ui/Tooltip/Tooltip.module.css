@@ -1,0 +1,72 @@
+/* A floating layer, so it may carry a shadow (spec §2). */
+.host {
+  position: relative;
+}
+
+.inline {
+  display: inline-flex;
+}
+
+.bubble {
+  position: absolute;
+  z-index: 40;
+  left: 50%;
+  padding: 4px 8px;
+  border-radius: 6px;
+  background: var(--ui-ink);
+  box-shadow: var(--ui-shadow-raised);
+  color: var(--ui-on-fill);
+  font-family: var(--font-sans);
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1.35;
+  letter-spacing: normal;
+  text-transform: none;
+  white-space: nowrap;
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  transform: translateX(-50%);
+  transition:
+    opacity 0.12s ease,
+    visibility 0.12s ease;
+}
+
+.bubble[data-placement^="top"] {
+  bottom: calc(100% + 6px);
+}
+
+.bubble[data-placement^="bottom"] {
+  top: calc(100% + 6px);
+}
+
+.bubble[data-placement$="-start"] {
+  left: 0;
+  transform: none;
+}
+
+.bubble[data-placement$="-end"] {
+  right: 0;
+  left: auto;
+  transform: none;
+}
+
+.host:hover > .bubble,
+.host:focus-visible > .bubble,
+.host:has(> :focus-visible) > .bubble {
+  opacity: 1;
+  visibility: visible;
+  transition-delay: 0.15s;
+}
+
+@media (hover: none) {
+  .host:hover > .bubble {
+    opacity: 0;
+    visibility: hidden;
+  }
+}
+
+:global([data-color-mode="dark"]) .bubble {
+  background: var(--ui-text);
+  color: var(--ui-surface);
+}

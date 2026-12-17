@@ -1,29 +1,42 @@
-import { useEffect, useState } from "react";
-import {
-  AdminPage,
-  Button,
-  ButtonLink,
-  ConfirmDialog,
-  ListHero,
-  Pagination,
-} from "@/modules/admin";
+import { useEffect, useState, type ReactNode } from "react";
+import { MoreVertical, Plus, Trash2 } from "lucide-react";
+import { ConfirmDialog } from "@/modules/admin";
 import { useCurrentUser } from "@/modules/auth";
-import practiceMascot from "@/assets/mascot/oysteic-cheer.png";
+import emptyImage from "@/assets/mascot/oy2-empty.png";
+import { BarActions, BarTitle, SpacePage, SpaceSection } from "@/shared/components/Space";
+import {
+  Badge,
+  ButtonLink,
+  EmptyState,
+  MediaCardGrid,
+  MediaCardItem,
+  Menu,
+  Pagination,
+} from "@/shared/components/ui";
+import { PracticeSetCard } from "../components/PracticeSetCard";
 import { practiceSetsApi, type PracticeSet } from "../api/practice-sets.api";
 import { usePracticeFilters } from "../hooks/usePracticeFilters";
 import { PracticeFilters } from "../components/PracticeFilters";
 import { PracticeState } from "../components/PracticeState";
 import { usePracticeMutation, usePracticeSets } from "../hooks/usePracticeSets";
-import {
-  canManageSet,
-  kindLabels,
-  partLabel,
-  practiceError,
-  statusLabels,
-} from "../utils/practice";
+import { canManageSet, practiceError, statusLabels } from "../utils/practice";
 import styles from "../components/Practice.module.css";
 
-export function PracticeSetManagementPage() {
+const createLink = (
+  <ButtonLink to="/teacher/practice-sets/create" variant="primary" icon={<Plus size={16} />}>
+    Tạo bộ luyện tập
+  </ButtonLink>
+);
+
+const defaultHead = (
+  <>
+    <BarTitle title="Bộ luyện tập của tôi" />
+    <BarActions>{createLink}</BarActions>
+  </>
+);
+
+/** "Bộ luyện tập của tôi" inside the teacher's bank: `head` is the bank's page bar. */
+export function PracticeSetManagementPage({ head = defaultHead }: { head?: ReactNode }) {
   const user = useCurrentUser();
   const { filters, setFilters, page, setPage, search } = usePracticeFilters();
   const [deleting, setDeleting] = useState<PracticeSet | null>(null);
@@ -44,114 +57,120 @@ export function PracticeSetManagementPage() {
   useEffect(() => {
     if (totalPages != null && page > Math.max(1, totalPages)) setPage(Math.max(1, totalPages));
   }, [totalPages, page, setPage]);
+  const total = query.data?.totalCount;
+  const filtered = Boolean(search || filters.part || filters.kind || filters.status);
   return (
-    <AdminPage
-      theme="amber"
-      hero={
-        <ListHero
-          eyebrow="Bộ luyện tập"
-          title="Bộ luyện tập"
-          highlight="của tôi"
-          description="Tạo, chỉnh sửa và chia sẻ bộ câu hỏi luyện theo Part để học viên ôn tập đúng trọng tâm."
-          mascot={practiceMascot}
-          actions={
-            <ButtonLink to="/teacher/practice-sets/create" variant="primary">
-              Tạo bộ luyện tập
-            </ButtonLink>
-          }
-          items={[
-            { key: "all", label: "Tổng bộ", value: query.data?.totalCount },
-            {
-              key: "published",
-              label: "Đã xuất bản",
-              value: query.isPending ? undefined : publishedCount,
-            },
-            {
-              key: "draft",
-              label: "Bản nháp",
-              value: query.isPending ? undefined : draftCount,
-            },
-          ]}
-        />
-      }
-    >
-      <div className={`${styles.page} ${styles.management}`}>
+    <SpacePage head={head}>
+      <SpaceSection label="Bộ luyện tập của tôi">
         <PracticeFilters
           value={filters}
-          onChange={(next) => {
-            setFilters(next);
-          }}
+          onChange={setFilters}
           management
+          trailing={
+            <span className={styles.count}>
+              {total == null ? "…" : <b>{total}</b>} bộ
+              {query.data && !query.isPending
+                ? ` · ${publishedCount} đã xuất bản · ${draftCount} nháp`
+                : ""}
+            </span>
+          }
         />
         <PracticeState
           pending={query.isPending}
           error={query.error}
           retry={() => void query.refetch()}
         />
-        {query.data && (
+        {query.data && query.data.items.length === 0 && (
+          <EmptyState
+            size="sm"
+            image={emptyImage}
+            title={filtered ? "Không có bộ nào khớp bộ lọc" : "Bạn chưa có bộ luyện tập"}
+            description={
+              filtered
+                ? "Thử bỏ bớt bộ lọc hoặc đổi từ khoá."
+                : "Tạo bộ đầu tiên: chọn Part, chọn câu từ ngân hàng rồi xuất bản cho học viên."
+            }
+            action={filtered ? undefined : createLink}
+          />
+        )}
+        {query.data && query.data.items.length > 0 && (
           <>
-            {query.data.items.length === 0 && (
-              <PracticeState empty="Bạn chưa có bộ luyện tập phù hợp. Hãy tạo bộ đầu tiên." />
-            )}
-            <div className={styles.grid}>
-              {query.data.items.map((set) => (
-                <article className={styles.card} key={set.id}>
-                  <span className={styles.eyebrow}>
-                    {partLabel(set.part)} · {kindLabels[set.kind]}
-                  </span>
-                  <h2>{set.title}</h2>
-                  <p>{set.description}</p>
-                  <div className={styles.meta}>
-                    <span>{statusLabels[set.status]}</span>
-                    <span>{set.questionCount} câu</span>
-                    {set.kind === "Level" && <span>Cấp độ {set.level}</span>}
-                  </div>
-                  {canManageSet(user, set) && (
-                    <div className={styles.actions}>
-                      <ButtonLink to={`/teacher/practice-sets/${set.id}/edit`}>
-                        Chỉnh sửa
-                      </ButtonLink>
-                      <Button
-                        variant="danger-outline"
-                        onClick={() => {
-                          remove.reset();
-                          setDeleting(set);
-                        }}
-                      >
-                        Xóa
-                      </Button>
-                    </div>
-                  )}
-                </article>
+            <MediaCardGrid label="Bộ luyện tập của tôi">
+              {query.data.items.map((set, index) => (
+                <MediaCardItem key={set.id}>
+                  <PracticeSetCard
+                    set={set}
+                    index={index}
+                    to={`/teacher/practice-sets/${set.id}/edit`}
+                    action="Chỉnh sửa"
+                    corner={
+                      <>
+                        <Badge
+                          tone={
+                            set.status === "Active"
+                              ? "green"
+                              : set.status === "Draft"
+                                ? "neutral"
+                                : "pearl"
+                          }
+                          dot
+                        >
+                          {statusLabels[set.status]}
+                        </Badge>
+                        {canManageSet(user, set) && (
+                          <Menu
+                            portal
+                            label={`Thao tác ${set.title}`}
+                            variant="secondary"
+                            icon={<MoreVertical size={16} />}
+                            items={[
+                              {
+                                label: "Xóa",
+                                icon: <Trash2 size={15} />,
+                                tone: "danger",
+                                onSelect: () => {
+                                  remove.reset();
+                                  setDeleting(set);
+                                },
+                              },
+                            ]}
+                          />
+                        )}
+                      </>
+                    }
+                  />
+                </MediaCardItem>
               ))}
+            </MediaCardGrid>
+            <div className={styles.pager}>
+              <Pagination
+                page={page}
+                pages={query.data.totalPages}
+                total={query.data.totalCount}
+                pageSize={12}
+                onChange={setPage}
+              />
             </div>
-            <Pagination
-              page={page}
-              pages={query.data.totalPages}
-              total={query.data.totalCount}
-              pageSize={12}
-              onChange={setPage}
-            />
           </>
         )}
-        <ConfirmDialog
-          open={Boolean(deleting)}
-          title="Xóa bộ luyện tập?"
-          description={
-            deleting?.status === "Active"
-              ? `Bộ “${deleting.title}” đang xuất bản. Xóa sẽ khiến học viên không thể mở bộ này.`
-              : deleting?.title
-          }
-          confirmLabel="Xóa"
-          tone="danger"
-          pending={remove.isPending}
-          error={remove.error ? practiceError(remove.error) : null}
-          onClose={() => setDeleting(null)}
-          onConfirm={() => {
-            if (deleting) remove.mutate(deleting.id, { onSuccess: () => setDeleting(null) });
-          }}
-        />
-      </div>
-    </AdminPage>
+      </SpaceSection>
+      <ConfirmDialog
+        open={Boolean(deleting)}
+        title="Xóa bộ luyện tập?"
+        description={
+          deleting?.status === "Active"
+            ? `Bộ “${deleting.title}” đang xuất bản. Xóa sẽ khiến học viên không thể mở bộ này.`
+            : deleting?.title
+        }
+        confirmLabel="Xóa"
+        tone="danger"
+        pending={remove.isPending}
+        error={remove.error ? practiceError(remove.error) : null}
+        onClose={() => setDeleting(null)}
+        onConfirm={() => {
+          if (deleting) remove.mutate(deleting.id, { onSuccess: () => setDeleting(null) });
+        }}
+      />
+    </SpacePage>
   );
 }

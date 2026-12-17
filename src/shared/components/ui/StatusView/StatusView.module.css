@@ -27,3 +27,36 @@
   justify-content: center;
   gap: var(--space-2);
 }
+
+.description {
+  max-width: 440px;
+  margin: calc(var(--space-2) * -1) 0 0;
+  color: var(--ui-muted);
+  font-size: 14px;
+  line-height: var(--leading-normal);
+}
+
+/* Compact: inside a table, a list or a side column. */
+.view[data-size="sm"] {
+  gap: var(--space-2);
+  padding: var(--space-7) var(--space-4);
+}
+
+.view[data-size="sm"] .image {
+  width: 72px;
+}
+
+.view[data-size="sm"] .title {
+  font-family: var(--font-sans);
+  font-size: 15px;
+  font-weight: 800;
+}
+
+.view[data-size="sm"] .description {
+  margin: 0;
+  font-size: 13.5px;
+}
+
+.view[data-size="sm"] .actions {
+  margin-top: var(--space-2);
+}

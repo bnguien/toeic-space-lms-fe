@@ -21,7 +21,7 @@ const waitFor = async (predicate, timeout = 3000) => {
 test("Vietnamese administrative helpers split legacy addresses and map OSM results", async () => {
   const server = await createServer({
     cacheDir: "node_modules/.vite-vietnam-address-tests",
-    server: { middlewareMode: true, hmr: false, watch: null },
+    server: { middlewareMode: true, ws: false, hmr: false, watch: null },
     appType: "custom",
   });
   try {
@@ -154,7 +154,7 @@ test("AddressPicker starts at the current location and fills the address from a 
 
   const server = await createServer({
     cacheDir: "node_modules/.vite-address-picker-tests",
-    server: { middlewareMode: true, hmr: false, watch: null },
+    server: { middlewareMode: true, ws: false, hmr: false, watch: null },
     appType: "custom",
   });
   try {

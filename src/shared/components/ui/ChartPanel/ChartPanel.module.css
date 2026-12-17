@@ -1,0 +1,142 @@
+/* Flat card (spec §2): 1px line, no shadow. */
+.panel {
+  display: grid;
+  gap: 10px;
+  min-width: 0;
+  padding: 14px 16px 12px;
+  border: 1px solid var(--card-line, var(--ui-line));
+  border-radius: 10px;
+  background: var(--ui-surface);
+}
+
+.head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 16px;
+  min-width: 0;
+}
+
+.title {
+  margin: 0;
+  color: var(--ui-text);
+  font-size: 15px;
+  font-weight: 800;
+  line-height: 1.3;
+}
+
+.controls {
+  display: flex;
+  flex: 1 1 auto;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+  min-width: 0;
+}
+
+/* Selects in the header: 32px, as wide as their longest option needs. */
+.controls > div:not([role="group"]) {
+  flex: 0 1 220px;
+  min-width: 160px;
+}
+
+.controls [role="combobox"] {
+  min-height: 36px;
+  padding-block: 5px;
+  font-size: 13px;
+}
+
+/* The bar/line switch: as tall as the selects. */
+.controls > [role="group"] button {
+  min-height: 28px;
+}
+
+.metricSelect {
+  flex-basis: 230px;
+}
+
+.summary {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 14px;
+  min-width: 0;
+}
+
+.headline {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 8px;
+  margin: 0;
+}
+
+.headline span {
+  color: var(--ui-muted);
+  font-size: 12.5px;
+  font-weight: 600;
+}
+
+.headline strong {
+  color: var(--ui-text);
+  font-size: 22px;
+  font-weight: 800;
+  line-height: 1.15;
+  font-variant-numeric: tabular-nums;
+}
+
+.headline strong[data-tone="danger"] {
+  color: var(--red, var(--ui-rose-strong));
+}
+
+.note {
+  margin: 0;
+  color: var(--ui-subtle);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+/* Key of the dashed reference line, at the right end of the summary row. */
+.referenceKey {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0 0 0 auto;
+  color: var(--ui-muted);
+  font-size: 12px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.referenceKey i {
+  width: 16px;
+  height: 0;
+  border-top: 1px dashed var(--ui-muted);
+}
+
+.body {
+  display: grid;
+  align-content: start;
+  min-width: 0;
+  /* Room for the top tick label, which sits centred on its grid line. */
+  padding-top: 8px;
+}
+
+.body > [role="status"] {
+  align-self: center;
+}
+
+@media (max-width: 640px) {
+  .panel {
+    padding: 12px;
+  }
+
+  .controls {
+    width: 100%;
+  }
+
+  .controls > div:not([role="group"]) {
+    flex: 1 1 100%;
+  }
+}

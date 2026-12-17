@@ -13,7 +13,9 @@ test("Teacher gradebook route, Blob interceptor guard, utils and ClassGradebookV
   globalThis.window = dom.window;
   globalThis.document = dom.window.document;
   globalThis.localStorage = dom.window.localStorage;
-  const server = await createServer({ server: { middlewareMode: true, hmr: false, watch: null } });
+  const server = await createServer({
+    server: { middlewareMode: true, ws: false, hmr: false, watch: null },
+  });
 
   try {
     const { router } = await server.ssrLoadModule("/src/app/router.tsx");
@@ -153,6 +155,37 @@ test("Teacher gradebook route, Blob interceptor guard, utils and ClassGradebookV
     assert.match(teacherHtml, /792\/990/);
     assert.match(teacherHtml, /90%/);
     assert.match(teacherHtml, /Công bố điểm/);
+    // One chart card instead of the KPI tiles, one "Bộ lọc" button instead of inline selects.
+    assert.match(teacherHtml, /Biểu đồ lớp/);
+    assert.match(teacherHtml, /TB lớp/);
+    assert.match(teacherHtml, />Bộ lọc</);
+    assert.doesNotMatch(teacherHtml, /Sắp xếp: Tên/);
+    // Compact assignment header: full title as tooltip, one meta line, status as an icon.
+    assert.match(teacherHtml, /title="Mock Test 1"/);
+    assert.match(teacherHtml, /Hạn \d{2}\/12(\/2026)? · TB 80%/);
+    assert.match(teacherHtml, /aria-label="Chưa công bố điểm"/);
+    assert.doesNotMatch(teacherHtml, /Tự động hiển thị/);
+    // No class switch unless the page passes the classes.
+    assert.doesNotMatch(teacherHtml, /aria-label="Lớp"/);
+
+    const switchHtml = renderToStaticMarkup(
+      createElement(
+        MemoryRouter,
+        null,
+        createElement(
+          QueryClientProvider,
+          { client },
+          createElement(ClassGradebookView, {
+            classId,
+            classOptions: [{ value: "class-2", label: "TOEIC-700 · Lớp TOEIC 700" }],
+            onClassChange: () => {},
+          }),
+        ),
+      ),
+    );
+    assert.match(switchHtml, /aria-label="Lớp"/);
+    // The current class is listed even when it is not among the options passed.
+    assert.match(switchHtml, /TOEIC-650 · Lớp TOEIC 650/);
 
     const readOnlyHtml = renderToStaticMarkup(
       createElement(
@@ -167,6 +200,42 @@ test("Teacher gradebook route, Blob interceptor guard, utils and ClassGradebookV
     );
     assert.match(readOnlyHtml, /Nguyễn Văn An/);
     assert.doesNotMatch(readOnlyHtml, /Công bố điểm/);
+    assert.doesNotMatch(readOnlyHtml, /aria-label="Chấm bài"/);
+
+    // "Tất cả lớp": one table of every class's students, no assignment columns.
+    const { AllClassesGradebookView } = await server.ssrLoadModule(
+      "/src/modules/teacher/components/AllClassesGradebookView.tsx",
+    );
+    client.setQueryData(
+      gradebookKeys.full(classId),
+      client.getQueryData(gradebookKeys.detail(classId, params)),
+    );
+    const allHtml = renderToStaticMarkup(
+      createElement(
+        MemoryRouter,
+        null,
+        createElement(
+          QueryClientProvider,
+          { client },
+          createElement(AllClassesGradebookView, {
+            classes: [{ id: classId, code: "TOEIC-650", name: "Lớp TOEIC 650" }],
+            classOptions: [
+              { value: "all", label: "Tất cả lớp" },
+              { value: classId, label: "TOEIC-650 · Lớp TOEIC 650" },
+            ],
+            onClassChange: () => {},
+            renderHead: ({ title, context }) => createElement("h1", null, `${title} ${context}`),
+          }),
+        ),
+      ),
+    );
+    assert.match(allHtml, /Sổ điểm Tất cả lớp · 1 lớp/);
+    assert.match(allHtml, /Biểu đồ các lớp/);
+    assert.match(allHtml, /TB các lớp/);
+    assert.match(allHtml, /Tất cả lớp/);
+    assert.match(allHtml, /<th>Lớp<\/th>/);
+    assert.match(allHtml, /Nguyễn Văn An/);
+    assert.doesNotMatch(allHtml, /Mock Test 1/);
   } finally {
     await server.close();
     dom.window.close();

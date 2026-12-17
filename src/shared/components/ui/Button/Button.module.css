@@ -1,6 +1,6 @@
 .button {
-  --btn-h: 40px;
-  --btn-px: var(--space-4);
+  --btn-h: 36px;
+  --btn-px: 14px;
   --btn-bg: var(--ui-surface);
   --btn-fg: var(--ui-text);
   --btn-line: var(--ui-line);
@@ -12,17 +12,17 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: var(--space-2);
+  gap: 6px;
   min-height: var(--btn-h);
   padding: 0 var(--btn-px);
   border: var(--btn-border-w) solid var(--btn-line);
-  border-radius: var(--radius-xl);
+  border-radius: var(--radius-lg);
   background: var(--btn-bg);
   box-shadow: var(--btn-shadow);
   color: var(--btn-fg);
   font-family: var(--font-sans);
-  font-size: var(--text-base);
-  font-weight: 600;
+  font-size: 13.5px;
+  font-weight: 700;
   line-height: var(--leading-tight);
   white-space: nowrap;
   text-decoration: none;
@@ -64,13 +64,12 @@
   --btn-h: 32px;
   --btn-px: var(--space-3);
   font-size: var(--text-sm);
-  border-radius: var(--radius-lg);
 }
 
 .button[data-size="lg"] {
-  --btn-h: 48px;
-  --btn-px: var(--space-6);
-  font-size: var(--text-md);
+  --btn-h: 44px;
+  --btn-px: var(--space-5);
+  font-size: var(--text-base);
 }
 
 .button[data-block] {
@@ -78,8 +77,20 @@
   width: 100%;
 }
 
-/* Filled buttons with an ink outline and a hard shadow (admin summary look). */
-.button[data-variant="primary"],
+/* Primary = the one action of a view (Giao bài, Lưu, Tạo bộ): flat pink fill, no shadow.
+   Override --btn-primary(-hover) on a scope to retheme it. */
+.button[data-variant="primary"] {
+  --btn-bg: var(--btn-primary, #b8466f);
+  --btn-fg: var(--ui-on-fill);
+  --btn-line: var(--btn-bg);
+  --btn-bg-hover: var(--btn-primary-hover, #a23b62);
+}
+
+.button[data-variant="primary"]:hover:not(:disabled) {
+  --btn-line: var(--btn-bg-hover);
+}
+
+/* Filled buttons with an ink outline and a hard shadow (learner exam-room "sticker" look only). */
 .button[data-variant="mark"],
 .button[data-variant="ink"] {
   --btn-border-w: 1.5px;
@@ -88,23 +99,15 @@
   --btn-shadow-hover: 0 2px 0 var(--ui-ink);
 }
 
-.button[data-variant="primary"]:hover:not(:disabled),
 .button[data-variant="mark"]:hover:not(:disabled),
 .button[data-variant="ink"]:hover:not(:disabled) {
   transform: translateY(1px);
 }
 
-.button[data-variant="primary"]:active:not(:disabled),
 .button[data-variant="mark"]:active:not(:disabled),
 .button[data-variant="ink"]:active:not(:disabled) {
   transform: translateY(3px);
   box-shadow: none;
-}
-
-.button[data-variant="primary"] {
-  --btn-bg: var(--ui-navy);
-  --btn-fg: var(--ui-on-fill);
-  --btn-bg-hover: var(--ui-navy);
 }
 
 .button[data-variant="mark"] {
@@ -121,28 +124,68 @@
 
 /* Outline: follows the surrounding text colour, so it works on paper and on the navy panel. */
 .button[data-variant="outline"] {
-  --btn-border-w: 1.5px;
   --btn-bg: transparent;
   --btn-fg: currentColor;
   --btn-line: currentColor;
   --btn-bg-hover: var(--ui-wash);
 }
 
+.button[data-variant="secondary"] {
+  --btn-line: var(--btn-secondary-line, rgb(37 44 63 / 0.24));
+}
+
+.button[data-variant="secondary"]:hover:not(:disabled) {
+  --btn-line: var(--ui-blue);
+}
+
 .button[data-variant="ghost"] {
   --btn-bg: transparent;
   --btn-line: transparent;
   --btn-fg: var(--ui-muted);
+  --btn-bg-hover: var(--ui-wash);
 }
 
 .button[data-variant="ghost"]:hover:not(:disabled) {
   color: var(--ui-text);
 }
 
+/* Danger: red outline, filled on hover, so it never reads like the pink primary. */
 .button[data-variant="danger"] {
-  --btn-bg: var(--ui-danger-fill);
-  --btn-fg: var(--ui-on-fill);
-  --btn-line: var(--ui-danger-fill);
-  --btn-bg-hover: var(--ui-danger-fill-hover);
+  --btn-bg: var(--ui-surface);
+  --btn-fg: var(--ui-wrong);
+  --btn-line: var(--ui-wrong-line);
+  --btn-bg-hover: var(--ui-wrong-fill);
+}
+
+.button[data-variant="danger"]:hover:not(:disabled) {
+  --btn-line: var(--ui-wrong-fill);
+  color: var(--ui-on-fill);
+}
+
+/* Inside a dark bar (the Space second navbar): light outline and text, primary stays pink. */
+:where([data-surface="dark"]) .button[data-variant="secondary"],
+:where([data-surface="dark"]) .button[data-variant="outline"] {
+  --btn-bg: rgb(255 255 255 / 0.06);
+  --btn-fg: #ffffff;
+  --btn-line: rgb(255 255 255 / 0.28);
+  --btn-bg-hover: rgb(255 255 255 / 0.14);
+}
+
+:where([data-surface="dark"]) .button[data-variant="secondary"]:hover:not(:disabled) {
+  --btn-line: rgb(255 255 255 / 0.6);
+}
+
+:where([data-surface="dark"]) .button[data-variant="ghost"] {
+  --btn-fg: rgb(255 255 255 / 0.78);
+  --btn-bg-hover: rgb(255 255 255 / 0.12);
+}
+
+:where([data-surface="dark"]) .button[data-variant="ghost"]:hover:not(:disabled) {
+  color: #ffffff;
+}
+
+:where([data-surface="dark"]) .button:focus-visible {
+  box-shadow: 0 0 0 3px rgb(255 255 255 / 0.45);
 }
 
 .icon {

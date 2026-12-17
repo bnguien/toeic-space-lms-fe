@@ -7,7 +7,10 @@ import { createServer } from "vite";
 import { MemoryRouter } from "react-router-dom";
 
 test("review regressions: Vietnamese errors, accessible cards and Admin Preview Parts 1–7", async () => {
-  const server = await createServer({ server: { middlewareMode: true }, appType: "custom" });
+  const server = await createServer({
+    server: { middlewareMode: true, ws: false, hmr: false },
+    appType: "custom",
+  });
   try {
     const { practiceError } = await server.ssrLoadModule("/src/modules/practice/utils/practice.ts");
     const { PracticeState } = await server.ssrLoadModule(

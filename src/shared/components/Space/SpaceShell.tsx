@@ -10,6 +10,8 @@ export interface SpaceTab {
   icon: ComponentType<{ size?: number; strokeWidth?: number; "aria-hidden"?: boolean }>;
   /** Active only on this exact path + search (tabs sharing one path). */
   isActive?: () => boolean;
+  /** Unread counter shown on the tab (hidden when 0). */
+  badge?: number;
 }
 
 /** Portal frame shared by teacher and student: one continuous top navbar (logo · tabs · account) + decor. */
@@ -35,7 +37,7 @@ export function SpaceShell({
           <small>{role}</small>
         </Link>
         <nav className={styles.tabs} aria-label="Mục chính">
-          {tabs.map(({ to, label, icon: Icon, isActive }) => (
+          {tabs.map(({ to, label, icon: Icon, isActive, badge }) => (
             <NavLink
               key={label}
               to={to}
@@ -45,7 +47,12 @@ export function SpaceShell({
               }
             >
               <Icon size={17} strokeWidth={2.5} aria-hidden />
-              {label}
+              <span className={styles.tabLabel}>{label}</span>
+              {badge ? (
+                <span className={styles.tabBadge} aria-label={`${badge} chưa đọc`}>
+                  {badge > 99 ? "99+" : badge}
+                </span>
+              ) : null}
             </NavLink>
           ))}
         </nav>

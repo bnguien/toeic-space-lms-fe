@@ -7,7 +7,10 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 
 test("actual student and shared media components preserve order, context, blanks and disclosures", async () => {
   // Vite supplies the application's own TSX, aliases and CSS handling; no extra test dependency.
-  const server = await createServer({ server: { middlewareMode: true }, appType: "custom" });
+  const server = await createServer({
+    server: { middlewareMode: true, ws: false, hmr: false },
+    appType: "custom",
+  });
   try {
     const { PracticeContent } = await server.ssrLoadModule(
       "/src/modules/practice/components/PracticeContent.tsx",

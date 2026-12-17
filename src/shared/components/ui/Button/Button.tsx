@@ -1,6 +1,8 @@
 import { forwardRef, type ButtonHTMLAttributes, type ReactNode } from "react";
 import { Link, type LinkProps } from "react-router-dom";
 
+import { TooltipBubble, type TooltipPlacement } from "../Tooltip/Tooltip";
+import { tooltipHostClass } from "../Tooltip/tooltipHost";
 import { cx, type ButtonVariant, type ControlSize } from "../types";
 import styles from "./Button.module.css";
 
@@ -81,6 +83,11 @@ export interface IconButtonProps extends ButtonHTMLAttributes<HTMLButtonElement>
   variant?: ButtonVariant;
   size?: ControlSize;
   round?: boolean;
+  /**
+   * Show the label in a styled bubble on hover and keyboard focus (instead of the browser's
+   * delayed `title`), opening on the given side.
+   */
+  tooltip?: TooltipPlacement;
 }
 
 export const IconButton = forwardRef<HTMLButtonElement, IconButtonProps>(function IconButton(
@@ -89,6 +96,7 @@ export const IconButton = forwardRef<HTMLButtonElement, IconButtonProps>(functio
     variant = "ghost",
     size = "md",
     round = false,
+    tooltip,
     className,
     children,
     type = "button",
@@ -100,15 +108,16 @@ export const IconButton = forwardRef<HTMLButtonElement, IconButtonProps>(functio
     <button
       ref={ref}
       type={type}
-      className={cx(styles.button, styles.icon, className)}
+      className={cx(styles.button, styles.icon, tooltip && tooltipHostClass, className)}
       data-variant={variant}
       data-size={size}
       data-round={round || undefined}
       aria-label={label}
-      title={label}
+      title={tooltip ? undefined : label}
       {...props}
     >
       {children}
+      {tooltip && <TooltipBubble label={label} placement={tooltip} />}
     </button>
   );
 });

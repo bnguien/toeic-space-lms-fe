@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
-import { Button, Modal } from "@/modules/admin";
+import { Modal } from "@/modules/admin";
+import { Button } from "@/shared/components/ui";
 import { AssignmentForm, type AssignmentKind } from "@/modules/assignments";
 import { Select } from "@/shared/components/Select";
 import { toast } from "@/shared/components/ui/Toast/toast-store";

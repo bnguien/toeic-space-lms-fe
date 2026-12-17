@@ -8,8 +8,34 @@ export {
   type ButtonProps,
   type IconButtonProps,
 } from "./Button/Button";
+export {
+  BarChart,
+  Breakdown,
+  ChartLegend,
+  DonutChart,
+  LineChart,
+  SegmentBar,
+  TrendChart,
+  TrendLegend,
+  type BreakdownRow,
+  type ChartDatum,
+  type ChartReference,
+  type ChartSeries,
+  type DonutSlice,
+  type LegendItem as ChartLegendItem,
+  type Segment,
+  type TrendSeries,
+} from "./Charts/Charts";
+export {
+  ChartPanel,
+  type ChartKind,
+  type ChartPanelMetric,
+  type ChartPanelProps,
+} from "./ChartPanel/ChartPanel";
 export { Card, type CardPadding, type CardProps, type CardVariant } from "./Card/Card";
 export { ChoiceGrid, type ChoiceGridProps, type ChoiceOption } from "./ChoiceGrid/ChoiceGrid";
+export { DataTable, type Column, type DataTableProps } from "./DataTable/DataTable";
+export { Pagination, type PaginationProps } from "./DataTable/Pagination";
 export {
   DataToolbar,
   type DataToolbarProps,
@@ -27,6 +53,13 @@ export {
 } from "./Field/Field";
 export { Kbd, type KbdProps } from "./Kbd/Kbd";
 export { Legend, type LegendItem, type LegendProps } from "./Legend/Legend";
+export { CARD_ART, cardArt, type CardArt } from "./MediaCard/cardArt";
+export {
+  MediaCard,
+  MediaCardGrid,
+  MediaCardItem,
+  type MediaCardProps,
+} from "./MediaCard/MediaCard";
 export { Menu, type MenuItem, type MenuProps } from "./Menu/Menu";
 export { ConfirmDialog, Modal, type ConfirmDialogProps, type ModalProps } from "./Modal/Modal";
 export { NumberTile, type NumberTileProps } from "./NumberTile/NumberTile";
@@ -52,6 +85,13 @@ export { Toast, ToastViewport } from "./Toast/ToastViewport";
 export { Snowfall, type SnowfallProps } from "./Snowfall/Snowfall";
 export { Stat, type StatProps } from "./Stat/Stat";
 export { Switch, type SwitchProps } from "./Switch/Switch";
+export {
+  Tooltip,
+  TooltipBubble,
+  type TooltipPlacement,
+  type TooltipProps,
+} from "./Tooltip/Tooltip";
+export { tooltipHostClass } from "./Tooltip/tooltipHost";
 export { StudentConflictWarningDialog } from "./StudentConflictWarningDialog";
 export { EmptyState, type EmptyStateProps } from "./StatusView/EmptyState";
 export { ErrorState, type ErrorStateProps } from "./StatusView/ErrorState";

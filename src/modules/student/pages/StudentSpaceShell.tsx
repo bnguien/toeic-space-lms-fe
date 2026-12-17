@@ -1,13 +1,24 @@
 import type { ReactNode } from "react";
-import { BarChart3, BookOpenCheck, History, KeyRound, LogOut, UserRound } from "lucide-react";
+import {
+  BarChart3,
+  BookOpenCheck,
+  History,
+  House,
+  KeyRound,
+  LogOut,
+  MessageCircle,
+  UserRound,
+} from "lucide-react";
 import { useLocation, useNavigate } from "react-router-dom";
 import { useCurrentUser, useLogout } from "@/modules/auth";
+import { useMessagingSession } from "@/modules/messaging";
 import { NotificationBell } from "@/modules/notifications";
 import { normalizeAvatarUrl } from "@/modules/profile";
 import { SpaceAvatar, SpaceShell } from "@/shared/components/Space";
 import { Menu } from "@/shared/components/ui";
 
 const home = "/my-classes";
+export const STUDENT_MESSAGES_PATH = `${home}/messages`;
 
 export function StudentSpaceShell({
   classId,
@@ -24,6 +35,8 @@ export function StudentSpaceShell({
   const tab = new URLSearchParams(location.search).get("tab");
   const inClassSpace = location.pathname === base || location.pathname === `${base}/`;
   const stats = tab === "stats" || tab === "results" || tab === "grades";
+  const inMessages = location.pathname.startsWith(STUDENT_MESSAGES_PATH);
+  const unreadMessages = useMessagingSession();
   const name = user?.fullName || "Học viên";
   const avatar = user?.avatarUrl ? (normalizeAvatarUrl(user.avatarUrl) ?? user.avatarUrl) : null;
 
@@ -35,9 +48,14 @@ export function StudentSpaceShell({
         {
           to: home,
           label: "Trang chủ",
-          icon: BookOpenCheck,
+          icon: House,
           isActive: () =>
-            !classId && inClassSpace && !stats && tab !== "materials" && tab !== "classes",
+            !classId &&
+            !inMessages &&
+            inClassSpace &&
+            !stats &&
+            tab !== "materials" &&
+            tab !== "classes",
         },
         {
           to: `${home}?tab=classes`,
@@ -50,6 +68,13 @@ export function StudentSpaceShell({
           label: "Thống kê",
           icon: BarChart3,
           isActive: () => inClassSpace && stats,
+        },
+        {
+          to: STUDENT_MESSAGES_PATH,
+          label: "Tin nhắn",
+          icon: MessageCircle,
+          isActive: () => inMessages,
+          badge: unreadMessages,
         },
       ]}
       end={

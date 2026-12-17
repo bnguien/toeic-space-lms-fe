@@ -90,7 +90,7 @@ test("a regular save error remains a save error, not a preview error", async () 
 test("Classroom preview clients use the distinct backend routes and request contracts", async () => {
   const server = await createServer({
     cacheDir: "node_modules/.vite-student-conflict-contract-tests",
-    server: { middlewareMode: true, hmr: false, watch: null },
+    server: { middlewareMode: true, ws: false, hmr: false, watch: null },
     appType: "custom",
   });
   try {
@@ -220,7 +220,7 @@ test("student calendar checks conflicts on demand, highlights sessions, and clea
   globalThis.IS_REACT_ACT_ENVIRONMENT = true;
   const server = await createServer({
     cacheDir: "node_modules/.vite-student-conflict-calendar-tests",
-    server: { middlewareMode: true, hmr: false, watch: null },
+    server: { middlewareMode: true, ws: false, hmr: false, watch: null },
     appType: "custom",
   });
   const flush = async () =>
@@ -392,7 +392,7 @@ test("admin enrollment previews selected students, preserves selection on Back, 
   };
   const server = await createServer({
     cacheDir: "node_modules/.vite-student-conflict-enrollment-tests",
-    server: { middlewareMode: true, hmr: false, watch: null },
+    server: { middlewareMode: true, ws: false, hmr: false, watch: null },
     appType: "custom",
   });
   const flush = async () =>
@@ -547,7 +547,7 @@ test("admin sees a partial bulk result, keeps failed students, and retries only 
   };
   const server = await createServer({
     cacheDir: "node_modules/.vite-student-conflict-enrollment-tests",
-    server: { middlewareMode: true, hmr: false, watch: null },
+    server: { middlewareMode: true, ws: false, hmr: false, watch: null },
     appType: "custom",
   });
   const flush = async () =>

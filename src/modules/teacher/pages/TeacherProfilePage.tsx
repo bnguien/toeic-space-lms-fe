@@ -1,6 +1,6 @@
-import { RefreshCw } from "lucide-react";
-import teacherMascot from "@/assets/mascot/oy2-hello.png";
-import { AdminPage, ListHero } from "@/modules/admin";
+import { KeyRound, RefreshCw } from "lucide-react";
+import { BarActions, BarTitle, SpacePage } from "@/shared/components/Space";
+import { Button, ButtonLink, EmptyState } from "@/shared/components/ui";
 import { useCurrentUser } from "@/modules/auth";
 import {
   getProfileErrorMessage,
@@ -23,34 +23,42 @@ export function TeacherProfilePage() {
   const save = async (payload: UpdateUserProfileRequest) => {
     await update.mutateAsync(payload);
   };
-  if (profile.isLoading) return <ProfileSkeleton />;
+  const head = (
+    <>
+      <BarTitle title="Hồ sơ" context="Tài khoản, hồ sơ giảng dạy và Google Meet" />
+      <BarActions>
+        <ButtonLink to="/teacher/change-password" icon={<KeyRound size={16} />}>
+          Đổi mật khẩu
+        </ButtonLink>
+      </BarActions>
+    </>
+  );
+  if (profile.isLoading)
+    return (
+      <SpacePage head={head}>
+        <ProfileSkeleton />
+      </SpacePage>
+    );
   if (profile.isError || !profile.data)
     return (
-      <section className={styles.error}>
-        <RefreshCw size={24} />
-        <h1>Không thể tải hồ sơ</h1>
-        <p>{getProfileErrorMessage(profile.error)}</p>
-        <button onClick={() => void profile.refetch()}>Thử lại</button>
-      </section>
+      <SpacePage head={head}>
+        <EmptyState
+          title="Không thể tải hồ sơ"
+          description={getProfileErrorMessage(profile.error)}
+          action={
+            <Button
+              variant="primary"
+              icon={<RefreshCw size={16} />}
+              onClick={() => void profile.refetch()}
+            >
+              Thử lại
+            </Button>
+          }
+        />
+      </SpacePage>
     );
   return (
-    <AdminPage
-      theme="blue"
-      hero={
-        <ListHero
-          eyebrow="Hồ sơ giảng viên"
-          title="Hồ sơ"
-          highlight="của bạn"
-          description="Quản lý thông tin tài khoản, ảnh đại diện, hồ sơ giảng dạy và kết nối Google Meet của bạn."
-          mascot={teacherMascot}
-          items={[
-            { key: "role", label: "Vai trò", value: "Giáo viên" },
-            { key: "profile", label: "Hồ sơ", value: "Đã cập nhật" },
-            { key: "security", label: "Bảo mật", value: "An toàn" },
-          ]}
-        />
-      }
-    >
+    <SpacePage head={head}>
       <div className={styles.page}>
         <div className={styles.content}>
           <ProfileInfoCard
@@ -72,6 +80,6 @@ export function TeacherProfilePage() {
         </div>
         <TeacherGoogleMeetCard />
       </div>
-    </AdminPage>
+    </SpacePage>
   );
 }

@@ -51,7 +51,7 @@ test("student space: class tabs and standalone assignment page open the exam", a
   };
   const server = await createServer({
     cacheDir: "node_modules/.vite-student-space-tests",
-    server: { middlewareMode: true, hmr: false, watch: null },
+    server: { middlewareMode: true, ws: false, hmr: false, watch: null },
     appType: "custom",
   });
   try {
@@ -188,9 +188,10 @@ test("student space: class tabs and standalone assignment page open the exam", a
     const tabs = [...globalThis.document.querySelectorAll('nav[aria-label="Mục chính"] a')];
     assert.deepEqual(
       tabs.map((node) => node.textContent.trim()),
-      ["Trang chủ", "Lớp học", "Thống kê"],
+      ["Trang chủ", "Lớp học", "Thống kê", "Tin nhắn"],
     );
     assert.ok(tabs[0].className.includes("tabActive"), "Trang chủ is the default tab");
+    assert.equal(tabs[3].getAttribute("href"), "/my-classes/messages");
 
     const doc = globalThis.document;
     const openAccount = () =>
@@ -297,7 +298,12 @@ test("student space: class tabs and standalone assignment page open the exam", a
     assert.ok(confirm, "start button appears with the Backend status");
     assert.equal(confirm.disabled, false, "start is enabled once the status loads");
     await act(async () => confirm.click());
-    await flush();
+    // the start call is async: wait for the navigation instead of assuming one tick is enough (slow CI runners)
+    const target = `/practice/tests/${openTest}/exam?attemptId=${openAttempt}`;
+    for (let i = 0; i < 50; i += 1) {
+      if (globalThis.document.querySelector("#location").textContent === target) break;
+      await flush();
+    }
     assert.equal(
       globalThis.document.querySelector("#location").textContent,
       `/practice/tests/${openTest}/exam?attemptId=${openAttempt}`,

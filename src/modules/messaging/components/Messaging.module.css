@@ -1,0 +1,393 @@
+/* Tin nhắn: the bar, columns and buttons come from the Space workspace (SpaceGrid) and the shared kit. This file only
+   draws what is particular to a chat: the inbox rows, the bubbles and the composer. Flat: 1px lines, no shadows.
+   Colours are the Space shell tokens (spec §2). */
+
+/* ── Left column: every student / teacher ── */
+.inbox {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
+}
+.filters {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  padding: 12px 16px;
+  border-bottom: 1px solid var(--line);
+  background: var(--paper);
+}
+/* The sidebar is narrow: search and class filter each take the full row. */
+.filters > div > * {
+  flex: 1 1 100%;
+  max-width: none;
+}
+.connection {
+  padding: 6px 16px;
+  border-bottom: 1px solid var(--line);
+  color: var(--muted);
+  font-size: 12.5px;
+  font-weight: 600;
+}
+.list {
+  padding: 0;
+  list-style: none;
+}
+.list li {
+  border-bottom: 1px solid var(--line);
+}
+/* One row: avatar, name + time, class, preview + unread count. 3px left bar: blue when open, pink when unread. */
+.item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  min-height: 64px;
+  padding: 10px 16px 10px 13px;
+  border: 0;
+  border-left: 3px solid transparent;
+  background: transparent;
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.item:hover:not(:disabled) {
+  background: #f4f7fd;
+}
+.item[data-unread] {
+  border-left-color: var(--pink-deep);
+}
+.item[aria-current="true"] {
+  border-left-color: var(--blue);
+  background: var(--blue-soft);
+}
+.item:disabled {
+  cursor: progress;
+}
+.item:focus-visible {
+  outline: 2px solid var(--blue);
+  outline-offset: -2px;
+}
+.itemBody {
+  display: grid;
+  flex: 1;
+  gap: 1px;
+  min-width: 0;
+}
+.itemTop,
+.itemBottom {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+.itemTop strong {
+  flex: 1;
+  overflow: hidden;
+  font-size: 13.5px;
+  font-weight: 800;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.itemTop time {
+  flex: none;
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+.itemClass {
+  overflow: hidden;
+  color: var(--blue);
+  font-size: 12px;
+  font-weight: 700;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.preview {
+  flex: 1;
+  overflow: hidden;
+  color: var(--muted);
+  font-size: 12.5px;
+  font-weight: 500;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.preview[data-empty] {
+  font-style: italic;
+}
+.item[data-unread] .preview {
+  color: var(--ink);
+  font-weight: 700;
+}
+.item[data-unread] .itemTop time {
+  color: var(--pink-deep);
+  font-weight: 800;
+}
+.srOnly {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+.skeletonRow {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 12px 16px;
+  border-bottom: 1px solid var(--line);
+}
+.skeletonRow > span:last-child {
+  display: grid;
+  flex: 1;
+  gap: 6px;
+}
+
+.avatar {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  overflow: hidden;
+  border: 1px solid var(--line-strong);
+  border-radius: 50%;
+  background: var(--pink-soft);
+  color: var(--pink-deep);
+  font-size: 13px;
+  font-weight: 800;
+}
+.avatar[data-size="sm"] {
+  width: 28px;
+  height: 28px;
+  font-size: 11px;
+}
+.avatar img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+/* ── Body: the open conversation ── */
+.placeholder {
+  display: grid;
+  height: 100%;
+  place-items: center;
+  padding: 24px 20px;
+  background: var(--card);
+}
+.threadInner {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  min-height: 0;
+  background: var(--card);
+}
+.threadHead {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 56px;
+  padding: 8px 20px;
+  border-bottom: 1px solid var(--line);
+}
+.back {
+  display: none;
+  margin-left: -6px;
+}
+.threadTitle {
+  display: grid;
+  min-width: 0;
+}
+.threadTitle strong {
+  overflow: hidden;
+  font-size: 15px;
+  font-weight: 800;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.threadTitle span {
+  color: var(--muted);
+  font-size: 12.5px;
+  font-weight: 600;
+}
+.messages {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 6px;
+  min-height: 0;
+  padding: 16px 20px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  background: var(--paper);
+}
+.loadingOlder {
+  margin: 0 auto;
+  color: var(--muted);
+  font-size: 12.5px;
+}
+.olderButton {
+  align-self: center;
+}
+.day {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 10px 0 4px;
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 700;
+}
+.day::before,
+.day::after {
+  flex: 1;
+  height: 1px;
+  background: var(--line);
+  content: "";
+}
+.group {
+  display: flex;
+  align-items: flex-end;
+  gap: 8px;
+  max-width: min(78%, 620px);
+  margin-top: 4px;
+}
+.group[data-mine] {
+  align-self: flex-end;
+  justify-content: flex-end;
+}
+.bubbles,
+.bubbleRow {
+  display: grid;
+  gap: 3px;
+  min-width: 0;
+}
+.bubbleRow {
+  gap: 2px;
+}
+.group[data-mine] :is(.bubbles, .bubbleRow) {
+  justify-items: end;
+}
+/* Same bubble as the teacher assistant: theirs white with a 1px line, mine blue. */
+.bubble {
+  padding: 8px 12px;
+  border: 1px solid var(--line);
+  border-radius: 12px 12px 12px 4px;
+  background: var(--card);
+  font-size: 14px;
+  line-height: 1.5;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.group[data-mine] .bubble {
+  border-color: var(--blue);
+  border-radius: 12px 12px 4px 12px;
+  background: var(--blue);
+  color: #fff;
+}
+.bubble[data-status="sending"] {
+  opacity: 0.7;
+}
+.group .bubble[data-status="failed"] {
+  border-color: var(--red);
+  background: var(--red-soft);
+  color: var(--ink);
+}
+.meta {
+  color: var(--muted);
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+}
+.meta[data-failed] {
+  color: var(--red);
+}
+.meta button {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  font-weight: 800;
+  text-decoration: underline;
+  cursor: pointer;
+}
+.threadEmpty {
+  margin: auto;
+}
+.threadError {
+  margin: 6px auto 0;
+  color: var(--red);
+  font-size: 13px;
+  text-align: center;
+}
+.skeletonBubbles {
+  display: grid;
+  gap: 12px;
+  margin: auto 0 0;
+  padding: 0;
+  list-style: none;
+}
+.skeletonBubbles li {
+  width: 46%;
+  height: 40px;
+  border-radius: 12px;
+  background: var(--raised);
+}
+.skeletonBubbles li[data-mine] {
+  justify-self: end;
+}
+
+.composer {
+  display: flex;
+  align-items: flex-end;
+  gap: 8px;
+  padding: 12px 20px;
+  padding-bottom: max(12px, env(safe-area-inset-bottom));
+  border-top: 1px solid var(--line);
+  background: var(--card);
+}
+.composer .input {
+  flex: 1;
+  min-width: 0;
+  min-height: 36px;
+  max-height: 160px;
+  resize: none;
+}
+.counter {
+  align-self: center;
+  color: var(--muted);
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+}
+.counter[data-over] {
+  color: var(--red);
+  font-weight: 800;
+}
+.readOnly {
+  padding: 14px 20px;
+  border-top: 1px solid var(--line);
+  background: var(--paper);
+  color: var(--muted);
+  font-size: 13px;
+  text-align: center;
+}
+
+/* ── Narrow screens: list → conversation (SpaceGrid pane) ── */
+@media (max-width: 900px) {
+  .filters,
+  .item,
+  .threadHead,
+  .messages,
+  .composer {
+    padding-inline: 12px;
+  }
+  .back {
+    display: inline-flex;
+  }
+  .group {
+    max-width: 88%;
+  }
+}

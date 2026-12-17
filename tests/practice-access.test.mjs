@@ -38,7 +38,7 @@ test("stale question saves warn without losing drafts; open Student Preview clea
   };
   const server = await createServer({
     cacheDir: "node_modules/.vite-practice-access-tests",
-    server: { middlewareMode: true, hmr: false, watch: null },
+    server: { middlewareMode: true, ws: false, hmr: false, watch: null },
     appType: "custom",
   });
   let fixture;

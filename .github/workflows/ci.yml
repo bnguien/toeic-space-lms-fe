@@ -36,25 +36,37 @@ jobs:
       - name: Run frontend tests
         run: npm test
 
+      # VITE_* values are public (compiled into the bundle). Set them as repository variables.
+      # Empty VITE_LMS_API_BASE_URL = same origin: host nginx proxies the API prefixes to the gateway.
       - name: Build production bundle
+        env:
+          VITE_LMS_API_BASE_URL: ${{ vars.VITE_LMS_API_BASE_URL }}
+          VITE_AVATAR_CDN_URL: ${{ vars.VITE_AVATAR_CDN_URL }}
+          VITE_CLASSROOM_POSTS: ${{ vars.VITE_CLASSROOM_POSTS }}
+          VITE_TEACHER_ASSISTANT: ${{ vars.VITE_TEACHER_ASSISTANT }}
         run: npm run build
 
       - name: Upload production bundle
-        if: github.event_name == 'push' && github.ref == 'refs/heads/develop' && vars.LMS_DEPLOY_ENABLED == 'true'
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main' && vars.LMS_DEPLOY_ENABLED == 'true'
         uses: actions/upload-artifact@v4
         with:
           name: lms-frontend-dist
           path: dist/
           if-no-files-found: error
 
+  # Each deploy uploads dist/ to <LMS_DEPLOY_PATH>/releases/<UTC timestamp>-<sha>/ and then atomically
+  # repoints <LMS_DEPLOY_PATH>/current (the nginx root) at it. The last 5 releases are kept for rollback.
   deploy-to-vps:
     name: Deploy LMS frontend to VPS
     needs: quality-and-build
-    if: github.event_name == 'push' && github.ref == 'refs/heads/develop' && vars.LMS_DEPLOY_ENABLED == 'true'
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main' && vars.LMS_DEPLOY_ENABLED == 'true'
     runs-on: ubuntu-latest
+    environment: production
     concurrency:
-      group: lms-frontend-develop
+      group: lms-frontend-production
       cancel-in-progress: false
+    env:
+      DEPLOY_PATH: ${{ vars.LMS_DEPLOY_PATH }}
     steps:
       - uses: actions/download-artifact@v4
         with:
@@ -62,21 +74,65 @@ jobs:
           path: dist
 
       - name: Check LMS deployment directory
-        env:
-          DEPLOY_PATH: ${{ vars.LMS_DEPLOY_PATH }}
         run: |
-          if [[ "$DEPLOY_PATH" != /* || "$DEPLOY_PATH" == "/" ]]; then
-            echo "::error::Set LMS_DEPLOY_PATH to the LMS site's absolute document root."
+          if [[ "$DEPLOY_PATH" != /* || "$DEPLOY_PATH" == "/" || "$DEPLOY_PATH" =~ [[:space:]] ]]; then
+            echo "::error::Set LMS_DEPLOY_PATH to the absolute release root (e.g. /var/www/toeicspace-lms)."
             exit 1
           fi
+          test -f dist/index.html
 
-      - name: Copy production bundle to VPS
-        uses: appleboy/scp-action@v0.1.7
-        with:
-          host: ${{ secrets.VPS_HOST }}
-          username: ${{ secrets.VPS_USERNAME }}
-          password: ${{ secrets.VPS_PASSWORD }}
-          source: "dist/*"
-          target: ${{ vars.LMS_DEPLOY_PATH }}
-          strip_components: 1
-          overwrite: true
+      - name: Configure SSH
+        env:
+          VPS_HOST: ${{ secrets.VPS_HOST }}
+          VPS_PORT: ${{ secrets.VPS_PORT }}
+          VPS_USER: ${{ secrets.VPS_USER }}
+          VPS_SSH_KEY: ${{ secrets.VPS_SSH_KEY }}
+          VPS_KNOWN_HOSTS: ${{ secrets.VPS_KNOWN_HOSTS }}
+        run: |
+          if [[ -z "$VPS_HOST" || -z "$VPS_SSH_KEY" || -z "$VPS_KNOWN_HOSTS" ]]; then
+            echo "::error::Set VPS_HOST, VPS_SSH_KEY and VPS_KNOWN_HOSTS in the production environment."
+            exit 1
+          fi
+          install -d -m 700 ~/.ssh
+          printf '%s\n' "$VPS_SSH_KEY" > ~/.ssh/lms_deploy
+          chmod 600 ~/.ssh/lms_deploy
+          printf '%s\n' "$VPS_KNOWN_HOSTS" > ~/.ssh/known_hosts
+          {
+            echo "Host lms-vps"
+            echo "  HostName $VPS_HOST"
+            echo "  Port ${VPS_PORT:-22}"
+            echo "  User ${VPS_USER:-deploy}"
+            echo "  IdentityFile ~/.ssh/lms_deploy"
+            echo "  IdentitiesOnly yes"
+            echo "  StrictHostKeyChecking yes"
+            echo "  ServerAliveInterval 30"
+          } > ~/.ssh/config
+
+      - name: Upload release
+        id: release
+        run: |
+          release="$(date -u +%Y%m%dT%H%M%SZ)-${GITHUB_SHA::7}"
+          echo "name=$release" >> "$GITHUB_OUTPUT"
+          # shellcheck disable=SC2029 # values are meant to expand on the runner
+          ssh lms-vps "mkdir -p '$DEPLOY_PATH/releases/$release'"
+          # Unchanged hashed assets are hard-linked from the live release instead of re-uploaded.
+          rsync -rlptz --delete --link-dest="$DEPLOY_PATH/current/" dist/ "lms-vps:$DEPLOY_PATH/releases/$release/"
+          # shellcheck disable=SC2029 # values are meant to expand on the runner
+          ssh lms-vps "test -f '$DEPLOY_PATH/releases/$release/index.html'"
+
+      - name: Activate release (atomic symlink switch) and keep the last 5
+        env:
+          RELEASE: ${{ steps.release.outputs.name }}
+        run: |
+          # shellcheck disable=SC2029 # values are meant to expand on the runner
+          ssh lms-vps "set -e
+            cd '$DEPLOY_PATH'
+            ln -sfn '$DEPLOY_PATH/releases/$RELEASE' current.tmp
+            mv -Tf current.tmp current
+            cd releases
+            ls -1dt -- */ | tail -n +6 | xargs -r rm -rf --
+            curl -fsS -o /dev/null http://127.0.0.1/ && echo 'nginx serves the new release'"
+
+      - name: Remove SSH key
+        if: always()
+        run: rm -f ~/.ssh/lms_deploy

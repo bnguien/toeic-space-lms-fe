@@ -1,3 +1,8 @@
+/**
+ * Vietnamese number formats shared by the charts and stat read-outs. No app imports: the unit tests
+ * load this file directly under node.
+ */
+
 /** Vietnamese figures: 12.345 and 12,5. */
 export function formatNumber(value: number | null | undefined): string {
   if (typeof value !== "number" || !Number.isFinite(value)) return "—";
@@ -15,8 +20,8 @@ export function formatCompact(value: number): string {
   return formatNumber(value);
 }
 
-/** "1.234 người" or "1.234". */
+/** "1.234 người", "61,7%" (a percent sign sits on the number) or "1.234". */
 export const withUnit = (value: number | null | undefined, unit?: string) =>
   unit && value !== null && value !== undefined
-    ? `${formatNumber(value)} ${unit}`
+    ? `${formatNumber(value)}${unit === "%" ? "" : " "}${unit}`
     : formatNumber(value);
