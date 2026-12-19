@@ -259,7 +259,7 @@ export function StudentTable({
       emptyTitle="Lớp chưa có học viên"
       summary={
         <>
-          <strong>{rows.length}</strong> học sinh · ai còn nợ bài lên đầu
+          <strong>{rows.length}</strong> học sinh · ai chưa làm bài lên đầu
         </>
       }
     />
