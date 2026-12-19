@@ -327,7 +327,7 @@ export function TeacherClassesPage() {
             ? "Cả lớp · bấm một học sinh để xem riêng"
             : "Cả lớp"
       }
-      title="Ai còn nợ bài"
+      title="Ai chưa làm bài"
       gradebook={gradebook.data}
       loading={gradebook.isPending}
     />
